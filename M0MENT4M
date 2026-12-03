@@ -15350,7 +15350,7 @@ LiScanStep()
     if (IsObject(LiFall) || !LiProc)
         return
     t0 := LiNow()
-    while (LiScan.at <= LiScan.queue.Length && LiNow() - t0 < 4) {
+    while (LiScan.at <= LiScan.queue.Length && LiNow() - t0 < 8) {
         node := LiScan.queue[LiScan.at]
         LiScan.at++
         LiScan.nodes++
@@ -15745,6 +15745,7 @@ LiLayerFit(L, cl, title)
         return
     LiLayerFree(L, false)
     NLGdipInit()
+    MCInitFonts()
     dc := 0, bmp := 0, g := 0
     VigMakeSurface(cl.w, cl.h, &dc, &bmp, &g)
     L.dc := dc, L.bmp := bmp, L.g := g, L.w := cl.w, L.h := cl.h
@@ -16555,7 +16556,7 @@ SPTips["b_li_prev"] := "Shows the marker in the middle of the game window for a 
 ; Display only. It reuses the landing indicator's reader, projection, map boxes, glow and label code. What it cannot know is drawn as "unknown":
 ; terrain (cannot be read), parts that are invisible, whether the game lets the hook attach to a part, and the hook's range until you set or learn it.
 Global GrCfg := Map()
-Global GrSpec := [["on", 0, 0, 1], ["onlyequip", 0, 0, 1], ["style", 1, 1, 5], ["cmode", 1, 1, 4], ["mstyle", 1, 1, 4], ["msize", 100, 50, 200]
+Global GrSpec := [["on", 0, 0, 1], ["equiponly", 1, 0, 1], ["style", 1, 1, 5], ["cmode", 1, 1, 4], ["mstyle", 1, 1, 4], ["msize", 100, 50, 200]
     , ["thick", 4, 1, 12], ["label", 1, 0, 1], ["pulse", 1, 0, 1], ["opline", 100, 10, 100], ["oplabel", 100, 10, 100], ["glow", 60, 0, 100]
     , ["hookx", 78, 0, 100], ["hooky", 80, 0, 100], ["aimx", 50, 0, 100], ["aimy", 50, 0, 100]]
 Global GrColSpec := [["cgreen", "5EE08C"], ["cred", "F05F5F"], ["cunk", "9AA0B5"], ["clabel", "FFFFFF"]]
@@ -17032,7 +17033,7 @@ GrStep(now, p)
         return
     }
     eq := GrEquipState()
-    if (!GrTest && GrCfg["onlyequip"] && eq != 1) {
+    if (!GrTest && GrCfg["equiponly"] && eq != 1) {
         GrSay("Cannot tell whether the hook is equipped: nothing on your character is called grapple. Turn off Only while the hook is equipped to show the line always.")
         GrFadeOut(now)
         return
@@ -17151,7 +17152,7 @@ SPRowsGrapple()
 {
     global GrCfg, GrStyleSel, GrMarkSel, GrModeSel, LiCfg
     SPToggleRow("t_gr_on", "Grapple indicator", GrCfg["on"], GrFlip.Bind("on"), true)
-    SPToggleRow("t_gr_equip", "Only while the hook is equipped", GrCfg["onlyequip"], GrFlip.Bind("onlyequip"), true)
+    SPToggleRow("t_gr_equip", "Only while the hook is equipped", GrCfg["equiponly"], GrFlip.Bind("equiponly"), true)
     SPDropRow("p_gr_style", "Line style", GrStyleSel)
     SPDropRow("p_gr_cmode", "Color mode", GrModeSel)
     SPSwatchRow("c_gr_green", "Green (can grapple)", GrCfg["cgreen"], GrPickGreen)
@@ -17183,7 +17184,7 @@ NLPageGrapple(x, y)
     bw := NLBoxW(), rx := x + bw + 8
     NLGroup("Grapple indicator", x, y, bw, 316)
     NLToggleRow("t_gr_on", "Grapple indicator", GrCfg["on"], GrFlip.Bind("on"))
-    NLToggleRow("t_gr_equip", "Only with the hook", GrCfg["onlyequip"], GrFlip.Bind("onlyequip"))
+    NLToggleRow("t_gr_equip", "Only with the hook", GrCfg["equiponly"], GrFlip.Bind("equiponly"))
     NLSelRowS("p_gr_style", "Line", GrStyleSel)
     NLSelRowS("p_gr_cmode", "Colors", GrModeSel)
     NLSelRowS("p_gr_mark", "End marker", GrMarkSel)
@@ -18302,7 +18303,7 @@ WHudDrawMates(W, H)
             downed++
     }
     NLText("Downed", 14, 8, SPCol("Muted"), NLFontSm, 70, 20, 0, 1)
-    NLText(downed, 14 + NLTextW("Downed", NLFontSm) + 8, 5, downed ? NLC(col.down[1], col.down[2], col.down[3]) : SPCol("Text"), MtFont(15), 40, 24, 0, 1)
+    NLText(downed, 72, 5, downed ? NLC(col.down[1], col.down[2], col.down[3]) : SPCol("Text"), MtFont(15), 40, 24, 0, 1)
     NLText(d.alive " alive", W - 84, 8, NLC(col.alive[1], col.alive[2], col.alive[3]), NLFontSm, 70, 20, 2, 1)
     y := 34
     for e in d.list {
@@ -18550,7 +18551,8 @@ SPTips["b_tm_prev"] := "Shows it for a few seconds with example players."
 ; ----- special round -----
 ; The game rolls the special round's name through the text SpecialRound/Desc at the start of a round, one name a second, and stops on the real one; a few
 ; seconds later the same text becomes the description. That text keeps its old value in a normal round, so a special round is told by those changes in the
-; first 45 seconds of a round, seen from the start. Joining in the middle of a round gives "unknown", never a guess. Seen on one special round so far.
+; first 45 seconds of a round, seen from the start. Joining in the middle of a round gives "unknown", never a guess: the spectate screen keeps
+; the name of an earlier special round.
 Global GmSpecialDesc := "Game/HUD/Overlay/RoundOverlay/SpecialRound/Desc"
 Global SrCfg := Map()
 Global SrSpec := [["style", 1, 1, 2], ["desc", 1, 0, 1], ["normal", 0, 0, 1], ["notify", 1, 0, 1], ["usecol", 1, 0, 1], ["font", 1, 1, 4], ["opacity", 100, 10, 100]]
@@ -18744,7 +18746,7 @@ SrPoll(now)
     SrWasWant := want
 }
 
-SrActive() => (SrState.kind = "special" && SrState.phase != "intermission") || (SrState.kind = "normal" && SrState.phase = "round" && SrCfg["normal"])
+SrActive() => (SrState.kind = "special" && (SrState.phase = "round" || (SrState.phase = "unknown" && SrAt - SrState.left < 5000))) || (SrState.kind = "normal" && SrState.phase = "round" && SrCfg["normal"])
 
 SrWant() => IndPreviewing("special") || !isAppMinimized || SrActive()
 
