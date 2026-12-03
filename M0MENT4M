@@ -1349,7 +1349,7 @@ LoadConfigInner() {
     try DesignDDL.Choose(CurrentDesign)
     
     FreezeDuration := config.lagswitch.freeze_duration
-    LagKey := config.lagswitch.HasOwnProp("lag_key") ? config.lagswitch.lag_key : (config.lagswitch.HasOwnProp("mouse_button") ? config.lagswitch.mouse_button : "LButton")
+    LagKey := config.lagswitch.HasOwnProp("lag_key") ? config.lagswitch.lag_key : (config.lagswitch.HasOwnProp("mouse_button") ? config.lagswitch.mouse_button : "")
     IsLagPrecisionChecked := config.lagswitch.HasOwnProp("precision_timing") ? config.lagswitch.precision_timing : false
     IsLagBurstChecked := config.lagswitch.HasOwnProp("burst_mode") ? config.lagswitch.burst_mode : false
     LagBurstCount := config.lagswitch.HasOwnProp("burst_count") ? config.lagswitch.burst_count : 3
@@ -1595,11 +1595,10 @@ ResetDefaults(*) {
     
     FreezeDuration := 200
     UnregisterLagKey(currentLagKey)
-    LagKey := "LButton"
-    currentLagKey := "LButton"
+    LagKey := ""
+    currentLagKey := ""
     FreezeEdit.Value := "200"
-    BtnLagKey.Text := "Left Mouse"
-    RegisterLagKey()
+    BtnLagKey.Text := "NONE"
     
     StrafeDistance := 20
     StrafeDelay := 6
@@ -14841,7 +14840,7 @@ Global LiWS := 0, LiChar := 0, LiHRP := 0, LiPrim := 0, LiMapRoot := 0, LiName :
 Global LiS := [], LiGroundY := "", LiFall := 0, LiLand := 0, LiCool := 0, LiFlash := 0, LiFalls := 0
 Global LiFade := 0.0, LiFadeUp := true, LiLastT := 0, LiShown := false, LiGui := "", LiDC := 0, LiBmp := 0, LiG := 0, LiTopAt := 0
 Global LiPrevAt := 0, LiLogSince := 0
-Global LiBoxes := [], LiCells := Map(), LiBig := [], LiScan := 0, LiGlowCache := Map()
+Global LiBoxes := [], LiCells := Map(), LiBig := [], LiScan := 0, LiGlowCache := Map(), LiCost := 0.0
 Global LiLn := LiLayerNew(), LiDownN := 0, LiRunTop := 0.0, LiStat := {since: 0, noland: 0, landed: 0, marked: 0, leads: []}, LiLastSt := 0, LiSayAt := 0, LiW := 460, LiH := 320, LiCx := 230, LiCy := 160, LiFallV := 4.0
 
 LiDefaults()
@@ -15342,7 +15341,7 @@ LiScanStart(mapRoot)
 
 LiScanStep()
 {
-    global LiScan, LiFall, LiCfg
+    global LiScan, LiFall, LiCfg, isAppMinimized
     if (!IsObject(LiScan) || LiScan.done) {
         SetTimer(LiScanStep, 0)
         return
@@ -15350,7 +15349,7 @@ LiScanStep()
     if (IsObject(LiFall) || !LiProc)
         return
     t0 := LiNow()
-    while (LiScan.at <= LiScan.queue.Length && LiNow() - t0 < 8) {
+    while (LiScan.at <= LiScan.queue.Length && LiNow() - t0 < (isAppMinimized ? 8 : 3)) {
         node := LiScan.queue[LiScan.at]
         LiScan.at++
         LiScan.nodes++
@@ -15721,17 +15720,22 @@ LiLayerNew() => {gui: "", dc: 0, bmp: 0, g: 0, w: 0, h: 0, shown: false, box: 0,
 
 LiLayerFree(L, kill)
 {
-    if (L.g)
-        DllCall("gdiplus\GdipDeleteGraphics", "Ptr", L.g)
-    if (L.bmp)
-        DllCall("DeleteObject", "Ptr", L.bmp)
-    if (L.dc)
-        DllCall("DeleteDC", "Ptr", L.dc)
+    pc := A_IsCritical
+    Critical
+    g := L.g, bmp := L.bmp, dc := L.dc
     L.g := 0, L.bmp := 0, L.dc := 0, L.w := 0, L.h := 0, L.box := 0
+    if (g)
+        DllCall("gdiplus\GdipDeleteGraphics", "Ptr", g)
+    if (bmp)
+        DllCall("DeleteObject", "Ptr", bmp)
+    if (dc)
+        DllCall("DeleteDC", "Ptr", dc)
     if (kill && IsObject(L.gui)) {
-        try L.gui.Destroy()
+        gui := L.gui
         L.gui := "", L.shown := false
+        try gui.Destroy()
     }
+    Critical(pc ? "On" : "Off")
 }
 
 LiLayerFit(L, cl, title)
@@ -16084,7 +16088,7 @@ LiSetPeriod(ms)
     }
 }
 
-LiRatePeriod() => Max(8, Round(1000 / LiCfg["rate"]))
+LiRatePeriod() => Max(8, Round(1000 / LiCfg["rate"]), isAppMinimized ? 0 : 33, Ceil(LiCost * 3 / 4) * 4)
 
 LiSync()
 {
@@ -16102,6 +16106,7 @@ LiSync()
         LiPeriod := 0
         LiHideNow()
         LiLayerHide(GrLn)
+        LiLayerHide(MtLn)
         LiMemDetach()
         LiHistReset()
         LiSay("Off.")
@@ -16110,12 +16115,23 @@ LiSync()
 
 LiTick()
 {
-    static busy := false
+    global LiCost, LiPeriod
+    static busy := false, n := 0, sum := 0.0, top := 0.0, since := 0
     if (busy)
         return
     busy := true
+    t0 := LiNow()
     try {
         LiStep()
+        took := LiNow() - t0
+        LiCost := LiCost * 0.8 + took * 0.2
+        n++, sum += took, top := Max(top, took)
+        if (!since)
+            since := t0
+        if (t0 - since >= 60000) {
+            LiLog("loop: " n " passes, " Round(sum / n, 1) " ms on average, " Round(top, 1) " ms at most, now every " LiPeriod " ms" (isAppMinimized ? "" : ", menu open"))
+            n := 0, sum := 0.0, top := 0.0, since := t0
+        }
     } catch as e {
         LiLog("error: " e.Message " (" e.What ", line " e.Line ")")
         LiSay("Stopped by an internal error: " e.Message)
@@ -17348,15 +17364,19 @@ SpCfgReset()
 
 WHudFree(wd)
 {
-    if (wd.g)
-        DllCall("gdiplus\GdipDeleteGraphics", "Ptr", wd.g)
-    if (wd.bmp)
-        DllCall("DeleteObject", "Ptr", wd.bmp)
-    if (wd.dc)
-        DllCall("DeleteDC", "Ptr", wd.dc)
-    if (IsObject(wd.gui))
-        try wd.gui.Destroy()
+    pc := A_IsCritical
+    Critical
+    g := wd.g, bmp := wd.bmp, dc := wd.dc, gui := wd.gui
     wd.gui := "", wd.dc := 0, wd.bmp := 0, wd.g := 0
+    if (g)
+        DllCall("gdiplus\GdipDeleteGraphics", "Ptr", g)
+    if (bmp)
+        DllCall("DeleteObject", "Ptr", bmp)
+    if (dc)
+        DllCall("DeleteDC", "Ptr", dc)
+    if (IsObject(gui))
+        try gui.Destroy()
+    Critical(pc ? "On" : "Off")
 }
 
 SpFeed(now)
