@@ -2,7 +2,7 @@
 #SingleInstance Force
 InstallKeybdHook(true, true)
 InstallMouseHook(true, true)
-#MaxThreads 255                    ; (the default of 10 can make a hotkey get ignored while many timers are running) i would not change ts ´s
+#MaxThreads 255                    ; (the default of 10 can make a hotkey get ignored while many timers are running) i would not change ts 
 ProcessSetPriority("High")
 A_MaxHotkeysPerInterval := 99000000
 ; the folder the macro keeps its files in: a folder called M0MENT4M (with configs, tools, companion inside) next to this script
@@ -503,7 +503,7 @@ ThemeApplyBtn := MainGui.Add("Text", "x264 y701 w120 h23 Center +0x200", "APPLY 
 ThemeApplyBtn.Opt("Background" BgColor " c0xD98484")
 ThemeApplyBtn.OnEvent("Click", ApplyThemePreset)
 
-DesignDDL := MainGui.Add("DropDownList", "x104 y730 w150", ["M0MENT4M","Fatality","Halloween","Radiance","Silentium"])
+DesignDDL := MainGui.Add("DropDownList", "x104 y730 w150", ["M0MENT4M","Fatality","Halloween","Radiance","Silentium","Winter"])
 DesignDDL.Opt("Background000000")
 DesignDDL.Value := 1
 DesignApplyBtn := MainGui.Add("Text", "x264 y730 w120 h23 Center +0x200", "APPLY DESIGN")
@@ -2938,7 +2938,7 @@ BindKey(&keyVar, &curVar, btn, unregFn, regFn)
         btn.Text := "NONE"
     }
     regFn()
-    if (CurrentDesign = "M0MENT4M" || CurrentDesign = "Halloween" || CurrentDesign = "Radiance" || CurrentDesign = "Silentium")
+    if (CurrentDesign = "M0MENT4M" || CurrentDesign = "Halloween" || CurrentDesign = "Radiance" || CurrentDesign = "Silentium" || CurrentDesign = "Winter")
         SPToast(KeyBtnLabel(btn), 5000 + (btn.Hwnd & 0xFFF), "key", (Key = "Escape") ? "Bind cleared" : "Rebound to " FormatKeyName(Key))
 }
 
@@ -4494,7 +4494,8 @@ Global DesignPresets := Map(
     "Fatality", Map("layout", "nl", "style", "fat", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["EB055A", "1C1437", "1F1942", "1C1437"]),
     "Halloween", Map("layout", "nl", "style", "sp", "skin", "hw", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["FF7A18", "0A0610", "1A0F24", "120A1C"]),
     "Radiance", Map("layout", "nl", "style", "sp", "skin", "rd", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["7C6CFF", "10122A", "161A3A", "12152F"]),
-    "Silentium", Map("layout", "nl", "style", "sp", "skin", "sl", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["E8456F", "0E0E11", "16161B", "121216"])
+    "Silentium", Map("layout", "nl", "style", "sp", "skin", "sl", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["E8456F", "0E0E11", "16161B", "121216"]),
+    "Winter", Map("layout", "nl", "style", "sp", "skin", "wt", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["8FD3FF", "0B1426", "13203A", "0F1A30"])
 )
 
 CheckPairs()
@@ -6786,8 +6787,11 @@ SPPal(key)
     static S := Map("Win", [16, 16, 19], "Side", [12, 12, 15], "Card", [24, 24, 29], "Hover", [32, 32, 38]
         , "Border", [44, 44, 52], "Text", [240, 240, 244], "Text2", [170, 170, 180], "Muted", [112, 112, 122]
         , "Off", [52, 52, 60], "Track", [42, 42, 50], "Thumb", [255, 255, 255], "Pill", [28, 28, 34], "Active", [60, 26, 38])
+    static W := Map("Win", [14, 22, 40], "Side", [10, 16, 30], "Card", [20, 32, 58], "Hover", [28, 44, 76]
+        , "Border", [48, 72, 112], "Text", [236, 246, 255], "Text2", [176, 200, 232], "Muted", [120, 146, 186]
+        , "Off", [44, 62, 96], "Track", [34, 52, 86], "Thumb", [220, 240, 255], "Pill", [22, 36, 64], "Active", [40, 74, 122])
     global SPSkin, SPCust
-    base := (NLStyle = "sp" && SPSkin = "hw") ? H[key] : (NLStyle = "sp" && SPSkin = "rd") ? R[key] : (NLStyle = "sp" && SPSkin = "sl") ? S[key] : (SPDark || NLStyle = "nl" ? D : L)[key]
+    base := (NLStyle = "sp" && SPSkin = "hw") ? H[key] : (NLStyle = "sp" && SPSkin = "rd") ? R[key] : (NLStyle = "sp" && SPSkin = "sl") ? S[key] : (NLStyle = "sp" && SPSkin = "wt") ? W[key] : (SPDark || NLStyle = "nl" ? D : L)[key]
     if (SPCust.Count = 0)
         return base
     return SPCustPal(key, base)
@@ -7128,7 +7132,7 @@ NLSetStyle(style)
 
 SPOnWheel(wParam, lParam, msg, hwnd)
 {
-    global NLHwnd, NLStyle, SPScrollT, SPContentH, NLH, SPDD, NLMx, SPNavScrollT, SPNavH, CurrentTab, SPSkin, HWView
+    global NLHwnd, NLStyle, SPScrollT, SPContentH, NLH, SPDD, NLMx, SPNavScrollT, SPNavH, CurrentTab, SPSkin, HWView, WTView
     if (hwnd != NLHwnd || NLStyle != "sp")
         return
     delta := (wParam >> 16) & 0xFFFF
@@ -7139,13 +7143,13 @@ SPOnWheel(wParam, lParam, msg, hwnd)
         NLRequest()
         return 0
     }
-    if (NLStyle = "sp" && SPSkin != "hw" && NLMx >= 0 && NLMx < 224) {   ; mouse is over the sidebar: scroll the tab list
+    if (NLStyle = "sp" && SPSkin != "hw" && SPSkin != "wt" && NLMx >= 0 && NLMx < 224) {   ; mouse is over the sidebar: scroll the tab list
         navMax := Max(0, SPNavH - (NLH - 70 - 100))
         SPNavScrollT := Max(0, Min(navMax, SPNavScrollT - delta / 120 * 50))
         NLRequest()
         return 0
     }
-    maxS := Max(0, SPContentH - ((SPSkin = "hw") ? HWView : NLH - 14 - 76))
+    maxS := Max(0, SPContentH - ((SPSkin = "hw") ? HWView : (SPSkin = "wt") ? WTView : NLH - 14 - 76))
     SPScrollT := Max(0, Min(maxS, SPScrollT - delta / 120 * 70))
     NLRequest()
     return 0
@@ -7639,6 +7643,10 @@ SPRender()
         HWRender()
         return
     }
+    if (SPSkin = "wt") {
+        WTRender()
+        return
+    }
     global NLG, NLW, NLH, NLAnimating, NLHits, NLHitsB, NLPageAnim, NLAlphaPage, CurrentTab, NLSubTab, NLHoverId
     NLSubFix()
     global NLFontUI, NLFontSm, NLFontB, NLFontH, NLFontIcon, SPX, SPY, SPW, SPVT, SPVB, SPScroll, SPScrollT, SPContentH, SPDark, SPAvatar, SPSavedAt, SPNavScroll, SPNavScrollT, SPNavH, SPTipRect
@@ -7971,7 +7979,7 @@ SPBrandPillTail()
 SPRenderLite()
 {
     global NLStyle, SPSkin, SPBgKey, SPHdrKey, SPHdrDue, SPPartialOK, NLWinK, NLWinDy, NLMemDC, NLG, NLW, NLH, NLHitsB, NLAlphaPage
-    if (NLStyle != "sp" || SPSkin = "hw" || !SPPartialOK || SPBgKey = "" || NLWinK < 1 || NLWinDy != 0 || !SPHdrIdle())
+    if (NLStyle != "sp" || SPSkin = "hw" || SPSkin = "wt" || !SPPartialOK || SPBgKey = "" || NLWinK < 1 || NLWinDy != 0 || !SPHdrIdle())
         return false
     if (SPBgSig() != SPBgKey)
         return false
@@ -14813,14 +14821,14 @@ SPPageLive()
 ; terrain the floor is a guess from where you last stood and the marker looks faint and dashed).
 
 ; ===== build-dependent values: everything that can break when Roblox updates is in this section =====
-; Offsets read on 2026-12-03 for the Roblox build below. Anything marked MEASURED was measured in the game, not dumped.
+; Offsets read on 2026-12-09 for the Roblox build below. Anything marked MEASURED was measured in the game, not dumped.
 ; After a Roblox update the indicators stay off until this section is replaced with the new build's values.
-Global LiBuild := "version-a6be0dc9d0dd480e"
-Global LiOff := Map("FakeDataModel_Pointer", 150501000, "FakeDataModel_RealDataModel", 504
+Global LiBuild := "version-70bb79661b974de9"
+Global LiOff := Map("FakeDataModel_Pointer", 162656136, "FakeDataModel_RealDataModel", 504
     , "Instance_NameContainer", 104, "Instance_Name", 0, "Instance_Parent", 96, "Instance_ChildrenStart", 112, "Instance_ChildrenEnd", 8
-    , "Instance_ClassDescriptor", 24, "Instance_ClassName", 8, "Player_LocalPlayer", 280, "Workspace_CurrentCamera", 1192
-    , "GuiObject_Text", 2608, "Primitive_Size", 452, "BasePart_Primitive", 376, "BasePart_Transparency", 280, "Primitive_Position", 212, "Primitive_Rotation", 176
-    , "Camera_FieldOfView", 296, "Camera_Position", 228, "Camera_Rotation", 192, "Camera_ViewportSize", 708)
+    , "Instance_ClassDescriptor", 24, "Instance_ClassName", 8, "Player_LocalPlayer", 280, "Workspace_CurrentCamera", 1200
+    , "GuiObject_Text", 2616, "Primitive_Size", 452, "BasePart_Primitive", 376, "BasePart_Transparency", 280, "Primitive_Position", 212, "Primitive_Rotation", 176
+    , "Camera_FieldOfView", 296, "Camera_Position", 228, "Camera_Rotation", 192, "Camera_ViewportSize", 708)  ; Camera_FieldOfView: dumper only candidate (296), not confirmed; LiFovRad rejects an implausible read
 Global LiGravity := 51.0        ; MEASURED in Evade, studs per second squared
 Global GrRange := 94          ; MEASURED by you: the farthest the Grapple Hook reaches, in studs
 Global LiRootH := 2.75          ; MEASURED in Evade: a root part stands this far above a flat floor top
@@ -18766,7 +18774,10 @@ SrPoll(now)
     SrWasWant := want
 }
 
-SrActive() => (SrState.kind = "special" && (SrState.phase = "round" || (SrState.phase = "unknown" && SrAt - SrState.left < 5000))) || (SrState.kind = "normal" && SrState.phase = "round" && SrCfg["normal"])
+; shown from the moment the name settles until the intermission (or 10 minutes, if the macro never sees one): the in-round timer stops
+; changing mid-round (downed, spectating), which makes the phase "unknown" and used to hide the banner 5 seconds later
+SrActive() => SrState.phase != "intermission" && SrAt - SrState.start < 600000
+    && (SrState.kind = "special" || (SrState.kind = "normal" && SrCfg["normal"]))
 
 SrWant() => IndPreviewing("special") || !isAppMinimized || SrActive()
 
@@ -20520,6 +20531,320 @@ HWRender()
     SPDrawDD()
     SPDrawTip()
     if (IsObject(SPDD))
+        NLAnimating := true
+    NLHits := NLHitsB
+    NLPresent()
+}
+
+; winter design: the Blade Ball style (floating card, big title with a mascot, pill tabs, falling particles) with snow.
+; Cost: the card, frost and snowy hills are drawn once into the "bg" layer and copied back each frame; only the snow and
+; the mascot are drawn per frame, and the timer only asks for frames while the menu is open and Roblox is not in front.
+Global WTTop := 176, WTBot := 568, WTView := 400, WTLastT := 0, WTSnow := [], WTBurst := []
+
+WTOval(cx, cy, rx, ry, argb)
+{
+    global NLG
+    DllCall("gdiplus\GdipFillEllipse", "Ptr", NLG, "Ptr", NLBrush(argb), "Float", cx - rx, "Float", cy - ry, "Float", rx * 2, "Float", ry * 2)
+}
+
+; a six-armed snowflake
+WTFlake(cx, cy, r, rot, argb)
+{
+    Loop 3 {
+        a := rot + (A_Index - 1) * 1.0472
+        NLLineW(cx - Cos(a) * r, cy - Sin(a) * r, cx + Cos(a) * r, cy + Sin(a) * r, argb, 1.2)
+    }
+}
+
+WTSnowInit()
+{
+    global WTSnow, NLMaxW, NLMaxH
+    WTSnow := []
+    Loop 36
+        WTSnow.Push({x: Random(0.0, 1.0), y: Random(0.0, 1.0), r: Random(1.0, 2.6), sp: Random(14.0, 34.0)
+            , sw: Random(6.0, 18.0), ph: Random(0.0, 6.28), big: (A_Index <= 6), rot: Random(0.0, 6.28)})
+}
+
+; moves the snow by dt seconds and draws it (x and y are kept as fractions of the window, so resizing never strands a flake)
+WTSnowDraw(dt)
+{
+    global WTSnow, WTBurst, NLW, NLH
+    if (!WTSnow.Length)
+        WTSnowInit()
+    for f in WTSnow {
+        f.ph += dt * 0.8
+        f.y += f.sp * dt / NLH
+        f.rot += dt * 0.6
+        if (f.y > 1.02)
+            f.y := -0.02, f.x := Random(0.0, 1.0)
+        x := f.x * NLW + Sin(f.ph) * f.sw
+        y := f.y * NLH
+        if (f.big)
+            WTFlake(x, y, 4 + f.r, f.rot, NLC(220, 240, 255, 150))
+        else
+            NLDisc(x, y, f.r, NLC(230, 244, 255, 120 + Round(f.r * 30)))
+    }
+    i := WTBurst.Length
+    while (i >= 1) {
+        b := WTBurst[i]
+        b.life += dt, b.x += b.vx * dt, b.y += b.vy * dt, b.vy += 90 * dt
+        if (b.life > 0.9)
+            WTBurst.RemoveAt(i)
+        else
+            WTFlake(b.x, b.y, 3.5, b.life * 4, NLC(230, 246, 255, Round(230 * (1 - b.life / 0.9))))
+        i -= 1
+    }
+}
+
+WTMascotClick(*)
+{
+    global WTBurst
+    Loop 12 {
+        a := Random(0.0, 6.28), v := Random(40.0, 110.0)
+        WTBurst.Push({x: 58.0, y: 50.0, vx: Cos(a) * v, vy: Sin(a) * v - 30, life: 0.0})
+    }
+    NLRequest()
+}
+
+; Yuki, the winter mascot: a little ice mage with a snowflake pin, a red scarf and a wand
+WTMascot(x, y, t)
+{
+    y += 2.5 * Sin(t * 2.1)                                        ; a slow bob
+    NLDisc(x, y, 40, NLAccent(22))
+    NLDisc(x, y, 30, NLAccent(30))
+    hair := NLC(168, 214, 255), hairD := NLC(120, 176, 236)
+    WTOval(x, y - 4, 24, 23, hairD)                                 ; hair behind the face
+    WTOval(x - 16, y + 10, 8, 12, hairD)
+    WTOval(x + 16, y + 10, 8, 12, hairD)
+    WTOval(x, y + 3, 17, 15.5, NLC(255, 236, 226))                  ; face
+    HWPoly([x - 22, y - 4, x - 18, y - 22, x - 4, y - 27, x + 10, y - 26, x + 21, y - 18, x + 22, y - 3
+        , x + 14, y - 9, x + 8, y - 3, x + 2, y - 10, x - 5, y - 4, x - 11, y - 10, x - 17, y - 3], hair)   ; bangs
+    WTFlake(x + 15, y - 17, 5.5, 0.26 + t * 0.4, NLC(255, 255, 255, 240))   ; snowflake hair pin
+    NLDisc(x + 15, y - 17, 1.8, NLC(255, 255, 255))
+    ink := NLC(28, 40, 78)
+    if (Mod(t, 4.2) < 0.14) {                                       ; blink
+        NLLineW(x - 10, y + 3, x - 4, y + 3, ink, 2)
+        NLLineW(x + 4, y + 3, x + 10, y + 3, ink, 2)
+    } else {
+        WTOval(x - 7, y + 3, 3.2, 4, ink)
+        WTOval(x + 7, y + 3, 3.2, 4, ink)
+        NLDisc(x - 6, y + 1.6, 1.2, NLC(255, 255, 255))
+        NLDisc(x + 8, y + 1.6, 1.2, NLC(255, 255, 255))
+    }
+    NLDisc(x - 12, y + 9, 3.6, NLC(255, 143, 181, 110))           ; blush
+    NLDisc(x + 12, y + 9, 3.6, NLC(255, 143, 181, 110))
+    NLLineW(x - 2.5, y + 11, x, y + 12.5, ink, 1.4)                 ; smile
+    NLLineW(x, y + 12.5, x + 2.5, y + 11, ink, 1.4)
+    sway := 3 * Sin(t * 2.6)                                        ; red scarf, the tail sways
+    NLRR(x - 17, y + 16, 34, 8, 4, NLC(228, 72, 98))
+    HWPoly([x + 6, y + 21, x + 13, y + 21, x + 15 + sway, y + 35, x + 8 + sway, y + 35], NLC(204, 56, 84))
+    NLLineW(x + 9 + sway, y + 33, x + 14 + sway, y + 33, NLC(255, 220, 228, 200), 1.2)
+    NLLineW(x + 24, y + 30, x + 34, y + 10, NLC(214, 168, 112), 2.4)   ; wand with a twinkling tip
+    tw := 0.6 + 0.4 * Sin(t * 5)
+    NLDisc(x + 34, y + 10, 6, NLAccent(Round(90 * tw)))
+    WTFlake(x + 34, y + 10, 4.5, t, NLC(255, 255, 255, Round(255 * tw)))
+    NLAddHit("wtmascot", x - 30, y - 32, 66, 68, WTMascotClick)
+}
+
+; the parts that only change with the size, the colours or the design
+WTDrawStatic()
+{
+    global NLG, NLW, NLH
+    NLRR(0, 0, NLW, NLH, 24, SPCol("Win"))
+    br := 0
+    p1 := Buffer(8), p2 := Buffer(8)
+    NumPut("Int", 0, p1, 0), NumPut("Int", 0, p1, 4), NumPut("Int", 0, p2, 0), NumPut("Int", NLH, p2, 4)
+    DllCall("gdiplus\GdipCreateLineBrushI", "Ptr", p1, "Ptr", p2, "UInt", SPCol("Side"), "UInt", SPCol("Card"), "Int", 0, "Ptr*", &br)
+    path := NLPath(0, 0, NLW, NLH, 24)
+    DllCall("gdiplus\GdipFillPath", "Ptr", NLG, "Ptr", br, "Ptr", path)
+    DllCall("gdiplus\GdipDeletePath", "Ptr", path)
+    DllCall("gdiplus\GdipDeleteBrush", "Ptr", br)
+    Loop 6                                                          ; two soft light pools, like the Blade Ball card
+        NLDisc(110, 40, 180 - A_Index * 22, NLAccent(7))
+    Loop 6
+        NLDisc(NLW - 90, NLH - 30, 200 - A_Index * 24, NLC(170, 150, 255, 6))
+    hb := NLH - 30                                                  ; snowy hills along the bottom
+    WTOval(NLW * 0.18, hb + 40, NLW * 0.34, 48, NLC(220, 236, 255, 26))
+    WTOval(NLW * 0.72, hb + 46, NLW * 0.40, 52, NLC(220, 236, 255, 20))
+    for c in [[0, 0, 1, 1], [NLW, 0, -1, 1]] {                      ; frost in the top corners
+        Loop 5 {
+            a := (A_Index - 1) * 0.3927
+            NLLineW(c[1], c[2], c[1] + c[3] * Cos(a) * 46, c[2] + c[4] * Sin(a) * 46, NLC(220, 240, 255, 34), 1.2)
+        }
+    }
+    Loop 4
+        NLRRLine(A_Index - 1, A_Index - 1, NLW - 2 * (A_Index - 1), NLH - 2 * (A_Index - 1), 24 - A_Index + 1, NLAccent(72 - A_Index * 16))
+    NLLineW(40, 1, NLW - 40, 1, NLC(235, 248, 255, 120), 1.2)
+}
+
+WTRoundBtn(id, cx, cy, glyph, fn)
+{
+    global NLHoverId, NLFontSm
+    hv := NLLerp(id, (NLHoverId = id) ? 1 : 0, 0.2)
+    NLDisc(cx, cy, 15, NLAccent(40 + Round(80 * hv)))
+    NLText(glyph, cx - 12, cy - 12, SPCol("Text"), NLFontSm, 24, 24, 1, 1)
+    NLAddHit(id, cx - 15, cy - 15, 30, 30, fn)
+}
+
+WTTick()
+{
+    global NLShown, NLStyle, SPSkin, GAME_EXE
+    if (NLShown && NLStyle = "sp" && SPSkin = "wt" && !WinActive(GAME_EXE))
+        NLRequest()
+}
+SetTimer(WTTick, 50)
+
+WTRender()
+{
+    global NLG, NLW, NLH, NLAnimating, NLHits, NLHitsB, NLPageAnim, NLAlphaPage, CurrentTab, NLSubTab, NLHoverId, NLMemDC, NLWinK, NLWinDy
+    NLSubFix()
+    global NLFontUI, NLFontSm, NLFontLogo, NLFontIcon, SPX, SPY, SPW, SPVT, SPVB, SPScroll, SPScrollT, SPContentH, SPTipRect, NLDragVert, SPDD
+    global WTTop, WTBot, WTView, WTLastT, SPLogoSel, SPBgKey, IndSubs
+    NLAnimating := false
+    NLHitsB := []
+    NLAlphaPage := 1.0
+    now := A_TickCount
+    dt := (WTLastT && now - WTLastT < 250) ? (now - WTLastT) / 1000 : 0.016
+    WTLastT := now
+    t := now / 1000
+
+    NLPageAnim += (1.0 - NLPageAnim) * NLEase(0.08)
+    if (NLPageAnim > 0.985)
+        NLPageAnim := 1.0
+    else
+        NLAnimating := true
+    SPScroll += (SPScrollT - SPScroll) * NLEase(0.25)
+    if (Abs(SPScrollT - SPScroll) < 0.5)
+        SPScroll := SPScrollT
+    else
+        NLAnimating := true
+
+    ; background: drawn once, copied back every frame (drawn normally while the menu zooms in / out)
+    plain := (NLWinK >= 1 && NLWinDy = 0)
+    bgKey := "wt|" SPBgSig()
+    if (plain && SPBgKey = bgKey) {
+        SPLayerCopy(NLMemDC, SPLayer("bg"), 0, 0, NLW, NLH)
+    } else {
+        DllCall("gdiplus\GdipGraphicsClear", "Ptr", NLG, "UInt", 0)
+        NLWinXf()
+        WTDrawStatic()
+        if (plain) {
+            SPLayerCopy(SPLayer("bg"), NLMemDC, 0, 0, NLW, NLH)
+            SPBgKey := bgKey
+        } else
+            SPBgKey := ""
+    }
+    path := NLPath(2, 2, NLW - 4, NLH - 4, 22)                     ; snow stays inside the card
+    DllCall("gdiplus\GdipSetClipPath", "Ptr", NLG, "Ptr", path, "Int", 0)
+    WTSnowDraw(dt)
+    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    DllCall("gdiplus\GdipDeletePath", "Ptr", path)
+
+    ; header: mascot, title with a soft shadow, tagline, round buttons
+    WTMascot(58, 50, t)
+    SPDrawLogo(106, 14)
+    NLAddHit("logo", 102, 12, 170, 36, SPOpenDD.Bind("logo", SPLogoSel, 0))
+    NLText("winter edition  " Chr(0x2744), 108, 52, SPCol("Muted"), NLFontSm, 200, 22, 0, 1)
+    WTRoundBtn("min", NLW - 78, 40, Chr(0x2013), MinimizeApp)
+    WTRoundBtn("close", NLW - 42, 40, Chr(0x2715), NLQuit)
+
+    ; pill tabs: each as wide as its label, the spare room shared out as gaps
+    tabs := [[1, Chr(0x26A1), "Macros"], [2, Chr(0x2328), "Keybinds"], [3, Chr(0x231B), "Lagswitch"], [4, Chr(0x2699), "Misc"], [9, Chr(0x25CE), "Indicators"]
+           , [7, Chr(0x1F511), "Hotkeys"], [5, Chr(0x2139), "Info"], [6, Chr(0x1F4BE), "Config"]]
+    ws := [], sum := 0
+    for tb in tabs {
+        w := NLTextW(tb[3], NLFontSm) + 44
+        ws.Push(w), sum += w
+    }
+    avail := NLW - 48
+    k := (sum > avail) ? avail / sum : 1.0
+    gap := (sum < avail) ? (avail - sum) / (tabs.Length - 1) : 0
+    tx := 24
+    for i, tb in tabs {
+        w := ws[i] * k
+        id := "tab" tb[1]
+        st := NLLerp(id, (CurrentTab = tb[1]) ? 1 : 0, 0.15)
+        hv := NLLerp(id "h", (NLHoverId = id) ? 1 : 0, 0.2)
+        NLRR(tx, 96, w, 34, 17, SPMix("Pill", "Hover", hv))
+        if (st > 0.01) {
+            NLRR(tx, 96, w, 34, 17, NLAccent(Round(200 * st)))
+            NLRR(tx + 6, 98, w - 12, 10, 5, NLC(255, 255, 255, Round(40 * st)))   ; icy shine on the active pill
+        }
+        ink := SPMix("Text2", "Text", hv)
+        NLText(tb[2], tx + 10, 96, ink, NLFontIcon, 20, 34, 1, 1)
+        NLText(tb[3], tx + 32, 96, ink, NLFontSm, w - 36, 34, 0, 1)
+        if (st > 0.01) {
+            on := NLC(10, 22, 44, Round(255 * st))
+            NLText(tb[2], tx + 10, 96, on, NLFontIcon, 20, 34, 1, 1)
+            NLText(tb[3], tx + 32, 96, on, NLFontSm, w - 36, 34, 0, 1)
+        }
+        NLAddHit(id, tx, 96, w, 34, NLGoTab.Bind(tb[1]))
+        tx += w + gap
+    }
+    top := 142
+    if (CurrentTab = 4 || CurrentTab = 9) {
+        names := (CurrentTab = 9) ? IndSubs : ["Appearance", "Overlay", "Performance", "Input monitor", "Waifus", "Fun"]
+        sx := 28
+        for i, nm in names {
+            st := NLLerp("sub" i, (NLSubTab = i) ? 1 : 0, 0.15)
+            hv := NLLerp("subh" i, (NLHoverId = "sub" i) ? 1 : 0, 0.2)
+            sw := NLTextW(nm, NLFontSm) + 24
+            NLRR(sx, 140, sw, 26, 13, SPCol("Hover", Round(160 * hv)))
+            NLRR(sx, 140, sw, 26, 13, NLAccent(Round(70 * st)))
+            NLText(nm, sx, 140, SPMix("Text2", "Text", hv, Round(255 * (1 - st))), NLFontSm, sw, 26, 1, 1)
+            NLText(nm, sx, 140, NLAccent(Round(255 * st)), NLFontSm, sw, 26, 1, 1)
+            NLAddHit("sub" i, sx, 140, sw, 26, NLSetSub.Bind(i))
+            sx += sw + 6
+        }
+        top := 176
+    }
+
+    ; footer: quick save and user name
+    WTBot := NLH - 64
+    SPDrawSaveButton(NLW)
+    NLText(A_UserName, NLW - 230, NLH - 56, SPCol("Muted"), NLFontSm, 206, 40, 2, 1)
+    WTFlake(NLW - 16, NLH - 36, 4, t * 0.5, NLAccent())
+
+    ; content card with the scrolling page
+    lpw := NLW - 48
+    ph := WTBot - top
+    names7 := Map(1, "MACROS", 2, "KEYBINDS", 3, "LAGSWITCH", 4, "MISC", 5, "INFO", 6, "CONFIG", 7, "HOTKEYS", 9, "INDICATORS")
+    NLRR(24, top, lpw, ph, 16, SPCol("Side", 205))
+    NLRRLine(24, top, lpw, ph, 16, SPCol("Border"))
+    NLText(names7.Get(CurrentTab, ""), 40, top + 6, SPCol("Muted"), NLFontSm, 300, 22, 0, 1)
+    WTTop := top + 30
+    SPVT := WTTop, SPVB := WTBot - 4
+    WTView := SPVB - SPVT - 8
+    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 25, "Int", SPVT, "Int", lpw - 2, "Int", SPVB - SPVT, "Int", 0)
+    NLAlphaPage := NLPageAnim
+    SPX := 40, SPW := lpw - 48
+    SPY := SPVT + 4 - SPScroll + 8 * (1 - NLPageAnim)
+    first := SPY
+    SPTipRect := Map()
+    switch CurrentTab {
+        case 1: SPPageMacro()
+        case 2: SPPageBinds()
+        case 3: SPPageLag()
+        case 4: SPPageMisc()
+        case 5: SPPageInfo()
+        case 6: SPPageConfig()
+        case 7: SPPageSysKeys()
+        case 9: SPPageIndicators()
+    }
+    NLAlphaPage := 1.0
+    SPContentH := SPY - first + SPScroll
+    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    if (SPContentH > WTView) {
+        maxS := SPContentH - WTView
+        thh := Max(30, WTView * WTView / SPContentH)
+        ty := SPVT + 4 + (WTView - thh) * (SPScroll / maxS)
+        hot := (NLHoverId = "vs_page" || (IsObject(NLDragVert) && NLDragVert.kind = "page"))
+        NLRR(24 + lpw - 12 - (hot ? 1 : 0), ty, hot ? 6 : 4, thh, 3, NLAccent(hot ? 230 : 150))
+        NLAddHit("vs_page", 24 + lpw - 22, SPVT + 4, 18, WTView, "vscroll", {kind: "page", top: SPVT + 4, trackH: WTView, thumbH: thh, max: maxS})
+    }
+    SPDrawDD()
+    SPDrawTip()
+    if (IsObject(SPDD) || WTBurst.Length)
         NLAnimating := true
     NLHits := NLHitsB
     NLPresent()
