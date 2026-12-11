@@ -109,13 +109,7 @@ Global GSFont := 0, GSIcon := 0, SLFontScript := 0, SLFontStar := 0
 ; the lagswitch announcer (kill-banner emblem)
 Global LAOn := false, LAGui := "", LADC := 0, LABmp := 0, LAG := 0, LAStreak := 0, LALast := 0, LAAt := 0, LAFont := 0, LAFontS := 0, LAW := 600, LAH := 320
 Global LAStyle := 1, LAStyleSel := LAStyleSelC()
-Global LAMode := "lag", LACur := 0, LAKillIcon := 0, LAKillFrame := 0, LALagIcon := 0, LALagFrame := 0
-Global KANames := ["KILL", "DOUBLE KILL", "TRIPLE KILL", "MULTI KILL", "MEGA KILL", "ULTRA KILL", "MONSTER KILL", "RAMPAGE", "UNSTOPPABLE", "GODLIKE"]
-; Misc > Fun: hit effects on a key
-Global FunOn := false, FunKey := "LButton", currentFunKey := "LButton", FunVig := true, FunShake := true, FunSound := false, FunAnn := true, FunDur := 450, FunStreak := 0
-Global FunFxIdx := 1, FunColIdx := 1, FunColor := "FF2D55", FunEdge := true, FunInt := 85, FunShakeAmt := 40, FunSoundIdx := 1, FunSoundFile := "", FunMulti := [], FunVol := 70, FunShakeStyle := 1
-Global FunShakeSel := FunShakeSelC()
-Global FunFxSel := FunFxSelC(), FunColSel := FunColSelC(), FunSoundSel := FunSoundSelC(), SavedFunOn := false
+Global LACur := 0, LALagIcon := 0, LALagFrame := 0
 Global LagKFIdx := 1, LagKFSel := LagKFSelC()   ; (Lagswitch > Freeze effect > Extra effect: the kill effects on every freeze)
 Global KFGui := "", KFDC := 0, KFBmp := 0, KFG := 0, KFState := 0, ShakeLive := false, ShakeLiveT0 := 0
 Global MCFont := 0, MCFontS := 0, PillLook := 1, NotifLook := 1, WMLook := 1, WMFps := false
@@ -562,7 +556,6 @@ BtnBBhopKey := MainGui.Add("Text", "x239 y375 w150 h25 Center +0x200", "NONE")
 BtnBBhopKey.Opt("Background000000 c0xD98484")
 BtnBBhopKey.OnEvent("Click", StartBindBBhop)
 PageControls[2].Push(p3i, BtnBBhopKey)
-BtnFunKey := MainGui.Add("Text", "x0 y0 w1 h1 Hidden", "LBUTTON")        ; (the hit key of Misc > Fun: only shown in the drawn menu)
 
 PageControls[2].Push(p3a, BtnSlideKey, p3b, BtnBhopKey, p3hold, BtnBhopHoldKey, p3c, BtnStrafeKey, p3d, BtnComboKey, p3e, BtnCSpamKey, p3f, BtnClickKey, p3h, BtnSpinbotKey)
 
@@ -776,6 +769,7 @@ ConfigText() {
         round: IndCfgToObj("round", RnCfg, RnSpec, RnColSpec),
         mates: IndCfgToObj("mates", MtCfg, MtSpec, MtColSpec),
         special: SrCfgObj(),
+        feed: IndCfgToObj("feed", KfCfg, KfSpec, KfColSpec),
         subtabs: NLSubObj(),
         hud_style: {border: HudBorderIdx, grad: HudGradIdx, compact: HudCompact ? 1 : 0, keys: HudShowKeys ? 1 : 0, style: HudStyleIdx},
         macros: {
@@ -795,23 +789,6 @@ ConfigText() {
             watermark: WMOn ? 1 : 0,
             lag_announcer: LAOn ? 1 : 0,
             lag_announcer_style: LAStyle,
-            fun_on: FunOn ? 1 : 0,
-            fun_vig: FunVig ? 1 : 0,
-            fun_shake: FunShake ? 1 : 0,
-            fun_sound: FunSound ? 1 : 0,
-            fun_ann: FunAnn ? 1 : 0,
-            fun_dur: FunDur,
-            fun_fx: FunFxIdx,
-            fun_col: FunColIdx,
-            fun_color: FunColor,
-            fun_edge: FunEdge ? 1 : 0,
-            fun_int: FunInt,
-            fun_shake_amt: FunShakeAmt,
-            fun_shake_style: FunShakeStyle,
-            fun_sound_idx: FunSoundIdx,
-            fun_sound_file: FunSoundFile,
-            fun_multi: FunMultiText(),
-            fun_vol: FunVol,
             watermark_look: WMLook,
             watermark_fps: WMFps ? 1 : 0,
             pill_look: PillLook,
@@ -852,8 +829,7 @@ ConfigText() {
             click_key: ClickKey,
             bhop_hold_key: BhopHoldKey,
             spinbot_key: SpinbotKey,
-            bbhop_key: BBhopKey,
-            fun_key: FunKey
+            bbhop_key: BBhopKey
         },
         colors: {
             accent: AccentColor,
@@ -1041,7 +1017,7 @@ LoadConfigInner() {
     global BtnSlideKey, BtnBhopKey, BtnStrafeKey, BtnComboKey, BtnCSpamKey, BtnClickKey, BtnSpinbotKey
     global currentSlideKey, currentBhopKey, currentStrafeKey, currentComboKey, currentCSpamKey, currentClickKey, currentSpinbotKey
     global ShowSidebarIndicators, ShowStatusNotifs, IndicatorHud, ChkSidebarIndicators, ChkStatusNotifs
-    global HudOpacity, HudPosition, HudPosDDL, HudOpacitySlider, LblHudOpacity, PHudOn, IsEDashStrafe, CompChar, CompStyle, CompOn, CompScale, CompFollow, CompBubbleOn, CompReactOn, FpsShowStats, HudBorderIdx, HudGradIdx, HudCompact, HudShowKeys, HudStyleIdx, VigSoundIdx, VigSoundFile, VigVol, VigSoundSel, SPLogoIdx, VigStyle, VigGrad, VigIntensity, VigTint, VigPillOn, VigSound, VigAnim, VigAnimSpd, VigMinShow, VigVol, PillAlways, CompScale, CompFollow, CompBubbleOn, CompReactOn, CompCustom, CompX, CompY, CompPeekOn, CompPeekPos, CompPeekSticker, CompPetOn, WMOn, WMCustom, WMX, WMY, WMLook, WMFps, PillLook, NotifLook, LAOn, LAStyle, LagKFIdx, FunOn, FunVig, FunShake, FunSound, FunAnn, FunDur, FunKey, currentFunKey, FunFxIdx, FunColIdx, FunColor, FunEdge, FunInt, FunShakeAmt, FunSoundIdx, FunSoundFile, FunMulti, FunVol, FunShakeStyle
+    global HudOpacity, HudPosition, HudPosDDL, HudOpacitySlider, LblHudOpacity, PHudOn, IsEDashStrafe, CompChar, CompStyle, CompOn, CompScale, CompFollow, CompBubbleOn, CompReactOn, FpsShowStats, HudBorderIdx, HudGradIdx, HudCompact, HudShowKeys, HudStyleIdx, VigSoundIdx, VigSoundFile, VigVol, VigSoundSel, SPLogoIdx, VigStyle, VigGrad, VigIntensity, VigTint, VigPillOn, VigSound, VigAnim, VigAnimSpd, VigMinShow, VigVol, PillAlways, CompScale, CompFollow, CompBubbleOn, CompReactOn, CompCustom, CompX, CompY, CompPeekOn, CompPeekPos, CompPeekSticker, CompPetOn, WMOn, WMCustom, WMX, WMY, WMLook, WMFps, PillLook, NotifLook, LAOn, LAStyle, LagKFIdx
     global VigMulti, BurstSyncSound, BurstSyncPill
     
     configName := ConfigDDL.Text
@@ -1117,27 +1093,6 @@ LoadConfigInner() {
     WMOn := config.macros.HasOwnProp("watermark") ? (config.macros.watermark ? true : false) : false
     LAOn := config.macros.HasOwnProp("lag_announcer") ? (config.macros.lag_announcer ? true : false) : false
     LAStyle := config.macros.HasOwnProp("lag_announcer_style") ? Max(1, Min(2, Integer(config.macros.lag_announcer_style))) : 1
-    FunOn := config.macros.HasOwnProp("fun_on") ? (config.macros.fun_on ? true : false) : false
-    FunVig := config.macros.HasOwnProp("fun_vig") ? (config.macros.fun_vig ? true : false) : true
-    FunShake := config.macros.HasOwnProp("fun_shake") ? (config.macros.fun_shake ? true : false) : true
-    FunSound := config.macros.HasOwnProp("fun_sound") ? (config.macros.fun_sound ? true : false) : false
-    FunAnn := config.macros.HasOwnProp("fun_ann") ? (config.macros.fun_ann ? true : false) : true
-    FunDur := config.macros.HasOwnProp("fun_dur") ? Max(150, Min(1500, Integer(config.macros.fun_dur))) : 450
-    m := config.macros
-    FunFxIdx := m.HasOwnProp("fun_fx") ? Max(1, Min(9, Integer(m.fun_fx))) : 1
-    FunColIdx := m.HasOwnProp("fun_col") ? Max(1, Min(5, Integer(m.fun_col))) : 1
-    FunColor := m.HasOwnProp("fun_color") ? m.fun_color : "FF2D55"
-    FunEdge := m.HasOwnProp("fun_edge") ? (m.fun_edge ? true : false) : true
-    FunInt := m.HasOwnProp("fun_int") ? Max(10, Min(100, Integer(m.fun_int))) : 85
-    FunShakeAmt := m.HasOwnProp("fun_shake_amt") ? Max(1, Min(100, Integer(m.fun_shake_amt))) : 40
-    FunShakeStyle := m.HasOwnProp("fun_shake_style") ? Max(1, Min(6, Integer(m.fun_shake_style))) : 1
-    FunSoundIdx := m.HasOwnProp("fun_sound_idx") ? Max(1, Min(10, Integer(m.fun_sound_idx))) : 1
-    FunSoundFile := m.HasOwnProp("fun_sound_file") ? m.fun_sound_file : ""
-    FunMulti := []
-    if (m.HasOwnProp("fun_multi") && m.fun_multi != "")
-        for f in StrSplit(m.fun_multi, "|")
-            FunMulti.Push(f)
-    FunVol := m.HasOwnProp("fun_vol") ? Max(0, Min(100, Integer(m.fun_vol))) : 70
     WMLook := config.macros.HasOwnProp("watermark_look") ? Max(1, Min(3, Integer(config.macros.watermark_look))) : 1
     WMFps := config.macros.HasOwnProp("watermark_fps") ? (config.macros.watermark_fps ? true : false) : false
     PillLook := config.macros.HasOwnProp("pill_look") ? Max(1, Min(2, Integer(config.macros.pill_look))) : 1
@@ -1163,6 +1118,7 @@ LoadConfigInner() {
     RnCfgLoad(config)
     MtCfgLoad(config)
     SrCfgLoad(config)
+    KfCfgLoad(config)
     NLSubLoad(config)
     SPLogoIdx := config.HasOwnProp("logo_grad") ? Max(1, Min(10, Integer(config.logo_grad))) : 1
     ShakeOn := false, ShakeStyle := 1, ShakeAmt := 40, ShakeWhere := 1, ShakeLen := 400, ShakeSyncLen := false, ShakeLive := false
@@ -1305,7 +1261,6 @@ LoadConfigInner() {
     UnregisterClickKey(currentClickKey)
     UnregisterSpinbotKey(currentSpinbotKey)
     UnregisterBBhopKey(currentBBhopKey)
-    UnregisterFunKey(currentFunKey)
     UnregisterBhopHoldKey(currentBhopHoldKey)
 
     TriggerKey := config.keybinds.slide_key
@@ -1316,8 +1271,6 @@ LoadConfigInner() {
     ClickKey := config.keybinds.HasOwnProp("click_key") ? config.keybinds.click_key : "F6"
     SpinbotKey := config.keybinds.HasOwnProp("spinbot_key") ? config.keybinds.spinbot_key : "t"
     BBhopKey := config.keybinds.HasOwnProp("bbhop_key") ? config.keybinds.bbhop_key : ""
-    FunKey := config.keybinds.HasOwnProp("fun_key") ? config.keybinds.fun_key : "LButton"
-    currentFunKey := FunKey
     BhopHoldKey := config.keybinds.HasOwnProp("bhop_hold_key") ? config.keybinds.bhop_hold_key : "Space"
 
     currentSlideKey := TriggerKey
@@ -1454,7 +1407,7 @@ ResetDefaults(*) {
     global currentReloadKey, currentMinimizeKey, currentMacroLockKey, currentExitKey
     global isSpinbotRunning
     global IsLagPrecisionChecked, IsLagBurstChecked, LagBurstCount, LagBurstGap, IsLagHoldChecked, IsLagVignetteChecked, VignetteThickness
-    global ShowSidebarIndicators, ShowStatusNotifs, HudPosition, HudOpacity, IndicatorHud, PHudOn, IsEDashStrafe, CompChar, CompStyle, CompOn, FpsShowStats, HudBorderIdx, HudGradIdx, HudCompact, HudShowKeys, HudStyleIdx, VigSoundIdx, VigSoundFile, VigVol, VigSoundSel, SPLogoIdx, VigStyle, VigGrad, VigIntensity, VigTint, VigPillOn, VigSound, VigAnim, VigAnimSpd, VigMinShow, VigVol, PillAlways, CompScale, CompFollow, CompBubbleOn, CompReactOn, CompCustom, CompX, CompY, CompPeekOn, CompPeekPos, CompPeekSticker, CompPetOn, WMOn, WMCustom, WMX, WMY, WMLook, WMFps, PillLook, NotifLook, LAOn, LAStyle, LagKFIdx, FunOn, FunVig, FunShake, FunSound, FunAnn, FunDur, FunKey, currentFunKey, FunFxIdx, FunColIdx, FunColor, FunEdge, FunInt, FunShakeAmt, FunSoundIdx, FunSoundFile, FunMulti, FunVol, FunShakeStyle
+    global ShowSidebarIndicators, ShowStatusNotifs, HudPosition, HudOpacity, IndicatorHud, PHudOn, IsEDashStrafe, CompChar, CompStyle, CompOn, FpsShowStats, HudBorderIdx, HudGradIdx, HudCompact, HudShowKeys, HudStyleIdx, VigSoundIdx, VigSoundFile, VigVol, VigSoundSel, SPLogoIdx, VigStyle, VigGrad, VigIntensity, VigTint, VigPillOn, VigSound, VigAnim, VigAnimSpd, VigMinShow, VigVol, PillAlways, CompScale, CompFollow, CompBubbleOn, CompReactOn, CompCustom, CompX, CompY, CompPeekOn, CompPeekPos, CompPeekSticker, CompPetOn, WMOn, WMCustom, WMX, WMY, WMLook, WMFps, PillLook, NotifLook, LAOn, LAStyle, LagKFIdx
     global VigMulti, BurstSyncSound, BurstSyncPill
     
     IsSlideChecked := false
@@ -1502,8 +1455,6 @@ ResetDefaults(*) {
     ShowStatusNotifs := true
     PHudOn := false
     WMOn := false, WMCustom := false, WMX := 0, WMY := 12, WMLook := 1, WMFps := false, PillLook := 1, NotifLook := 1, LAOn := false, LAStyle := 1
-    FunOn := false, FunVig := true, FunShake := true, FunSound := false, FunAnn := true, FunDur := 450, FunKey := "LButton", currentFunKey := "LButton"
-    FunFxIdx := 1, FunColIdx := 1, FunColor := "FF2D55", FunEdge := true, FunInt := 85, FunShakeAmt := 40, FunSoundIdx := 1, FunSoundFile := "", FunMulti := [], FunVol := 70, FunShakeStyle := 1
     try WMHide()
     IsEDashStrafe := false
     WHudResetStyles()
@@ -1513,6 +1464,7 @@ ResetDefaults(*) {
     RnCfgReset()
     MtCfgReset()
     SrCfgReset()
+    KfCfgReset()
     HudBorderIdx := 3, HudGradIdx := 1, HudCompact := false, HudShowKeys := false, HudStyleIdx := 1
     VigSoundIdx := 1, VigSoundFile := "", VigMulti := [], BurstSyncSound := false, BurstSyncPill := true
     SPLogoIdx := 1
@@ -1553,7 +1505,6 @@ ResetDefaults(*) {
     UnregisterClickKey(currentClickKey)
     UnregisterSpinbotKey(currentSpinbotKey)
     UnregisterBBhopKey(currentBBhopKey)
-    UnregisterFunKey(currentFunKey)
     UnregisterBhopHoldKey(currentBhopHoldKey)
 
     TriggerKey := ""
@@ -2324,7 +2275,7 @@ FreezeEnd(ran := true, alreadyResumed := false)
     if (ran && ShakeOn && ShakeLive && !ShakeSyncLen) {          ; live shake: the game runs again, its real window keeps shaking for the rest
         rem := ShakeLen - (A_TickCount - ShakeLiveT0)
         if (rem > 60)
-            FunShakeStart(rem, ShakeAmt)
+            WinShakeStart(rem, ShakeAmt)
     }
     if (ran && IsLagVignetteChecked)
         HideFreezeVignette()
@@ -2515,13 +2466,6 @@ RegisterHotkeys()
         try Hotkey("*" SpinbotKey, ToggleSpinbot, "On")
         HotIf()
         HkFallbackOn(SpinbotKey, "spinbot", () => IsSpinbotChecked == 1, ToggleSpinbot)
-    }
-    global FunKey, FunOn
-    if (FunKey != "") {
-        HotIfWinActive(GAME_EXE)
-        try Hotkey("~*" FunKey, FunHit, "On")
-        HotIf()
-        HkFallbackOn(FunKey, "hit effects", () => FunOn, FunHit)
     }
     global BBhopKey
     if (BBhopKey != "") {
@@ -2756,7 +2700,7 @@ HkPoll()
 }
 
 ; the helper's messages: 1 slide, 2 bhop, 3 bhop hold, 4 strafer, 5 edash, 6 crouch spam, 7 clicker, 8 spinbot, 9 lagswitch, 10 backwards bhop
-for pair in [[1, ToggleGlitch], [2, ToggleBhop], [3, StartBhopHold], [4, ToggleWStrafeBhop], [5, ToggleCombo], [6, ToggleCSpam], [7, ToggleClick], [8, ToggleSpinbot], [9, LagFire], [10, ToggleBBhop], [11, FunHit]]
+for pair in [[1, ToggleGlitch], [2, ToggleBhop], [3, StartBhopHold], [4, ToggleWStrafeBhop], [5, ToggleCombo], [6, ToggleCSpam], [7, ToggleClick], [8, ToggleSpinbot], [9, LagFire], [10, ToggleBBhop]]
     HkFns[pair[1]] := pair[2]
 
 ; which hotkeys should exist right now (the macro has to be switched on) and who handles them: the helper, or this script as the fallback
@@ -2764,7 +2708,7 @@ SyncMacroHotkeys(force := false)
 {
     global TriggerKey, BhopKey, BhopHoldKey, StrafeKey, ComboKey, CSpamKey, ClickKey, SpinbotKey, LagKey
     global IsSlideChecked, IsBhopChecked, IsBhopHoldChecked, IsStrafeChecked, IsComboChecked, IsCSpamChecked, IsClickChecked, IsSpinbotChecked, isBhopRunning, isStrafeActive, isComboRunning
-    global HkHelperOK, HkHelperPid, HkHelperStartedAt, BBhopKey, IsBBhopChecked, isBBhopRunning, FunKey, FunOn
+    global HkHelperOK, HkHelperPid, HkHelperStartedAt, BBhopKey, IsBBhopChecked, isBBhopRunning
     static last := Map(), lastSig := "", lastSent := 0
     items := [[1, TriggerKey, "", IsSlideChecked == 1, "slide"]
         , [2, BhopKey, "*", IsBhopChecked == 1, "bhop"]
@@ -2775,8 +2719,7 @@ SyncMacroHotkeys(force := false)
         , [7, ClickKey, "", IsClickChecked == 1, "click"]
         , [8, SpinbotKey, "*", IsSpinbotChecked == 1, "spinbot"]
         , [9, LagKey, "~*", true, "lag"]
-        , [10, BBhopKey, "*", IsBBhopChecked == 1, "bbhop"]
-        , [11, FunKey, "~*", FunOn ? true : false, "fun"]]
+        , [10, BBhopKey, "*", IsBBhopChecked == 1, "bbhop"]]
     text := "T|" GAME_EXE
     for it in items
         text .= ";" it[1] "|" (it[2] == "" ? "" : it[3] it[2]) "|" ((it[4] && it[2] != "") ? 1 : 0)
@@ -2987,7 +2930,7 @@ KeyConflictList()
     global TriggerKey, BhopKey, BhopHoldKey, StrafeKey, ComboKey, CSpamKey, ClickKey, SpinbotKey, BBhopKey
     global LagKey, ReloadKey, MinimizeKey, MacroLockKey, ExitKey
     pairs := [["Slide", TriggerKey], ["Bhop", BhopKey], ["Bhop hold", BhopHoldKey], ["Strafer", StrafeKey], ["EDash", ComboKey]
-        , ["Crouch spam", CSpamKey], ["Auto clicker", ClickKey], ["Spinbot", SpinbotKey], ["Backwards bhop", BBhopKey], ["Hit effects", FunOn ? FunKey : ""], ["Lagswitch", LagKey]
+        , ["Crouch spam", CSpamKey], ["Auto clicker", ClickKey], ["Spinbot", SpinbotKey], ["Backwards bhop", BBhopKey], ["Lagswitch", LagKey]
         , ["Reload", ReloadKey], ["Hide menu", MinimizeKey], ["Macro lock", MacroLockKey], ["Exit", ExitKey]]
     seen := Map()
     out := []
@@ -3624,8 +3567,6 @@ MacroLockToggle(*)
         IsClickChecked   := SavedClickChecked
         IsSpinbotChecked := SavedSpinbotChecked
         IsBBhopChecked := SavedBBhopChecked
-        global FunOn, SavedFunOn
-        FunOn := SavedFunOn                                   ; (the hit effects of Misc > Fun come back too)
         SetChk(ChkBBhop, IsBBhopChecked)
         SetChk(ChkSlide, IsSlideChecked)
         SetChk(ChkBhop, IsBhopChecked)
@@ -3649,8 +3590,6 @@ MacroLockToggle(*)
     SavedClickChecked   := IsClickChecked
     SavedSpinbotChecked := IsSpinbotChecked
     SavedBBhopChecked := IsBBhopChecked
-    global FunOn, SavedFunOn
-    SavedFunOn := FunOn, FunOn := false                       ; (the hit effects of Misc > Fun are locked too)
     IsMacrosLocked := true
     if (isBBhopRunning) {
         BBhopStop()
@@ -4037,260 +3976,7 @@ RGBHexToHSV(hex, &h, &s, &v)
     v := cmax
 }
 
-CreateSVBitmapGdi(hue, size)
-{
-    hdcScreen := DllCall("GetDC", "ptr", 0, "ptr")
-    bi := Buffer(40, 0)
-    NumPut("int", 40, bi, 0)
-    NumPut("int", size, bi, 4)
-    NumPut("int", -size, bi, 8)
-    NumPut("short", 1, bi, 12)
-    NumPut("short", 32, bi, 14)
-    NumPut("int", 0, bi, 16)
-    pBits := 0
-    hBitmap := DllCall("CreateDIBSection", "ptr", hdcScreen, "ptr", bi, "uint", 0, "ptr*", &pBits, "ptr", 0, "uint", 0, "ptr")
-    DllCall("ReleaseDC", "ptr", 0, "ptr", hdcScreen)
 
-    Loop size {
-        yy := A_Index - 1
-        val := 1 - (yy / (size - 1))
-        Loop size {
-            xx := A_Index - 1
-            sat := xx / (size - 1)
-            HSVtoRGBValues(hue, sat, val, &R, &G, &B)
-            off := (yy * size + xx) * 4
-            NumPut("uchar", B, pBits, off)
-            NumPut("uchar", G, pBits, off + 1)
-            NumPut("uchar", R, pBits, off + 2)
-            NumPut("uchar", 255, pBits, off + 3)
-        }
-    }
-    return hBitmap
-}
-
-CreateHueBarBitmapGdi(width, height)
-{
-    hdcScreen := DllCall("GetDC", "ptr", 0, "ptr")
-    bi := Buffer(40, 0)
-    NumPut("int", 40, bi, 0)
-    NumPut("int", width, bi, 4)
-    NumPut("int", -height, bi, 8)
-    NumPut("short", 1, bi, 12)
-    NumPut("short", 32, bi, 14)
-    NumPut("int", 0, bi, 16)
-    pBits := 0
-    hBitmap := DllCall("CreateDIBSection", "ptr", hdcScreen, "ptr", bi, "uint", 0, "ptr*", &pBits, "ptr", 0, "uint", 0, "ptr")
-    DllCall("ReleaseDC", "ptr", 0, "ptr", hdcScreen)
-
-    Loop height {
-        yy := A_Index - 1
-        hue := (yy / (height - 1)) * 360
-        HSVtoRGBValues(hue, 1, 1, &R, &G, &B)
-        Loop width {
-            xx := A_Index - 1
-            off := (yy * width + xx) * 4
-            NumPut("uchar", B, pBits, off)
-            NumPut("uchar", G, pBits, off + 1)
-            NumPut("uchar", R, pBits, off + 2)
-            NumPut("uchar", 255, pBits, off + 3)
-        }
-    }
-    return hBitmap
-}
-
-OpenAdvancedColorPicker(pickerTitle, currentHex, applyCallback)
-{
-    global MainGui
-    SVSize := 200
-    HueW := 24
-    Gap := 16
-
-    RGBHexToHSV(currentHex, &h0, &s0, &v0)
-    state := {hue: h0, sat: s0, val: v0, svBmp: 0, dragMode: 0, closed: false}
-
-    pickGui := Gui("+AlwaysOnTop +Owner" NLGui.Hwnd, pickerTitle)
-    pickHwnd := pickGui.Hwnd
-    pickGui.BackColor := "0x111111"
-    pickGui.SetFont("s9 c0xC8C8C8", "Consolas")
-
-    svX := 12, svY := 12
-    hueX := svX + SVSize + Gap
-    hueY := svY
-
-    state.svBmp := CreateSVBitmapGdi(state.hue, SVSize)
-    svPic := pickGui.Add("Picture", "x" svX " y" svY " w" SVSize " h" SVSize, "HBITMAP:*" state.svBmp)
-
-    hueBmp := CreateHueBarBitmapGdi(HueW, SVSize)
-    huePic := pickGui.Add("Picture", "x" hueX " y" hueY " w" HueW " h" SVSize, "HBITMAP:*" hueBmp)
-
-    svMarker := pickGui.Add("Text", "x0 y0 w10 h10 +Border Background000000", "")
-    hueMarker := pickGui.Add("Text", "x" (hueX - 3) " y0 w" (HueW + 6) " h2 BackgroundFFFFFF", "")
-
-    prevX := hueX + HueW + 20
-    preview := pickGui.Add("Text", "x" prevX " y" svY " w130 h55", "")
-    preview.Opt("Background" currentHex)
-    
-    pickGui.Add("Text", "x" prevX " y" (svY + 68) " w48 h22 c0xC8C8C8 BackgroundTrans", "Hex: #")
-    hexEdit := pickGui.Add("Edit", "x" (prevX + 50) " y" (svY + 65) " w80 h24 c0xFFFFFF Background000000", currentHex)
-    hexEdit.SetFont("s9 Bold", "Consolas")
-
-    updatingFromPicker := false
-
-    UpdateMarkers()
-    {
-        mx := svX + Round(state.sat * (SVSize - 1)) - 5
-        my := svY + Round((1 - state.val) * (SVSize - 1)) - 5
-        svMarker.Move(mx, my)
-        svMarker.Opt("Background" (state.val > 0.55 ? "000000" : "FFFFFF"))
-        svMarker.Redraw()
-        hy := hueY + Round((state.hue / 360) * (SVSize - 1)) - 1
-        hueMarker.Move(, hy)
-    }
-
-    RefreshPreview()
-    {
-        hex := HSVtoRGBHex(state.hue, state.sat, state.val)
-        preview.Opt("Background" hex)
-        preview.Redraw()
-        updatingFromPicker := true
-        hexEdit.Value := hex
-        updatingFromPicker := false
-    }
-
-    OnHexEditChange(*)
-    {
-        Critical                                  ; (Apply or close must wait until the picker has finished updating)
-        if (updatingFromPicker || state.closed)
-            return
-        raw := Trim(hexEdit.Value)
-        raw := RegExReplace(raw, "^(#|0x|0X)", "")
-        if (StrLen(raw) = 6 && RegExMatch(raw, "^[0-9A-Fa-f]{6}$")) {
-            raw := StrUpper(raw)
-            RGBHexToHSV(raw, &h, &s, &v)
-            state.hue := h
-            state.sat := s
-            state.val := v
-            
-            old := state.svBmp
-            state.svBmp := CreateSVBitmapGdi(state.hue, SVSize)
-            svPic.Value := "HBITMAP:*" state.svBmp
-            try DllCall("DeleteObject", "ptr", old)
-            
-            UpdateMarkers()
-            preview.Opt("Background" raw)
-            preview.Redraw()
-        }
-    }
-    hexEdit.OnEvent("Change", OnHexEditChange)
-
-    PickSV(cx, cy)
-    {
-        relX := Max(0, Min(SVSize - 1, cx - svX))
-        relY := Max(0, Min(SVSize - 1, cy - svY))
-        state.sat := relX / (SVSize - 1)
-        state.val := 1 - relY / (SVSize - 1)
-        UpdateMarkers()
-        RefreshPreview()
-    }
-
-    PickHue(cy)
-    {
-        relY := Max(0, Min(SVSize - 1, cy - hueY))
-        state.hue := (relY / (SVSize - 1)) * 360
-        old := state.svBmp
-        state.svBmp := CreateSVBitmapGdi(state.hue, SVSize)
-        svPic.Value := "HBITMAP:*" state.svBmp
-        DllCall("DeleteObject", "ptr", old)
-        UpdateMarkers()
-        RefreshPreview()
-    }
-
-    PollDrag()
-    {
-        Critical
-        if (state.closed)
-            return
-        if (!WinExist("ahk_id " pickHwnd)) {          ; the picker was closed from outside (for example by a design change): stop everything
-            CleanUp()
-            return
-        }
-        if (!GetKeyState("LButton", "P") || state.dragMode = 0) {
-            state.dragMode := 0
-            SetTimer(PollDrag, 0)
-            return
-        }
-        MouseGetPos(&sx, &sy)
-        pt := Buffer(8)
-        NumPut("int", sx, pt, 0)
-        NumPut("int", sy, pt, 4)
-        DllCall("ScreenToClient", "ptr", pickGui.Hwnd, "ptr", pt)
-        cx := NumGet(pt, 0, "int")
-        cy := NumGet(pt, 4, "int")
-        if (state.dragMode = 1)
-            PickSV(cx, cy)
-        else if (state.dragMode = 2)
-            PickHue(cy)
-    }
-
-    PickerClick(wParam, lParam, msg, hwnd)
-    {
-        Critical
-        if (state.closed)
-            return
-        if (!WinExist("ahk_id " pickHwnd)) {
-            CleanUp()
-            return
-        }
-        if (hwnd != pickHwnd)
-            return
-        x := lParam & 0xFFFF
-        y := (lParam >> 16) & 0xFFFF
-        if (x >= svX && x < svX + SVSize && y >= svY && y < svY + SVSize) {
-            state.dragMode := 1
-            PickSV(x, y)
-            SetTimer(PollDrag, 15)
-        } else if (x >= hueX && x < hueX + HueW && y >= hueY && y < hueY + SVSize) {
-            state.dragMode := 2
-            PickHue(y)
-            SetTimer(PollDrag, 15)
-        }
-    }
-    OnMessage(0x201, PickerClick)
-
-    UpdateMarkers()
-
-    CleanUp()
-    {
-        state.closed := true
-        try OnMessage(0x201, PickerClick, 0)
-        SetTimer(PollDrag, 0)
-        if (state.svBmp) {
-            try DllCall("DeleteObject", "ptr", state.svBmp)
-            state.svBmp := 0
-        }
-        if (hueBmp) {
-            try DllCall("DeleteObject", "ptr", hueBmp)
-            hueBmp := 0
-        }
-    }
-
-    applyBtn := pickGui.Add("Button", "x" prevX " y" (svY + 102) " w130 h26", "Apply")
-    applyBtn.OnEvent("Click", (*) => (
-        CleanUp(),
-        rawVal := Trim(hexEdit.Value),
-        cleanHex := RegExReplace(rawVal, "^(#|0x|0X)", ""),
-        finalHex := (StrLen(cleanHex) = 6 && RegExMatch(cleanHex, "^[0-9A-Fa-f]{6}$")) ? StrUpper(cleanHex) : HSVtoRGBHex(state.hue, state.sat, state.val),
-        applyCallback(finalHex),
-        pickGui.Destroy()
-    ))
-
-    cancelBtn := pickGui.Add("Button", "x" prevX " y" (svY + 134) " w130 h26", "Cancel")
-    cancelBtn.OnEvent("Click", (*) => (CleanUp(), pickGui.Destroy()))
-
-    pickGui.OnEvent("Close", (*) => CleanUp())
-
-    pickGui.Show("w" (prevX + 150) " h" (svY + SVSize + 30))
-}
 
 OpenColorPicker(*)
 {
@@ -5607,7 +5293,7 @@ NLTick()
 ; other windows, but the physical state can always be read. Dragging the window is handled here too.
 NLInputTick()
 {
-    global NLShown, NLGui, NLHwnd, NLW, NLH, NLMx, NLMy, NLDown, NLActive, NLDragSlider, NLHoverId, NLLastBtn, NLWinDrag, NLEdge, NLResizing, NLDragVert, MenuTouchAt
+    global NLShown, NLGui, NLHwnd, NLW, NLH, NLMx, NLMy, NLDown, NLActive, NLDragSlider, NLHoverId, NLLastBtn, NLWinDrag, NLEdge, NLResizing, NLDragVert, MenuTouchAt, Cpk, CpkDrag
     if (!NLShown) {
         SetTimer(NLInputTick, 0)
         NLEditsStop()
@@ -5642,6 +5328,11 @@ NLInputTick()
     NLMx := x, NLMy := y
 
     if (btn && !NLLastBtn) {                       ; pressed
+        if (IsObject(Cpk) && IsObject(Cpk.ih)) {
+            hh := inside ? NLHitAt(x, y) : 0
+            if (!IsObject(hh) || hh.id != "cpk_hex")
+                CpkTypeStop(true), NLRequest()
+        }
         if (IsObject(NLEditIH) || IsObject(NLNum)) {
             hh := (inside && !NLEdge) ? NLHitAt(x, y) : 0
             NLEditsStop(IsObject(hh) ? hh.id : "")
@@ -5665,13 +5356,18 @@ NLInputTick()
                 NLActive := h
                 NLDragVert := h.data
                 NLVertDrag(y)
+            } else if (Type(h.fn) = "String" && h.fn = "cpick") {
+                NLActive := h
+                CpkPress(h, x, y)
             } else {
                 NLActive := h
             }
             NLRequest()
         }
     } else if (!btn && NLLastBtn) {                ; released
-        if (IsObject(NLDragSlider)) {
+        if (IsObject(CpkDrag)) {
+            CpkDrag := 0
+        } else if (IsObject(NLDragSlider)) {
             NLDragSlider := 0
         } else if (IsObject(NLDragVert)) {
             NLDragVert := 0
@@ -5686,7 +5382,10 @@ NLInputTick()
         NLDown := false
         NLRequest()
     } else if (btn) {                              ; held
-        if (IsObject(NLDragSlider)) {
+        if (IsObject(CpkDrag)) {
+            CpkDragTo(x, y)
+            NLRequest()
+        } else if (IsObject(NLDragSlider)) {
             NLSliderDrag(x)
             NLRequest()
         } else if (IsObject(NLDragVert)) {
@@ -6097,7 +5796,7 @@ NLSubCount(tab)
     fat := NLStyle = "fat"
     switch tab {
         case 3: return fat ? 3 : 1
-        case 4: return fat ? 2 : 6
+        case 4: return fat ? 2 : 5
         case 7: return fat ? 2 : 1
         case 9: return IndSubs.Length
     }
@@ -6505,6 +6204,7 @@ NLRenderFat()
         case 9: NLPageIndicators(cx, cy)
     }
     NLAlphaPage := 1.0
+    CpkDraw()
     NLHits := NLHitsB
     NLPresent()
 }
@@ -7138,6 +6838,8 @@ SPOnWheel(wParam, lParam, msg, hwnd)
     delta := (wParam >> 16) & 0xFFFF
     if (delta > 32767)
         delta -= 65536
+    if (IsObject(Cpk))
+        return 0
     if (IsObject(SPDD) && SPDD.open) {
         SPDD.scroll := Max(0, Min(Max(0, SPDD.items.Length - 7) * 30, SPDD.scroll - delta / 120 * 30))
         NLRequest()
@@ -7296,7 +6998,7 @@ SPDrawTip()
         SPTipId := hid
         SPTipSince := A_TickCount
     }
-    want := (hid != "" && SPTipText(hid) != "" && SPTipRect.Has(hid) && !NLDown && !IsObject(SPDD) && !IsObject(NLEditIH) && !IsObject(NLNum))
+    want := (hid != "" && SPTipText(hid) != "" && SPTipRect.Has(hid) && !NLDown && !IsObject(SPDD) && !IsObject(Cpk) && !IsObject(NLEditIH) && !IsObject(NLNum))
     waiting := want && (A_TickCount - SPTipSince < 450)
     if (waiting)
         NLAnimating := true
@@ -7589,6 +7291,279 @@ SPDrawDD()
     }
 }
 
+; ----- color picker: a card inside the menu -----
+; A saturation/brightness square, a hue bar, the colors picked last, a hex box (click it and type) and Apply / Cancel.
+; Nothing changes until Apply; a click outside the card or Cancel leaves the old color.
+Global Cpk := 0, CpkDrag := 0, CpkRecent := []
+Global CpkDefaults := ["FFFFFF", "F05F5F", "FF9F43", "FFD54D", "5EE08C", "4DD8E0", "6FC3FF", "8A7CFF", "FF7AC6", "9AA0B5"]
+
+OpenAdvancedColorPicker(title, hex, fn)
+{
+    global Cpk, SPDD, NLShown
+    hex := RegExMatch(hex, "^[0-9A-Fa-f]{6}$") ? StrUpper(hex) : "FFFFFF"
+    CpkTypeStop(false)
+    RGBHexToHSV(hex, &h, &sat, &v)
+    if (IsObject(SPDD))
+        SPDD.open := false
+    Cpk := {title: RegExReplace(title, "^Pick ", ""), old: hex, h: h, s: sat, v: v, fn: fn, open: true, ih: 0, buf: ""}
+    if (NLShown)
+        NLRequest()
+}
+
+CpkHex() => HSVtoRGBHex(Cpk.h, Cpk.s, Cpk.v)
+
+CpkClose(apply, *)
+{
+    global Cpk, CpkRecent
+    if (!IsObject(Cpk) || !Cpk.open)
+        return
+    CpkTypeStop(true)
+    Cpk.open := false
+    NLRequest()
+    if (!apply)
+        return
+    hex := CpkHex()
+    for i, c in CpkRecent {
+        if (c = hex) {
+            CpkRecent.RemoveAt(i)
+            break
+        }
+    }
+    CpkRecent.InsertAt(1, hex)
+    if (CpkRecent.Length > 10)
+        CpkRecent.Pop()
+    Cpk.fn.Call(hex)
+}
+
+CpkSet(hex, *)
+{
+    global Cpk
+    if (!IsObject(Cpk))
+        return
+    CpkTypeStop(false)
+    RGBHexToHSV(hex, &h, &sat, &v)
+    Cpk.h := h, Cpk.s := sat, Cpk.v := v
+    NLRequest()
+}
+
+CpkSwatches()
+{
+    global CpkRecent, CpkDefaults
+    out := [], seen := Map()
+    for list in [CpkRecent, CpkDefaults] {
+        for c in list {
+            if (out.Length < 10 && !seen.Has(c))
+                out.Push(c), seen[c] := 1
+        }
+    }
+    return out
+}
+
+; dragging in the square or along the hue bar
+CpkDragTo(x, y)
+{
+    global Cpk, CpkDrag
+    d := CpkDrag
+    if (!IsObject(Cpk) || !IsObject(d))
+        return
+    fx := Max(0.0, Min(1.0, (x - d.x) / d.w))
+    if (d.kind = "sv")
+        Cpk.s := fx, Cpk.v := 1 - Max(0.0, Min(1.0, (y - d.y) / d.h))
+    else
+        Cpk.h := Min(359.9, fx * 360)
+}
+
+CpkPress(h, x, y)
+{
+    global CpkDrag
+    CpkTypeStop(true)
+    CpkDrag := h.data
+    CpkDragTo(x, y)
+}
+
+; typing a hex value
+CpkTypeStart(*)
+{
+    global Cpk
+    if (!IsObject(Cpk) || IsObject(Cpk.ih))
+        return
+    ih := InputHook("V L12", "{Enter}{Esc}")
+    ih.OnChar := CpkTypeChar
+    ih.OnKeyDown := CpkTypeKey
+    ih.KeyOpt("{Backspace}", "N")
+    ih.OnEnd := CpkTypeEnd
+    Cpk.ih := ih, Cpk.buf := ""
+    ih.Start()
+    NLRequest()
+}
+
+CpkTypeChar(ih, ch)
+{
+    global Cpk
+    if (IsObject(Cpk) && Cpk.ih = ih && RegExMatch(ch, "^[0-9A-Fa-f]$") && StrLen(Cpk.buf) < 6)
+        Cpk.buf .= StrUpper(ch)
+    NLRequest()
+}
+
+CpkTypeKey(ih, vk, sc)
+{
+    global Cpk
+    if (vk = 8 && IsObject(Cpk) && Cpk.ih = ih)
+        Cpk.buf := SubStr(Cpk.buf, 1, -1)
+    NLRequest()
+}
+
+CpkTypeEnd(ih)
+{
+    global Cpk
+    if (!IsObject(Cpk) || Cpk.ih != ih)
+        return
+    Cpk.ih := 0
+    if (ih.EndKey != "Escape" && StrLen(Cpk.buf) = 6) {
+        RGBHexToHSV(Cpk.buf, &h, &sat, &v)
+        Cpk.h := h, Cpk.s := sat, Cpk.v := v
+    }
+    NLRequest()
+}
+
+CpkTypeStop(keep)
+{
+    global Cpk
+    if (!IsObject(Cpk) || !IsObject(Cpk.ih))
+        return
+    ih := Cpk.ih, buf := Cpk.buf
+    Cpk.ih := 0
+    try ih.Stop()
+    if (keep && StrLen(buf) = 6) {
+        RGBHexToHSV(buf, &h, &sat, &v)
+        Cpk.h := h, Cpk.s := sat, Cpk.v := v
+    }
+}
+
+CpkLinear(x1, y1, x2, y2, c1, c2)
+{
+    p1 := Buffer(8), p2 := Buffer(8)
+    NumPut("Float", x1, "Float", y1, p1)
+    NumPut("Float", x2, "Float", y2, p2)
+    brush := 0
+    DllCall("gdiplus\GdipCreateLineBrush", "Ptr", p1, "Ptr", p2, "UInt", c1, "UInt", c2, "Int", 0, "Ptr*", &brush)
+    return brush
+}
+
+CpkFill(brush, x, y, w, h, r)
+{
+    global NLG
+    DllCall("gdiplus\GdipFillPath", "Ptr", NLG, "Ptr", brush, "Ptr", NLPathK(x, y, w, h, r))
+    DllCall("gdiplus\GdipDeleteBrush", "Ptr", brush)
+}
+
+CpkKnob(cx, cy, rad, hex)
+{
+    NLDisc(cx, cy, rad + 2, NLC(0, 0, 0, 90))
+    NLDisc(cx, cy, rad, NLWhite())
+    NLDisc(cx, cy, rad - 2.5, NLHexCol(hex))
+}
+
+CpkDraw()
+{
+    global Cpk, CpkDrag, NLW, NLH, NLAlphaPage, NLHoverId, NLStyle, NLFontUI, NLFontSm, NLAnimating, NLActive, NLDown
+    if (!IsObject(Cpk))
+        return
+    t := NLLerp("cpkx", Cpk.open ? 1 : 0, 0.3)
+    if (!Cpk.open && t <= 0.01) {
+        Cpk := 0
+        return
+    }
+    if (t < 0.99)
+        NLAnimating := true
+    fat := NLStyle = "fat"
+    bgC := fat ? NLFatBox() : SPCol("Card")
+    edgeC := fat ? NLFatEdge() : SPCol("Border")
+    txtC := fat ? NLWhite() : SPCol("Text")
+    dimC := fat ? NLWhite(150) : SPCol("Muted")
+    pillC := fat ? NLFatBg() : SPCol("Pill")
+    NLAlphaPage := t
+    NLRR(0, 0, NLW, NLH, 0, NLC(0, 0, 0, 120))
+    W := 300, H := 314, r := fat ? 0 : 12
+    x := Round((NLW - W) / 2), y := Round((NLH - H) / 2 + (1 - t) * 10)
+    NLRR(x - 1, y + 4, W + 2, H, r + 1, NLC(0, 0, 0, 70))
+    NLRR(x, y, W, H, r, bgC)
+    if (!fat)
+        NLRR(x, y, W, H, r, SPCol("Hover", 90))
+    NLRRLine(x, y, W, H, r, edgeC)
+    hex := CpkHex()
+    a := Round(255 * t) << 24
+    NLText(Cpk.title, x + 16, y + 12, txtC, NLFontUI, W - 60, 22, 0, 1)
+    xh := NLLerp("cpkxh", NLHoverId = "cpk_x" ? 1 : 0, 0.25)
+    NLRR(x + W - 40, y + 9, 28, 28, fat ? 0 : 8, NLC(255, 255, 255, Round(28 * xh)))
+    NLText(Chr(0x2715), x + W - 40, y + 9, xh > 0.5 ? txtC : dimC, NLFontSm, 28, 28, 1, 1)
+
+    sx := x + 16, sy := y + 44, sw := W - 32, sh := 150, sr := fat ? 0 : 8
+    HSVtoRGBValues(Cpk.h, 1, 1, &hr, &hg, &hb)
+    CpkFill(CpkLinear(sx - 1, sy, sx + sw + 1, sy, a | 0xFFFFFF, a | (hr << 16) | (hg << 8) | hb), sx, sy, sw, sh, sr)
+    CpkFill(CpkLinear(sx, sy - 1, sx, sy + sh + 1, 0, a), sx, sy, sw, sh, sr)
+    NLRRLine(sx, sy, sw, sh, sr, NLC(255, 255, 255, 30))
+    CpkKnob(sx + Cpk.s * sw, sy + (1 - Cpk.v) * sh, 8, hex)
+
+    hy := sy + sh + 14, hh := 12
+    hue := CpkLinear(sx - 1, hy, sx + sw + 1, hy, a | 0xFF0000, a | 0xFF0000)
+    cols := Buffer(28), pos := Buffer(28)
+    for i, c in [0xFF0000, 0xFFFF00, 0x00FF00, 0x00FFFF, 0x0000FF, 0xFF00FF, 0xFF0000]
+        NumPut("UInt", a | c, cols, (i - 1) * 4), NumPut("Float", (i - 1) / 6, pos, (i - 1) * 4)
+    DllCall("gdiplus\GdipSetLinePresetBlend", "Ptr", hue, "Ptr", cols, "Ptr", pos, "Int", 7)
+    CpkFill(hue, sx, hy, sw, hh, fat ? 0 : 6)
+    CpkKnob(sx + Cpk.h / 360 * sw, hy + hh / 2, 9, HSVtoRGBHex(Cpk.h, 1, 1))
+
+    wy := hy + hh + 14, sws := CpkSwatches(), sz := 22, gap := (sw - 10 * sz) / 9
+    for i, c in sws {
+        wx := sx + (i - 1) * (sz + gap)
+        hv := NLLerp("cpks" i, NLHoverId = "cpk_s" i ? 1 : 0, 0.3)
+        NLRR(wx - hv, wy - hv, sz + hv * 2, sz + hv * 2, fat ? 0 : 6, NLHexCol(c))
+        NLRRLine(wx - hv, wy - hv, sz + hv * 2, sz + hv * 2, fat ? 0 : 6, c = hex ? txtC : NLC(255, 255, 255, 40))
+    }
+
+    by := wy + sz + 14, bh := 30, br := fat ? 0 : 8
+    NLRR(sx, by, 22, bh, 0, NLHexCol(Cpk.old))
+    NLRR(sx + 22, by, 22, bh, 0, NLHexCol(hex))
+    NLRRLine(sx, by, 44, bh, 0, NLC(255, 255, 255, 40))
+    ex := sx + 52, ew := 104
+    typing := IsObject(Cpk.ih)
+    eh := NLLerp("cpkeh", NLHoverId = "cpk_hex" || typing ? 1 : 0, 0.25)
+    NLRR(ex, by, ew, bh, br, pillC)
+    NLRRLine(ex, by, ew, bh, br, typing ? NLAccent() : (eh > 0.5 ? txtC : edgeC))
+    shown := typing ? Cpk.buf (Mod(A_TickCount // 500, 2) ? "|" : "") : hex
+    NLText("#", ex + 10, by, dimC, NLFontSm, 14, bh, 0, 1)
+    NLText(shown, ex + 24, by, txtC, NLFontSm, ew - 30, bh, 0, 1)
+    if (typing)
+        NLAnimating := true
+    bw := 56, cx := x + W - 16 - bw * 2 - 8
+    for b in [["cpk_no", "Cancel", cx], ["cpk_ok", "Apply", cx + bw + 8]] {
+        hv := NLLerp(b[1] "h", NLHoverId = b[1] ? 1 : 0, 0.25)
+        down := NLDown && IsObject(NLActive) && NLActive.id = b[1]
+        if (b[1] = "cpk_ok") {
+            NLRR(b[3], by, bw, bh, br, NLAccent(Round(200 + 55 * hv - (down ? 60 : 0))))
+            NLText(b[2], b[3], by, NLWhite(), NLFontSm, bw, bh, 1, 1)
+        } else {
+            NLRR(b[3], by, bw, bh, br, fat ? NLFatBg() : SPMix("Pill", "Active", Min(1, hv + (down ? 0.6 : 0))))
+            NLRRLine(b[3], by, bw, bh, br, edgeC)
+            NLText(b[2], b[3], by, hv > 0.5 ? txtC : dimC, NLFontSm, bw, bh, 1, 1)
+        }
+    }
+    NLAlphaPage := 1.0
+    if (!Cpk.open)
+        return
+    NLAddHit("cpk_bg", 0, 0, NLW, NLH, CpkClose.Bind(false))
+    NLAddHit("cpk_card", x, y, W, H, (*) => 0)
+    NLAddHit("cpk_x", x + W - 40, y + 9, 28, 28, CpkClose.Bind(false))
+    NLAddHit("cpk_sv", sx - 8, sy - 8, sw + 16, sh + 16, "cpick", {kind: "sv", x: sx, y: sy, w: sw, h: sh})
+    NLAddHit("cpk_hue", sx - 8, hy - 6, sw + 16, hh + 12, "cpick", {kind: "hue", x: sx, y: hy, w: sw, h: hh})
+    for i, c in sws
+        NLAddHit("cpk_s" i, sx + (i - 1) * (sz + gap), wy, sz, sz, CpkSet.Bind(c))
+    NLAddHit("cpk_hex", ex, by, ew, bh, CpkTypeStart)
+    NLAddHit("cpk_no", cx, by, bw, bh, CpkClose.Bind(false))
+    NLAddHit("cpk_ok", cx + bw + 8, by, bw, bh, CpkClose.Bind(true))
+}
+
 SPSwatchRow(id, label, hex, fn)
 {
     global SPX, SPY, SPW, NLFontUI
@@ -7743,9 +7718,9 @@ SPRender()
         mo := NLLerp("miscx", (CurrentTab = 4) ? 1 : 0, 0.16)
         if (mo > 0.01) {
             NLAlphaPage := mo
-            names := ["Appearance", "Overlay", "Performance", "Input monitor", "Waifus", "Fun"]
+            names := ["Appearance", "Overlay", "Performance", "Input monitor", "Waifus"]
             sy := y - 10 * (1 - mo)
-            NLLine(30, sy + 2, 30, sy + 2 + 176 * mo, SPCol("Border"))
+            NLLine(30, sy + 2, 30, sy + 2 + 144 * mo, SPCol("Border"))
             for i, nm in names {
                 st := NLLerp("sub" i, (NLSubTab = i) ? 1 : 0, 0.15)
                 hv := NLLerp("subh" i, (NLHoverId = "sub" i) ? 1 : 0, 0.2)
@@ -7756,7 +7731,7 @@ SPRender()
                     SPNavHit("sub" i, 42, iy, sw - 54, 28, NLSetSub.Bind(i))
             }
             NLAlphaPage := 1.0
-            y += 196 * mo
+            y += 164 * mo
         }
         y := SPNavItem(9, Chr(0x25CE), "Indicators", y)
         io := NLLerp("indx", (CurrentTab = 9) ? 1 : 0, 0.16)
@@ -7866,10 +7841,11 @@ SPRender()
     }
     SPDrawDD()
     SPDrawTip()
+    CpkDraw()
     if (IsObject(SPDD))
         NLAnimating := true
     ; (the next frames may redraw just the logo corner only while nothing was drawn over it: no open list, no description card)
-    SPPartialOK := !NLAnimating && !IsObject(SPDD) && NLAnim.Get("tipx", 0) <= 0.01
+    SPPartialOK := !NLAnimating && !IsObject(SPDD) && !IsObject(Cpk) && NLAnim.Get("tipx", 0) <= 0.01
     NLHits := NLHitsB
     NLPresent()
 }
@@ -8614,8 +8590,6 @@ SPPageMisc()
         SPPagePerf()
     } else if (NLSubTab = 4) {
         SPPageLive()
-    } else if (NLSubTab = 6) {
-        SPPageFun()
     } else {
         SPPageCompanion()
     }
@@ -9779,7 +9753,7 @@ class WMLookSelC {
 ; lagswitch announcer
 LagAnnounce()
 {
-    global LAOn, LAStreak, LALast, LAMode, LACur, LALagIcon, LALagFrame
+    global LAOn, LAStreak, LALast, LACur, LALagIcon, LALagFrame
     if (!LAOn)
         return
     LAStreak := (LAStreak < 10) ? LAStreak + 1 : 1             ; (no time limit: every lagswitch counts up; after LAG GOD (10) it starts over)
@@ -9790,11 +9764,11 @@ LagAnnounce()
             break
     }
     LALagIcon := i, LALagFrame := f
-    LAMode := "lag", LACur := LAStreak
+    LACur := LAStreak
     LAShow()
 }
 
-; shows the banner (the lagswitch one or the kill one of Misc > Fun)
+; shows the lagswitch banner
 LAShow()
 {
     global LAAt, LAGui, LADC, LABmp, LAG, LAW, LAH
@@ -9896,7 +9870,7 @@ class LAStyleSelC {
 
 LARenderClassic()
 {
-    global LAG, LADC, LAGui, LAW, LAH, LAAt, LACur, LAMode, KANames, LAFont, LAFontS, NLG, NLAlphaPage, SPLogoIdx
+    global LAG, LADC, LAGui, LAW, LAH, LAAt, LACur, LAFont, LAFontS, NLG, NLAlphaPage, SPLogoIdx
     if (!IsObject(LAGui))
         return
     if (!LAFont)
@@ -9954,10 +9928,10 @@ LARenderClassic()
             LAOutline(pts, NLC(255, 255, 255, 120), 1.2)
         }
     }
-    KAEmblem(false, c1, c2)                                   ; (a different logo every time, for kills and for lagswitches)
+    KAEmblem(false, c1, c2)                                   ; (a different logo every time)
     DllCall("gdiplus\GdipResetWorldTransform", "Ptr", LAG)
     ; the title
-    names := (LAMode = "kill") ? KANames : ["LAG", "DOUBLE LAG", "TRIPLE LAG", "QUAD LAG", "PENTA LAG", "HEXA LAG", "LAG FRENZY", "LAG RAMPAGE", "UNSTOPPABLE", "LAG GOD"]
+    names := ["LAG", "DOUBLE LAG", "TRIPLE LAG", "QUAD LAG", "PENTA LAG", "HEXA LAG", "LAG FRENZY", "LAG RAMPAGE", "UNSTOPPABLE", "LAG GOD"]
     title := names[tier]
     ta := Min(1.0, Max(0, (el - 120) / 220))
     NLAlphaPage := fade * ta
@@ -9992,7 +9966,7 @@ LARenderClassic()
 
 LARenderNeon()
 {
-    global LAG, LADC, LAGui, LAW, LAH, LAAt, LACur, LAMode, KANames, LAFont, LAFontS, NLG, NLAlphaPage, SPLogoIdx
+    global LAG, LADC, LAGui, LAW, LAH, LAAt, LACur, LAFont, LAFontS, NLG, NLAlphaPage, SPLogoIdx
     if (!IsObject(LAGui))
         return
     if (!LAFont)
@@ -10075,7 +10049,7 @@ LARenderNeon()
             LAOutline(pts, NLC(255, 255, 255, 150), 1.2)
         }
     }
-    KAEmblem(true, c1, c2)                                    ; (a different logo every time, for kills and for lagswitches)
+    KAEmblem(true, c1, c2)                                    ; (a different logo every time)
     ; from 7 on: a crown on top
     if (tier >= 7) {
         ca := Min(1.0, Max(0, (el - 160) / 260))
@@ -10090,7 +10064,7 @@ LARenderNeon()
     }
     DllCall("gdiplus\GdipResetWorldTransform", "Ptr", LAG)
     ; the title, with a glow in the gradient colours and a light bar under it
-    names := (LAMode = "kill") ? KANames : ["LAG", "DOUBLE LAG", "TRIPLE LAG", "QUAD LAG", "PENTA LAG", "HEXA LAG", "LAG FRENZY", "LAG RAMPAGE", "UNSTOPPABLE", "LAG GOD"]
+    names := ["LAG", "DOUBLE LAG", "TRIPLE LAG", "QUAD LAG", "PENTA LAG", "HEXA LAG", "LAG FRENZY", "LAG RAMPAGE", "UNSTOPPABLE", "LAG GOD"]
     title := names[tier]
     ta := Min(1.0, Max(0, (el - 120) / 220))
     NLAlphaPage := fade * ta
@@ -10129,190 +10103,13 @@ LARenderNeon()
     DllCall("UpdateLayeredWindow", "Ptr", LAGui.Hwnd, "Ptr", 0, "Ptr", 0, "Ptr", sz, "Ptr", LADC, "Ptr", src, "UInt", 0, "Ptr", bf, "UInt", 2)
 }
 
-; misc > fun
-FunCols()
-{
-    global FunColIdx, FunColor, SPLogoIdx, AccentColor
-    t := A_TickCount / 1000
-    switch FunColIdx {
-        case 2:
-            st := SPLogoStops(SPLogoIdx)
-            return [SPStopsSample(st, t * 0.3), SPStopsSample(st, t * 0.3 + 0.45)]
-        case 3:
-            a := SPHexArr(AccentColor)
-            return [a, SPShadeArr(a, 0.35)]
-        case 4:
-            return [[255, 255, 255], [190, 215, 255]]
-        case 5:
-            a := SPHexArr(FunColor)
-            return [a, SPShadeArr(a, 0.35)]
-        default:
-            return [[255, 36, 56], [255, 128, 96]]
-    }
-}
-
-class FunFxSelC {
-    items := ["Random (new every hit)", "Hit marker", "Blood splatter", "Slash", "Shatter", "Speed lines", "Shockwave", "Neon frame", "Freeze effect (Lagswitch)"]
-    Value => FunFxIdx
-    Text => this.items[FunFxIdx]
-    Choose(i) {
-        global FunFxIdx
-        FunFxIdx := i
-        NLRequest()
-        SetTimer(FunTest, -150)
-    }
-}
-
-class FunShakeSelC {
-    items := ["Jitter", "Punch", "Horizontal", "Vertical", "Earthquake", "Recoil"]
-    Value => FunShakeStyle
-    Text => this.items[FunShakeStyle]
-    Choose(i) {
-        global FunShakeStyle
-        FunShakeStyle := i
-        NLRequest()
-        SetTimer(FunTest, -150)
-    }
-}
-
-class FunColSelC {
-    items := ["Red", "Logo gradient", "Accent", "White", "Custom colour"]
-    Value => FunColIdx
-    Text => this.items[FunColIdx]
-    Choose(i) {
-        global FunColIdx
-        FunColIdx := i
-        NLRequest()
-    }
-}
-
-class FunSoundSelC {
-    items := ["Hit marker", "Kill ding", "Headshot", "Beep", "Double beep", "Rising chirp", "Falling chirp", "Soft tick", "Custom file...", "Multiple sounds..."]
-    custom := 9
-    multi := 10
-    Value => FunSoundIdx
-    Text {
-        get {
-            global FunSoundIdx, FunSoundFile, FunMulti
-            if (FunSoundIdx = this.custom && FunSoundFile != "") {
-                SplitPath(FunSoundFile, &nm)
-                return "Custom: " nm
-            }
-            if (FunSoundIdx = this.multi && FunMulti.Length > 0)
-                return "Random of " FunMulti.Length " sounds"
-            return this.items[FunSoundIdx]
-        }
-    }
-    Choose(i) {
-        global FunSoundIdx, FunSoundFile, FunMulti, NLGui, MenuFxHold
-        if (i = this.custom || i = this.multi) {
-            try NLGui.Opt("-AlwaysOnTop")
-            MenuFxHold := true
-            if (i = this.multi)
-                paths := FileSelect("M3", , "Choose up to 10 sounds (hold Ctrl to pick several): one plays at random for each hit", "Sounds (*.wav; *.mp3)")
-            else
-                path := FileSelect(3, , "Choose a sound for the hit effects", "Sounds (*.wav; *.mp3)")
-            MenuFxHold := false
-            try NLGui.Opt("+AlwaysOnTop")
-            if (i = this.multi) {
-                if (!IsObject(paths) || paths.Length = 0) {
-                    if (FunMulti.Length = 0)
-                        return
-                } else {
-                    FunMulti := []
-                    for f in paths
-                        if (FunMulti.Length < 10)
-                            FunMulti.Push(f)
-                }
-            } else {
-                if (path = "")
-                    return
-                FunSoundFile := path
-            }
-        }
-        FunSoundIdx := i
-        FunSoundPlay()
-        NLRequest()
-    }
-}
 
 ; the hit sound at its own volume (the tones are built in memory; files play through Windows)
-FunSoundPlay()
-{
-    global FunSoundIdx, FunSoundFile, FunVol, VigVol, FunMulti
-    static lastMulti := 0
-    keep := VigVol
-    VigVol := FunVol
-    try {
-        switch {
-            case FunSoundIdx = 1:
-                VigPlayTones([[2600, 12], [1900, 20]])
-            case FunSoundIdx = 2:
-                VigPlayTones([[1320, 55], [1760, 120]])
-            case FunSoundIdx = 3:
-                VigPlayTones([[700, 22], [1100, 22], [1650, 30], [2300, 70]])
-            case FunSoundIdx <= 8:
-                VigBeepPattern(FunSoundIdx - 3, true)
-            case FunSoundIdx = 9:
-                if (FunSoundFile != "")
-                    VigPlayFile(FunSoundFile)
-            default:
-                n := FunMulti.Length
-                if (n > 0) {
-                    k := Random(1, n)
-                    if (n > 1 && k = lastMulti)
-                        k := (k = n) ? 1 : k + 1
-                    lastMulti := k
-                    VigPlayFile(FunMulti[k])
-                }
-        }
-    }
-    VigVol := keep
-}
-
-FunMultiText()
-{
-    global FunMulti
-    t := ""
-    for f in FunMulti
-        t .= (t = "" ? "" : "|") f
-    return t
-}
-
-FunPickColor(*)
-{
-    global FunColor
-    OpenAdvancedColorPicker("Pick the hit effect colour", FunColor, FunApplyColor)
-}
-
-FunApplyColor(c)
-{
-    global FunColor, FunColIdx
-    FunColor := c, FunColIdx := 5
-    NLRequest()
-}
-
-FunToggleEdge(*) {
-    global FunEdge
-    FunEdge := !FunEdge
-}
-FunSetInt(v) {
-    global FunInt
-    FunInt := v
-}
-FunSetShakeAmt(v) {
-    global FunShakeAmt
-    FunShakeAmt := v
-}
-FunSetVol(v) {
-    global FunVol
-    FunVol := v
-}
 
 ; starts one kill effect (all random parts are decided here, so every hit looks a bit different)
-KFStart(style, src := "fun")
+KFStart(style)
 {
-    global KFGui, KFDC, KFBmp, KFG, KFState, FunDur, FreezeDuration
+    global KFGui, KFDC, KFBmp, KFG, KFState, FreezeDuration
     W := A_ScreenWidth, H := A_ScreenHeight, k := Min(W, H) / 1080
     if (!IsObject(KFGui)) {
         NLGdipInit()
@@ -10321,7 +10118,7 @@ KFStart(style, src := "fun")
         VigMakeSurface(W, H, &dc, &bmp, &g)
         KFDC := dc, KFBmp := bmp, KFG := g
     }
-    st := {style: style, t0: A_TickCount, dur: (src = "lag") ? Max(420, Min(1400, FreezeDuration + 320)) : Max(380, Round(FunDur * 1.3)), W: W, H: H, k: k, lines: 0, lineAt: -1, src: src}
+    st := {style: style, t0: A_TickCount, dur: Max(420, Min(1400, FreezeDuration + 320)), W: W, H: H, k: k, lines: 0, lineAt: -1}
     switch style {
         case 3:                                               ; blood: blobs near the edges and corners
             st.blobs := []
@@ -10404,31 +10201,19 @@ KFRing(x, y, r, argb, wd)
 
 KFRenderInner()
 {
-    global KFState, KFGui, KFDC, KFG, NLG, NLAlphaPage, FunEdge, FunInt, FunColIdx
+    global KFState, KFGui, KFDC, KFG, NLG, NLAlphaPage
     st := KFState
     if (!IsObject(st) || !IsObject(KFGui))
         return
     W := st.W, H := st.H, k := st.k, cx := W / 2, cy := H / 2
     el := A_TickCount - st.t0, t := Min(1.0, el / st.dur)
     fade := (t < 0.55) ? 1.0 : Max(0.0, 1 - (t - 0.55) / 0.45)
-    if (st.src = "lag") {                                     ; (on a lagswitch freeze: the colours of the freeze effect)
-        c1 := VigColAt(0.15 + t * 0.2), c2 := VigColAt(0.6 + t * 0.2)
-    } else
-        cs := FunCols(), c1 := cs[1], c2 := cs[2]
+    c1 := VigColAt(0.15 + t * 0.2), c2 := VigColAt(0.6 + t * 0.2)        ; (the colours of the freeze effect)
     C(c, a) => NLC(c[1], c[2], c[3], Max(0, Min(255, Round(a))))
     prevG := NLG, prevA := NLAlphaPage
     global VigIntensity
-    NLG := KFG, NLAlphaPage := (st.src = "lag") ? VigIntensity / 100 : FunInt / 100
+    NLG := KFG, NLAlphaPage := VigIntensity / 100
     DllCall("gdiplus\GdipGraphicsClear", "Ptr", KFG, "UInt", 0)
-    ; the edge vignette: comes in fast, then breathes out
-    if (FunEdge && st.src != "lag") {
-        ea := ((el < 70) ? el / 70 : (1 - t) ** 1.3) * 210
-        th := Round(H * 0.24)
-        VigGradRect(KFG, 0, 0, W, th, C(c1, ea), C(c1, 0), 1)
-        VigGradRect(KFG, 0, H - th, W, th, C(c1, 0), C(c1, ea), 1)
-        VigGradRect(KFG, 0, 0, th, H, C(c1, ea * 0.85), C(c1, 0), 0)
-        VigGradRect(KFG, W - th, 0, th, H, C(c1, 0), C(c1, ea * 0.85), 0)
-    }
     switch st.style {
         case 2:                                               ; hit marker: an X that pops out from the crosshair, a ring and sparks
             pop := KFEase(el / 140)
@@ -10446,7 +10231,7 @@ KFRenderInner()
             }
         case 3:                                               ; blood splatter with drips running down
             g := KFEase(el / 90)
-            cb := (FunColIdx = 1) ? [138, 0, 14] : SPShadeArr(c1, -0.4)
+            cb := [138, 0, 14]
             for b in st.blobs {
                 for sp in b.sats
                     NLDisc(b.x + sp[1] * g, b.y + sp[2] * g, sp[3] * g, C(cb, 205 * fade))
@@ -10472,7 +10257,7 @@ KFRenderInner()
             }
         case 5:                                               ; shatter: cracks run out from the hit, a white flash
             if (el < 130)
-                VigSolid(KFG, 0, 0, W, H, C([255, 255, 255], 70 * (1 - el / 130) * FunInt / 100))
+                VigSolid(KFG, 0, 0, W, H, C([255, 255, 255], 60 * (1 - el / 130)))
             p := KFEase(el / 150)
             KFRing(st.ox, st.oy, (10 + 40 * p) * k, C(c1, 200 * fade), 3 * k)
             for cr in st.cracks {
@@ -10561,7 +10346,7 @@ LagKFPlay()
         } until (sty != last)
     }
     last := sty
-    KFStart(sty - 1, "lag")
+    KFStart(sty - 1)
 }
 
 ToggleShakeLive(*)
@@ -10571,141 +10356,57 @@ ToggleShakeLive(*)
     NLRequest()
 }
 
-; misc > fun
-FunHit(*)
-{
-    global FunOn
-    if (FunOn)
-        FunFire()
-}
 
-FunTest(*)
-{
-    FunFire(true)
-}
+; The live shake after a freeze moves the game window itself a few pixels (and puts it back exactly where it was): the game keeps running.
+Global WinShk := 0
 
-FunFire(test := false)
+WinShakeStart(len, amt := 40)
 {
-    global FunVig, FunShake, FunSound, FunAnn, FunDur, VigState, FxHelperPid, FunFxIdx, FunShakeAmt
-    static last := 0, lastStyle := 0
-    if (A_TickCount - last < 60)                              ; (a double click does not play everything twice)
-        return
-    last := A_TickCount
-    if (FunVig && FunFxIdx < 9) {                             ; the kill screen effects (a random one: never the same twice in a row)
-        sty := FunFxIdx
-        if (sty = 1) {
-            Loop {
-                sty := Random(2, 8)
-            } until (sty != lastStyle)
-        }
-        lastStyle := sty
-        KFStart(sty)
-    } else if (FunVig) {
-        if (IsObject(VigState) && VigState.HasOwnProp("fun") && VigState.fun) {
-            VigState.hideAt := 0                              ; (already showing from the last hit: it simply stays a bit longer)
-            SetTimer(FunVigHide, -FunDur)
-        } else if (!IsObject(VigState)) {                     ; (a real lagswitch freeze has its own effect: it is left alone)
-            ShowFreezeVignette(0, true)
-            SetTimer(FunVigHide, -FunDur)
-        }
-    }
-    if (FunShake)
-        FunShakeStart(FunDur, FunShakeAmt)
-    if (FunSound)
-        FunSoundPlay()
-    if (FunAnn)
-        FunAnnounce()
-}
-
-; The hit shake moves the game window itself a few pixels (and puts it back exactly where it was): the game keeps running.
-; (The lagswitch shake shakes a picture of the frozen game instead - that would look like a freeze here.)
-Global FunShk := 0
-
-FunShakeStart(len, amt := 40)
-{
-    global FunShk, GAME_EXE
+    global WinShk, GAME_EXE
     hw := WinExist(GAME_EXE)
     if (!hw)
         return
-    if (!IsObject(FunShk) || FunShk.hw != hw) {
+    if (!IsObject(WinShk) || WinShk.hw != hw) {
         try WinGetPos(&x, &y, , , "ahk_id " hw)
         catch
             return
-        FunShk := {hw: hw, x: x, y: y}
+        WinShk := {hw: hw, x: x, y: y}
     }
-    FunShk.t0 := A_TickCount, FunShk.len := Max(80, len), FunShk.amt := amt, FunShk.ang := Random(0, 6283) / 1000
-    SetTimer(FunShakeTick, 10)
+    WinShk.t0 := A_TickCount, WinShk.len := Max(80, len), WinShk.amt := amt
+    SetTimer(WinShakeTick, 10)
 }
 
-FunShakeTick()
+WinShakeTick()
 {
-    global FunShk
-    if (!IsObject(FunShk)) {
-        SetTimer(FunShakeTick, 0)
+    global WinShk
+    if (!IsObject(WinShk)) {
+        SetTimer(WinShakeTick, 0)
         return
     }
-    el := A_TickCount - FunShk.t0
-    if (el >= FunShk.len || !WinExist("ahk_id " FunShk.hw)) {
-        FunShakeRestore()
+    el := A_TickCount - WinShk.t0
+    if (el >= WinShk.len || !WinExist("ahk_id " WinShk.hw)) {
+        WinShakeRestore()
         return
     }
-    global FunShakeStyle
-    a0 := 3 + FunShk.amt * 0.18, p := el / FunShk.len
+    a0 := 3 + WinShk.amt * 0.18, p := el / WinShk.len
     a := a0 * (1 - p) ** 1.4
     r() => Random(0, 2000) / 1000 - 1
-    switch FunShakeStyle {
-        case 2:                                               ; Punch: one hard hit in a random direction that springs back
-            k := a0 * 1.6 * Exp(-el / 90) * Cos(el / 22)
-            dx := Cos(FunShk.ang) * k, dy := Sin(FunShk.ang) * k
-        case 3:                                               ; Horizontal: fast left / right
-            dx := a * 1.2 * Sin(el / 11), dy := r() * a * 0.15
-        case 4:                                               ; Vertical: fast up / down
-            dx := r() * a * 0.15, dy := a * 1.2 * Sin(el / 11)
-        case 5:                                               ; Earthquake: big, slower rolling that fades late
-            e := a0 * 1.3 * (1 - p) ** 0.7
-            dx := e * (Sin(el / 41) + 0.5 * Sin(el / 17)) / 1.5 + r() * e * 0.2
-            dy := e * (Sin(el / 33 + 1) + 0.5 * Sin(el / 13)) / 1.5 + r() * e * 0.2
-        case 6:                                               ; Recoil: kicks up and settles back down
-            dy := -a0 * 1.5 * Exp(-el / 75) + r() * a * 0.2, dx := r() * a * 0.3
-        default:                                              ; Jitter
-            dx := r() * a, dy := r() * a
-    }
+    dx := r() * a, dy := r() * a
     dx := Round(dx), dy := Round(dy)
-    DllCall("SetWindowPos", "Ptr", FunShk.hw, "Ptr", 0, "Int", FunShk.x + dx, "Int", FunShk.y + dy, "Int", 0, "Int", 0, "UInt", 0x15)
+    DllCall("SetWindowPos", "Ptr", WinShk.hw, "Ptr", 0, "Int", WinShk.x + dx, "Int", WinShk.y + dy, "Int", 0, "Int", 0, "UInt", 0x15)
 }
 
-FunShakeRestore(*)
+WinShakeRestore(*)
 {
-    global FunShk
-    SetTimer(FunShakeTick, 0)
-    if (IsObject(FunShk)) {
-        try DllCall("SetWindowPos", "Ptr", FunShk.hw, "Ptr", 0, "Int", FunShk.x, "Int", FunShk.y, "Int", 0, "Int", 0, "UInt", 0x15)
-        FunShk := 0
+    global WinShk
+    SetTimer(WinShakeTick, 0)
+    if (IsObject(WinShk)) {
+        try DllCall("SetWindowPos", "Ptr", WinShk.hw, "Ptr", 0, "Int", WinShk.x, "Int", WinShk.y, "Int", 0, "Int", 0, "UInt", 0x15)
+        WinShk := 0
     }
 }
-OnExit(FunShakeRestore)
+OnExit(WinShakeRestore)
 
-FunVigHide()
-{
-    global VigState
-    if (IsObject(VigState) && VigState.HasOwnProp("fun") && VigState.fun && !VigState.hideAt)
-        VigState.hideAt := A_TickCount
-}
-
-; the kill announcer: the streak counts up with every hit, and the logo is a new mix of frame and icon every time
-FunAnnounce()
-{
-    global FunStreak, LAMode, LACur, LAKillIcon, LAKillFrame
-    FunStreak := (FunStreak < 10) ? FunStreak + 1 : 1
-    Loop {
-        i := Random(1, 7), f := Random(1, 4)
-        if (i != LAKillIcon && f != LAKillFrame)                ; (both the icon and the frame change on every hit)
-            break
-    }
-    LAKillIcon := i, LAKillFrame := f
-    LAMode := "kill", LACur := FunStreak
-    LAShow()
-}
 
 ; the frame of an emblem as a flat point list: 1 shield, 2 hexagon, 3 round, 4 star badge, 5 diamond, 6 octagon
 KAFramePts(f, k := 1.0)
@@ -10750,12 +10451,11 @@ KAGlow(pts, c2, neon)
             LAOutline(pts, NLC(c2[1], c2[2], c2[3], 80 - A_Index * 20), 3 + A_Index * 3)
 }
 
-; the emblem of the banner: the kill one (Misc > Fun) or the lagswitch one, each with its own random frame and icon
+; the emblem of the banner, with its own random frame and icon
 KAEmblem(neon, c1, c2)
 {
-    global LAKillFrame, LAKillIcon, LALagFrame, LALagIcon, LAMode
-    kill := (LAMode = "kill")
-    ff := kill ? LAKillFrame : LALagFrame
+    global LALagFrame, LALagIcon
+    ff := LALagFrame
     fr := KAFramePts(ff)
     if (neon) {
         Loop 4
@@ -10770,10 +10470,7 @@ KAEmblem(neon, c1, c2)
         NLDisc(0, 0, 30, NLC(c2[1], c2[2], c2[3], 36))
         NLDisc(0, 0, 20, NLC(c2[1], c2[2], c2[3], 44))
     }
-    if (kill)
-        KAIcon(LAKillIcon, c2, neon)
-    else
-        LAIcon(LALagIcon, c2, neon)
+    LAIcon(LALagIcon, c2, neon)
 }
 
 ; the icon of the lagswitch emblem: 1 lightning, 2 snowflake, 3 hourglass, 4 stopwatch, 5 pause, 6 lost signal, 7 glitch ghost, 8 high ping
@@ -10874,134 +10571,6 @@ LAIcon(i, c2, neon)
 }
 
 ; the icon in the middle: 1 skull, 2 crossed batons, 3 crosshair, 4 flame, 5 lightning, 6 star, 7 burst
-KAIcon(i, c2, neon)
-{
-    global NLG
-    w := NLC(255, 255, 255), dark := NLC(16, 16, 26)
-    switch i {
-        case 1:
-            if (neon)
-                NLDisc(0, 0, 26, NLC(c2[1], c2[2], c2[3], 50))
-            NLDisc(0, -5, 20, w)
-            NLRR(-11, 6, 22, 15, 4, w)
-            NLDisc(-7.5, -6, 5.8, dark), NLDisc(7.5, -6, 5.8, dark)
-            HWPoly([0, 1, -3.5, 8, 3.5, 8], dark)
-            for xx in [-6, 0, 6]
-                NLLineW(xx, 14, xx, 21, dark, 1.8)
-        case 2:
-            for ex in [22, -22] {
-                if (neon)
-                    NLLineW(-ex, -22, ex, 22, NLC(c2[1], c2[2], c2[3], 70), 14)
-                NLLineW(-ex, -22, ex, 22, w, 7)
-                NLLineW(ex * 0.5, 11, ex * 0.78, 17, dark, 7.5)
-                NLDisc(ex, 22, 5.2, w)
-                NLDisc(-ex, -22, 4.2, w)
-            }
-        case 3:
-            if (neon)
-                DllCall("gdiplus\GdipDrawEllipse", "Ptr", NLG, "Ptr", NLPen(NLC(c2[1], c2[2], c2[3], 80), 10, 1), "Float", -18, "Float", -18, "Float", 36, "Float", 36)
-            DllCall("gdiplus\GdipDrawEllipse", "Ptr", NLG, "Ptr", NLPen(w, 3.6, 1), "Float", -18, "Float", -18, "Float", 36, "Float", 36)
-            for d in [[0, -1], [0, 1], [-1, 0], [1, 0]]
-                NLLineW(d[1] * 10, d[2] * 10, d[1] * 28, d[2] * 28, w, 3.6)
-            NLDisc(0, 0, 3.6, w)
-        case 4:
-            fl := [0, -32, 10, -14, 19, 3, 15, 20, 0, 29, -15, 20, -19, 3, -9, -9, -4, -18]
-            KAGlow(fl, c2, neon)
-            HWPoly(fl, w)
-            HWPoly([0, -6, 8, 7, 7, 17, 0, 21, -7, 17, -8, 7], NLC(c2[1], c2[2], c2[3]))
-        case 5:
-            bolt := [7, -32, -15, 5, -2, 5, -9, 33, 15, -7, 2, -7]
-            KAGlow(bolt, c2, neon)
-            HWPoly(bolt, w)
-        case 6:
-            st := LAStarPts(0, 0, 27)
-            KAGlow(st, c2, neon)
-            HWPoly(st, w)
-        default:
-            bu := []
-            Loop 24 {
-                a := -1.5708 + (A_Index - 1) * 0.2618, r := Mod(A_Index, 2) ? 30 : 14
-                bu.Push(Cos(a) * r, Sin(a) * r)
-            }
-            KAGlow(bu, c2, neon)
-            HWPoly(bu, w)
-            NLDisc(0, 0, 7, NLC(c2[1], c2[2], c2[3]))
-    }
-}
-
-FunToggle(*)
-{
-    global FunOn
-    FunOn := !FunOn
-    try SyncMacroHotkeys(true)
-    NLRequest()
-}
-FunToggleVig(*) {
-    global FunVig
-    FunVig := !FunVig
-}
-FunToggleShake(*) {
-    global FunShake
-    FunShake := !FunShake
-}
-FunToggleSound(*) {
-    global FunSound
-    FunSound := !FunSound
-}
-FunToggleAnn(*) {
-    global FunAnn
-    FunAnn := !FunAnn
-}
-FunSetDur(v) {
-    global FunDur
-    FunDur := v
-}
-
-StartBindFun(*)
-{
-    global FunKey, currentFunKey, BtnFunKey
-    BindKey(&FunKey, &currentFunKey, BtnFunKey, UnregisterFunKey, RegisterHotkeys)
-}
-
-UnregisterFunKey(key)
-{
-    if (key == "")
-        return
-    HkFallbackOff(key)
-    HotIfWinActive(GAME_EXE)
-    try Hotkey("~*" key, "Off")
-    HotIf()
-}
-
-SPPageFun()
-{
-    global FunOn, FunKey, BtnFunKey, FunVig, FunShake, FunSound, FunAnn, FunDur, FunColIdx, FunColor, FunEdge, FunInt, FunShakeAmt, FunVol
-    SPSection("Hit effects")
-    SPToggleRow("t_fun", "Hit effects on a key (only visuals, no macro)", FunOn, FunToggle, true)
-    SPKeyRow("k_fun", "Hit key", FunKey, BtnFunKey, StartBindFun)
-    SPSliderRow("s_fundur", "Effect length (ms)", 150, 1500, FunDur, FunSetDur)
-    SPButtonRow("b_funtest", "Try the hit effects", "Hit", FunTest)
-    SPSection("Screen effect")
-    SPToggleRow("t_funvig", "Screen effect", FunVig, FunToggleVig, true)
-    SPDropRow("p_funfx", "Effect", FunFxSel)
-    SPDropRow("p_funcol", "Colour", FunColSel)
-    if (FunColIdx = 5)
-        SPSwatchRow("c_funcol", "Custom colour", FunColor, FunPickColor)
-    SPToggleRow("t_funedge", "Edge vignette on every hit", FunEdge, FunToggleEdge, true)
-    SPSliderRow("s_funint", "Intensity", 10, 100, FunInt, FunSetInt)
-    SPSection("Screen shake")
-    SPToggleRow("t_funshake", "Shake the game window (live, nothing freezes)", FunShake, FunToggleShake, true)
-    SPDropRow("p_funshkst", "Shake style", FunShakeSel)
-    SPSliderRow("s_funshk", "Shake strength", 1, 100, FunShakeAmt, FunSetShakeAmt)
-    SPSection("Sound")
-    SPToggleRow("t_funsound", "Sound on every hit", FunSound, FunToggleSound, true)
-    SPDropRow("p_funsnd", "Sound", FunSoundSel)
-    SPSliderRow("s_funvol", "Volume", 0, 100, FunVol, FunSetVol)
-    SPSection("Kill announcer")
-    SPToggleRow("t_funann", "Kill announcer (a new logo every hit)", FunAnn, FunToggleAnn, true)
-    SPDropRow("p_lastyle", "Announcer design", LAStyleSel)
-    SPParaCard("Every press of the hit key (M1 by default) plays these effects while Roblox is the active window. Nothing is sent to the game and nothing freezes: the click still goes through.", 70)
-}
 
 ; screen shake while the game is frozen
 ; The game cannot change while it is frozen, so a picture of it is taken the moment the freeze starts and shaken (zoomed a tiny bit and moved
@@ -11824,7 +11393,7 @@ ShakeTick() {
         shkDx := amp * Sin(T / 64)
         shkDy := amp * 0.7 * Sin(T / 85 + 1)
     }
-    ; the picture is put on once, after that only its window is moved (the same trick as the Fun shake: smooth and nearly no work)
+    ; the picture is put on once, after that only its window is moved (the same trick as the live shake: smooth and nearly no work)
     if (!shkMoved) {
         DllCall('BitBlt', 'Ptr', oDC, 'Int', 0, 'Int', 0, 'Int', shkW, 'Int', shkH, 'Ptr', sDC, 'Int', 0, 'Int', 0, 'UInt', 0x00CC0020)
         ShakePush()
@@ -11975,7 +11544,6 @@ MenuFxSync()
     global NLShown, isAppMinimized, MenuBlurOn, MenuBlurDim, MenuFxIdx, MenuFxAmt, FxHelperPid, FxView, FxLastSig, MenuFxHold
     global ShakeOn, MenuGlowOn, AccentColor
     vis := (NLShown && !isAppMinimized && !MenuFxHold) ? 1 : 0
-    global FunOn, FunShake
     want := (vis && (MenuBlurOn || MenuFxIdx > 1 || MenuGlowOn)) || ShakeOn
     gx := 0, gy := 0, gw := 0, gh := 0, glow := 0
     if (vis && MenuGlowOn && CompPeekMenu(&gx, &gy, &gw, &gh))      ; (the glow: where the menu is, in the accent colour)
@@ -13875,9 +13443,8 @@ VigTick()
     now := A_TickCount
     T := now - VigState.t0
     dur := VigState.dur
-    fun := VigState.HasOwnProp("fun") && VigState.fun          ; (a hit effect of Misc > Fun: no countdown pill)
-    pillOn := VigPillOn && !fun
-    fi := Min(1.0, T / ((fun || (dur > 0 && dur < 500)) ? 35 : 130))   ; short freezes: appear almost at once
+    pillOn := VigPillOn
+    fi := Min(1.0, T / ((dur > 0 && dur < 500) ? 35 : 130))   ; short freezes: appear almost at once
     fi := 1 - (1 - fi) ** 3
     fo := 1.0
     if (VigState.hideAt && now >= VigState.hideAt)
@@ -13921,19 +13488,19 @@ VigTick()
 }
 
 ; dur = how long the freeze lasts in ms (0 when it lasts as long as you hold the key)
-ShowFreezeVignette(dur := -1, fun := false) {
+ShowFreezeVignette(dur := -1) {
     global VigGui, VigPGui, VigState, VigTimerOn, VigSig, VigStyle, VigGrad, VigTint, VignetteThickness, VigPillOn, VigSound, VigAnim, VigPillThru, PillAlways
     global FreezeDuration, IsLagHoldChecked, LagKey
     VigEnsure()
     if (dur < 0)
         dur := (IsLagHoldChecked && LagKey != "") ? 0 : FreezeDuration
     sig := VigStyle "|" VigGrad "|" VignetteThickness "|" VigTint "|" A_ScreenWidth
-    VigState := {t0: A_TickCount, dur: dur, hideAt: 0, lastGlitch: A_TickCount, fun: fun}
+    VigState := {t0: A_TickCount, dur: dur, hideAt: 0, lastGlitch: A_TickCount}
     if (sig != VigSig || VigStyle = 4 || VigAnim || VigRedrawGap(VigStyle))
         VigRender()
     VigSetAlpha(0)
     VigGui.Show("x0 y0 w" A_ScreenWidth " h" A_ScreenHeight " NA")
-    if (VigPillOn && !fun) {
+    if (VigPillOn) {
         pp := VigPillPos()
         if (!VigPillThru) {                                    ; (it was a draggable preview a moment ago: clicks go through again)
             try WinSetExStyle("+0x20", "ahk_id " VigPGui.Hwnd)
@@ -13942,7 +13509,7 @@ ShowFreezeVignette(dur := -1, fun := false) {
         VigPGui.Show("x" pp.x " y" pp.y " w" PillW() " h" PillH() " NA")
         VigPillRender(0, dur, PillAlways ? 1.0 : 0)
     }
-    if (VigSound && !fun)
+    if (VigSound)
         VigSoundPlay(true)
     if (!VigTimerOn) {
         VigTimerOn := true
@@ -14797,6 +14364,9 @@ SPPageIndicators()
         case 6:
             SPSection("Special round")
             SPRowsSpecial()
+        case 7:
+            SPSection("Kill feed")
+            SPRowsFeed()
         default:
             SPSection("Landing indicator")
             SPRowsLanding()
@@ -14847,8 +14417,10 @@ Global LiProc := 0, LiPid := 0, LiBase := 0, LiImg := 0, LiMemErr := "", LiNote 
 Global LiWS := 0, LiChar := 0, LiHRP := 0, LiPrim := 0, LiMapRoot := 0, LiName := "", LiFullAt := 0, LiQuickAt := 0
 Global LiS := [], LiGroundY := "", LiFall := 0, LiLand := 0, LiCool := 0, LiFlash := 0, LiFalls := 0
 Global LiFade := 0.0, LiFadeUp := true, LiLastT := 0, LiShown := false, LiGui := "", LiDC := 0, LiBmp := 0, LiG := 0, LiTopAt := 0
-Global LiPrevAt := 0, LiLogSince := 0
+Global LiPrevAt := 0, LiLogSince := 0, LiBusy := false
+Global LiLogOn := false
 Global LiBoxes := [], LiCells := Map(), LiBig := [], LiScan := 0, LiGlowCache := Map(), LiCost := 0.0
+Global LiNames := Map(), LiClasses := Map(), LiNamesAt := 0, LiProf := Map()
 Global LiLn := LiLayerNew(), LiDownN := 0, LiRunTop := 0.0, LiStat := {since: 0, noland: 0, landed: 0, marked: 0, leads: []}, LiLastSt := 0, LiSayAt := 0, LiW := 460, LiH := 320, LiCx := 230, LiCy := 160, LiFallV := 4.0
 
 LiDefaults()
@@ -15017,6 +14589,19 @@ LiStrAt(addr)
 
 LiNameOf(inst)
 {
+    global LiNames, LiNamesAt
+    if (A_TickCount - LiNamesAt > 2000)
+        LiNames := Map(), LiNamesAt := A_TickCount
+    if (LiNames.Has(inst))
+        return LiNames[inst]
+    s := LiNameRead(inst)
+    if (s != "")
+        LiNames[inst] := s
+    return s
+}
+
+LiNameRead(inst)
+{
     global LiOff
     c := LiPtr(inst + LiOff["Instance_NameContainer"])
     if (c) {
@@ -15029,9 +14614,16 @@ LiNameOf(inst)
 
 LiClassOf(inst)
 {
-    global LiOff
+    global LiOff, LiClasses, LiNamesAt
+    if (LiClasses.Count > 20000 || A_TickCount - LiNamesAt > 2000)
+        LiClasses := Map()
+    if (LiClasses.Has(inst))
+        return LiClasses[inst]
     d := LiPtr(inst + LiOff["Instance_ClassDescriptor"])
-    return d ? LiStrAt(d + LiOff["Instance_ClassName"]) : ""
+    c := d ? LiStrAt(d + LiOff["Instance_ClassName"]) : ""
+    if (c != "")
+        LiClasses[inst] := c
+    return c
 }
 
 LiKids(inst)
@@ -15660,7 +15252,9 @@ LiLogLanding(ev)
 
 LiLog(txt)
 {
-    global AppDir, LiLogSince
+    global AppDir, LiLogSince, LiLogOn
+    if (!LiLogOn)
+        return
     file := AppDir "\landing log.txt"
     try {
         if (++LiLogSince > 40) {
@@ -16104,10 +15698,12 @@ LiSync()
     if (LiCfg["on"] || LiPrevAt || GrWanted() || IndWanted()) {
         if (!LiPeriod)
             LiSetPeriod(LiRatePeriod())
+        SetTimer(SpTick, 25)
         if ((LiCfg["on"] || GrWanted()) && IsObject(LiScan) && !LiScan.done)
             SetTimer(LiScanStep, 30)
         return
     }
+    SetTimer(SpTick, 0)
     if (LiPeriod) {
         SetTimer(LiTick, 0)
         SetTimer(LiScanStep, 0)
@@ -16121,13 +15717,19 @@ LiSync()
     }
 }
 
+LiProfAdd(key, t0)
+{
+    global LiProf
+    LiProf[key] := LiProf.Get(key, 0) + LiNow() - t0
+}
+
 LiTick()
 {
-    global LiCost, LiPeriod
+    global LiCost, LiPeriod, LiBusy
     static busy := false, n := 0, sum := 0.0, top := 0.0, since := 0
     if (busy)
         return
-    busy := true
+    busy := true, LiBusy := true
     t0 := LiNow()
     try {
         LiStep()
@@ -16137,15 +15739,27 @@ LiTick()
         if (!since)
             since := t0
         if (t0 - since >= 60000) {
-            LiLog("loop: " n " passes, " Round(sum / n, 1) " ms on average, " Round(top, 1) " ms at most, now every " LiPeriod " ms" (isAppMinimized ? "" : ", menu open"))
-            n := 0, sum := 0.0, top := 0.0, since := t0
+            parts := [], rest := sum
+            for k, v in LiProf
+                parts.Push([k, v]), rest -= v
+            parts.Push(["reading and the rest", rest])
+            txt := ""
+            Loop parts.Length {
+                hi := 1
+                for i, pr in parts
+                    hi := pr[2] > parts[hi][2] ? i : hi
+                txt .= (txt = "" ? "" : ", ") parts[hi][1] " " Round(parts[hi][2] / n, 1)
+                parts.RemoveAt(hi)
+            }
+            LiLog("loop: " n " passes, " Round(sum / n, 1) " ms on average, " Round(top, 1) " ms at most, now every " LiPeriod " ms" (isAppMinimized ? "" : ", menu open") " (per pass: " txt ")")
+            n := 0, sum := 0.0, top := 0.0, since := t0, LiProf.Clear()
         }
     } catch as e {
         LiLog("error: " e.Message " (" e.What ", line " e.Line ")")
         LiSay("Stopped by an internal error: " e.Message)
         LiSetPeriod(1000)
     } finally {
-        busy := false
+        busy := false, LiBusy := false
     }
 }
 
@@ -16211,7 +15825,7 @@ LiStep()
     }
     why := ""
     if (!LiHRP || A_TickCount >= LiFullAt || (A_TickCount >= LiQuickAt && !LiStillValid()))
-        why := LiResolve()
+        t1 := LiNow(), why := LiResolve(), LiProfAdd("finding the character", t1)
     p := (why = "") ? LiReadPos() : 0
     if (!p) {
         LiSay("Hidden: " (why != "" ? why : "the character position could not be read") ".")
@@ -16231,7 +15845,7 @@ LiStep()
     if (est) {
         falling := est.raw < -LiFallV && est.vy < -LiFallV
         if (falling || (!LiCfg["onlyfall"] && Abs(est.raw) > 3))
-            pred := LiPredict(est, now, IsObject(LiFall) ? 0.3 : 1.5)
+            t1 := LiNow(), pred := LiPredict(est, now, IsObject(LiFall) ? 0.3 : 1.5), LiProfAdd("landing prediction", t1)
         unk := falling && !pred
         if (pushed) {
             LiDownN := falling ? LiDownN + 1 : 0
@@ -16270,12 +15884,16 @@ LiStep()
     IndTick(now)
     if (pred && !(IsObject(LiFall) && LiFall.arm))
         pred := 0
+    t1 := LiNow()
     if (LiCfg["on"])
         LiShow(now, p, pred, unk)
     else
         LiFadeOut(now)
+    LiProfAdd("landing marker", t1)
+    t1 := LiNow()
     if (!GrPrevAt)
         GrStep(now, p)
+    LiProfAdd("grapple", t1)
 }
 
 ; once a minute: how many markers ended without a landing, and how many real landings got a marker and how early
@@ -16495,6 +16113,7 @@ NLPageIndicators(x, y)
         case 4: NLPageRound(x, y)
         case 5: NLPageMates(x, y)
         case 6: NLPageSpecial(x, y)
+        case 7: NLPageFeed(x, y)
         default: NLPageLanding(x, y)
     }
 }
@@ -17260,22 +16879,22 @@ SPTips["b_gr_prev"] := "Shows the line for a few seconds, going through green, r
 SPTips["t_gr_test"] := "Draws the line from the hook point to the aim point without using any game data, so you can see it line up with the hook and the crosshair."
 
 ; indicators: the Speed, Round and Teammates sub tabs. All display only. The speed widget is one of the macro's own draggable widgets (WH["speed"]).
-Global IndSubs := ["Landing", "Grapple", "Speed", "Round", "Teammates", "Special round"]
-Global IndSubsShort := ["Landing", "Grapple", "Speed", "Round", "Teammates", "Special"]
+Global IndSubs := ["Landing", "Grapple", "Speed", "Round", "Teammates", "Special round", "Kill feed"]
+Global IndSubsShort := ["Landing", "Grapple", "Speed", "Round", "Teammates", "Special", "Feed"]
 
 ; ----- speed -----
 ; Horizontal speed (or total speed) from the same position samples the landing indicator reads: the newest sample against the oldest one within 120 ms.
 ; Samples that are too close, a gap longer than 150 ms (counts as standing still) and jumps above 800 studs/s (a teleport) are not used.
 ; What it cannot tell from the speed alone: a bhop or slide streak, so there is no counter for it.
 Global SpCfg := Map()
-Global SpSpec := [["style", 1, 1, 4], ["total", 0, 0, 1], ["smooth", 40, 0, 90], ["graph", 8, 3, 15], ["peakwin", 10, 2, 30], ["scale", 100, 10, 500], ["peak", 1, 0, 1]
+Global SpSpec := [["style", 1, 1, 4], ["smooth", 40, 0, 90], ["graph", 8, 3, 15], ["peakwin", 10, 2, 30], ["scale", 100, 10, 500], ["peak", 1, 0, 1]
     , ["cmode", 1, 1, 2], ["t1", 30, 0, 300], ["t2", 60, 0, 300], ["font", 1, 1, 4], ["opacity", 100, 10, 100]]
 Global SpColSpec := [["clow", "9AA0B5"], ["cmid", "FFD54D"], ["chigh", "5EE08C"]]
 Global SpStyles := [["Pill", SpDrawPill], ["Card with graph", SpDrawCard], ["Minimal number", SpDrawMin], ["Bar", SpDrawBar]]
 Global SpSizes := [[210, 44], [250, 124], [150, 58], [230, 58]]
 Global SpFonts := ["Segoe UI", "Consolas", "Bahnschrift", "Segoe UI Black"]
 Global SpColModes := ["Follow the theme", "Speed bands"]
-Global SpData := {v: 0.0, peak: 0.0, hist: [], ok: false, at: 0}
+Global SpData := {v: 0.0, peak: 0.0, hist: [], ok: false, at: 0, game: 0}
 Global SpFontCache := Map()
 
 SpDefaults()
@@ -17387,9 +17006,46 @@ WHudFree(wd)
     Critical(pc ? "On" : "Off")
 }
 
+SpGameSpeed()
+{
+    static node := 0, at := 0
+    if (!node || A_TickCount - at > 2000) {
+        at := A_TickCount, node := 0
+        box := GmNode("GameHud/Root/BottomLeft")
+        for k in (box ? LiKids(box) : []) {
+            c := LiNameOf(k) = "Plate" ? LiFind(k, "Content") : 0
+            val := c ? LiFind(c, "Value") : 0
+            if (val && InStr(GmText(val), "."))
+                node := val
+        }
+    }
+    return node && RegExMatch(GmText(node), "^\s*(\d+(?:\.\d+)?)\s*$", &m) ? Number(m[1]) : ""
+}
+
+SpTick()
+{
+    global WH, SpData, IndRenderAt, LiBusy
+    Critical("On")
+    wd := WH["speed"]
+    if (LiBusy || !wd.on || IndPreviewing("speed") || !IsObject(wd.gui) || !DllCall("IsWindowVisible", "Ptr", wd.gui.Hwnd))
+        return
+    v := SpGameSpeed()
+    if (v = "")
+        return
+    now := LiNow()
+    SpData.game := now
+    SpPush(v, now)
+    if (now - IndRenderAt.Get("speed", 0) >= 33) {
+        IndRenderAt["speed"] := now
+        WHudRender(wd)
+    }
+}
+
 SpFeed(now)
 {
     global LiS, SpData, SpCfg
+    if (SpData.game && now - SpData.game < 500)
+        return
     n := LiS.Length
     if (n < 2)
         return
@@ -17405,14 +17061,19 @@ SpFeed(now)
         }
         if (!old || nw.t - old.t < 20)
             return
-        dy := SpCfg["total"] ? nw.y - old.y : 0
-        v := Sqrt((nw.x - old.x) ** 2 + dy ** 2 + (nw.z - old.z) ** 2) / ((nw.t - old.t) / 1000)
+        v := Sqrt((nw.x - old.x) ** 2 + (nw.y - old.y) ** 2 + (nw.z - old.z) ** 2) / ((nw.t - old.t) / 1000)
         if (v > 800)
             return
     }
+    SpPush(v, now)
+}
+
+SpPush(v, now)
+{
+    global SpData, SpCfg
     dt := SpData.at ? Min(0.2, (now - SpData.at) / 1000) : 0.016
     SpData.at := now
-    tau := SpCfg["smooth"] * 0.004
+    tau := SpCfg["smooth"] * 0.002
     SpData.v := tau > 0 ? SpData.v + (v - SpData.v) * (1 - Exp(-dt / tau)) : v
     SpData.ok := true
     h := SpData.hist
@@ -17570,7 +17231,6 @@ SPRowsSpeed()
     global SpCfg, SpStyleSel, SpModeSel, SpFontSel, WH, SpBorderSel, SpGradSel
     SPToggleRow("t_sp_on", "Speed indicator", WH["speed"].on, IndToggle.Bind("speed"), true)
     SPDropRow("p_sp_style", "Style", SpStyleSel)
-    SPToggleRow("t_sp_total", "Include vertical speed", SpCfg["total"], SpFlip.Bind("total"), true)
     SPSliderRow("s_sp_smooth", "Smoothing (%)", 0, 90, SpCfg["smooth"], SpSet.Bind("smooth"))
     SPSliderRow("s_sp_graph", "Graph length (seconds)", 3, 15, SpCfg["graph"], SpSet.Bind("graph"))
     SPSliderRow("s_sp_peakwin", "Peak window (seconds)", 2, 30, SpCfg["peakwin"], SpSet.Bind("peakwin"))
@@ -17597,7 +17257,6 @@ NLPageSpeed(x, y)
     NLGroup("Speed indicator", x, y, bw, 296)
     NLToggleRow("t_sp_on", "Speed indicator", WH["speed"].on, IndToggle.Bind("speed"))
     NLSelRowS("p_sp_style", "Style", SpStyleSel)
-    NLToggleRow("t_sp_total", "Include vertical", SpCfg["total"], SpFlip.Bind("total"))
     NLSliderRow("s_sp_smooth", "Smoothing", 0, 90, SpCfg["smooth"], SpSet.Bind("smooth"))
     NLSliderRow("s_sp_graph", "Graph (s)", 3, 15, SpCfg["graph"], SpSet.Bind("graph"))
     NLSliderRow("s_sp_peakwin", "Peak (s)", 2, 30, SpCfg["peakwin"], SpSet.Bind("peakwin"))
@@ -17646,7 +17305,6 @@ SpApplyCol(key, hex)
 
 SPTips["t_sp_on"] := "Shows your speed in studs per second on the screen. Drag it anywhere while this menu is open. It reads your position, it never touches the game."
 SPTips["p_sp_style"] := "A small pill, a card with a graph, just the number, or a bar."
-SPTips["t_sp_total"] := "Off: only the speed along the ground. On: also counts how fast you go up or down."
 SPTips["s_sp_smooth"] := "How much the number is smoothed. 0 shows the raw value, which jumps around more."
 SPTips["s_sp_graph"] := "How many seconds the graph shows."
 SPTips["s_sp_peakwin"] := "The peak is the fastest you went in this many seconds."
@@ -17668,10 +17326,10 @@ SpApplyStyle() => IndApplySize("speed")
 SpRedraw() => IndRedraw("speed")
 
 ; ----- shared by the three widgets: size, place, toggle, preview, draw loop, config -----
-Global IndIds := ["speed", "round", "mates", "special"]
+Global IndIds := ["speed", "round", "mates", "special", "feed"]
 Global IndPrev := Map(), IndPlaceAt := Map(), IndRenderAt := Map()
 ; where each widget sits by default: [across the window, down the window, extra pixels across, extra pixels down]
-Global IndAnchors := Map("speed", [0.5, 1.0, 0, -150], "round", [0.5, 0.0, 0, 110], "mates", [0.0, 0.0, 24, 220], "special", [0.5, 0.0, 0, 170])
+Global IndAnchors := Map("speed", [0.5, 1.0, 0, -150], "round", [0.5, 0.0, 0, 110], "mates", [0.0, 0.0, 24, 220], "special", [0.5, 0.0, 0, 170], "feed", [1.0, 0.0, -24, 260])
 
 IndPreviewing(id) => IndPrev.Get(id, 0) > A_TickCount
 
@@ -17692,6 +17350,7 @@ IndSize(id)
         case "speed": return SpSizes[SpCfg["style"]]
         case "round": return RnSizes[RnCfg["style"]]
         case "special": return SrSizes[SrCfg["style"]]
+        case "feed": return [300, 40]
     }
     return [252, 56]
 }
@@ -17900,21 +17559,41 @@ IndTick(now, bg := false)
             IndPlaceAt[id] := A_TickCount
             IndPlace(id)
         }
+        t1 := LiNow()
         switch id {
             case "speed": SpFeed(now)
             case "round": RnPoll(now), RnVisibility(wd)
             case "mates": MtPoll(now)
             case "special": SrPoll(now), IsObject(wd.gui) && IndSetVisible(wd, SrWant())
+            case "feed": KfPoll(now), IsObject(wd.gui) && IndSetVisible(wd, KfWant())
         }
-        if (IsObject(wd.gui) && now - IndRenderAt.Get(id, 0) >= (id = "speed" ? 33 : id = "mates" ? 66 : id = "special" && A_TickCount - SrShownAt < 500 ? 33 : 100)) {
+        LiProfAdd(id " reading", t1)
+        if (IsObject(wd.gui) && DllCall("IsWindowVisible", "Ptr", wd.gui.Hwnd) && now - IndRenderAt.Get(id, 0) >= IndRenderGap(id)) {
             IndRenderAt[id] := now
+            t1 := LiNow()
             WHudRender(wd)
+            LiProfAdd(id " drawing", t1)
         }
     }
-    if (!bg && (WH["mates"].on || IndPreviewing("mates")) && MtCfg["pointer"])
+    if (!bg && (WH["mates"].on || IndPreviewing("mates")) && MtCfg["pointer"]) {
+        t1 := LiNow()
         MtMarker(now)
+        LiProfAdd("teammate rings", t1)
+    }
     else
         LiLayerHide(MtLn)
+}
+
+IndRenderGap(id)
+{
+    switch id {
+        case "speed": return 50
+        case "mates": return 100
+        case "round": return 200
+        case "feed": return KfMoving() ? 50 : 400
+        case "special": return A_TickCount - SrShownAt < 500 ? 33 : 250
+    }
+    return 100
 }
 
 ; Roblox is not the active window (the macro's menu is open, for example): the widgets keep reading, only the landing and grapple drawing wait
@@ -17946,9 +17625,9 @@ IndLost(now)
 ; ----- reading the game's own screen: the round time and each player's state are texts in PlayerGui, and they update while hidden -----
 ; Found by watching the texts change during a round (not by a visible flag). Every path is data from that watch and may change with a game update.
 Global GmPG := 0, GmPGAt := 0, GmNodes := Map()
-Global GmRoundIn := "Game/HUD/Overlay/RoundOverlay/RoundTimer/IngameRoundTimer/Timer"
-Global GmRoundInt := "Game/HUD/Overlay/RoundOverlay/RoundTimer/RoundTimer/Timer"
-Global GmRoundAbout := "Game/HUD/Overlay/RoundOverlay/RoundTimer/RoundTimer/About"
+Global GmRoundIn := "GameHud/Round/RoundTimer/IngameRoundTimer/Timer"
+Global GmRoundInt := "GameHud/Round/RoundTimer/RoundTimer/Timer"
+Global GmRoundAbout := "GameHud/Round/RoundTimer/RoundTimer/About"
 Global GmRows := "Shared/Popups/Leaderboard/Center/LeaderboardSet/PlayerTeam/Frame/Frame/ScrollingFrame/Frame"
 
 GmPlayerGui()
@@ -17984,6 +17663,29 @@ GmNode(path)
 }
 
 GmText(node) => node ? LiStrAt(node + LiOff["GuiObject_Text"]) : ""
+
+GmPlayerNames()
+{
+    global GmRows
+    static names := Map(), at := 0
+    if (at && A_TickCount - at < 2000)
+        return names
+    at := A_TickCount
+    names := Map()
+    dm := LiDataModel()
+    players := dm ? LiFind(dm, "Players") : 0
+    for p in (players ? LiKids(players) : []) {
+        if (LiClassOf(p) = "Player")
+            names[LiNameOf(p)] := 1
+    }
+    cont := GmNode(GmRows)
+    for r in (cont ? LiKids(cont) : []) {
+        t := Trim(GmText(LiFind(r, "PlayerName")))
+        if (t != "" && t != "ONLYTWENTYCHARACTERS")
+            names[t] := 1
+    }
+    return names
+}
 
 ; "2:54" to 174 seconds, "" for anything else
 GmParseTime(txt)
@@ -18064,8 +17766,10 @@ IndSetVisible(wd, want)
     vis := DllCall("IsWindowVisible", "Ptr", wd.gui.Hwnd)
     if (!want && vis)
         wd.gui.Hide()
-    else if (want && !vis)
+    else if (want && !vis) {
+        WHudRender(wd)
         wd.gui.Show("NA")
+    }
 }
 
 RnShown()
@@ -18198,9 +17902,11 @@ MtPoll(now)
     listed := Map()
     for member in members
         listed[member[1]] := 1
+    byName := Map(), real := GmPlayerNames()
     for ch in (chars ? LiKids(chars) : []) {
         nm := LiNameOf(ch)
-        if (!listed.Has(nm))
+        byName[nm] := ch
+        if (!listed.Has(nm) && real.Has(nm))
             members.Push([nm, 0])
     }
     seen := Map(), alive := 0, list := []
@@ -18214,7 +17920,7 @@ MtPoll(now)
             e := MtMap[nm] := {name: nm, state: "alive", since: now, pos: 0, lastDown: 0, revivedAt: 0, lb: "ALIVE", dist: ""}
         if (txt = "DEAD" || txt = "ALIVE")
             e.lb := txt
-        ch := chars ? LiFind(chars, nm) : 0
+        ch := byName.Get(nm, 0)
         down := false, ff := false, hrp := 0
         for k in (ch ? LiKids(ch) : []) {
             kn := LiNameOf(k)
@@ -18581,7 +18287,7 @@ SPTips["b_tm_prev"] := "Shows it for a few seconds with example players."
 ; seconds later the same text becomes the description. That text keeps its old value in a normal round, so a special round is told by those changes in the
 ; first 45 seconds of a round, seen from the start. Joining in the middle of a round gives "unknown", never a guess: the spectate screen keeps
 ; the name of an earlier special round.
-Global GmSpecialDesc := "Game/HUD/Overlay/RoundOverlay/SpecialRound/Desc"
+Global GmSpecialDesc := "GameHud/Round/SpecialRound/Desc"
 Global SrCfg := Map()
 Global SrSpec := [["style", 1, 1, 2], ["desc", 1, 0, 1], ["normal", 0, 0, 1], ["notify", 1, 0, 1], ["usecol", 1, 0, 1], ["font", 1, 1, 4], ["opacity", 100, 10, 100]]
 Global SrColSpec := []
@@ -18935,6 +18641,244 @@ SPTips["s_sr_op"] := "How see-through the special round widget is."
 SPTips["b_sr_place"] := "Puts it back at the top middle of the Roblox window, under the round timer."
 SPTips["b_sr_prev"] := "Shows it for a few seconds, with a name that was learned or an example."
 
+; ----- kill feed -----
+; Every line the game adds to its death feed (GameHud/DeathFeed/Right/Frame/Feed, a frame named Row) is read once: the texts in it, which the game
+; keeps last word first ("Miss_black downed Steve" is shown as Steve downed Miss_black). Player names get the player color, the action word is muted
+; and every other word (a nextbot) gets the line's color. Revives come from the game's feed too.
+Global GmFeed := "GameHud/DeathFeed/Right/Frame/Feed"
+Global KfCfg := Map()
+Global KfSpec := [["max", 5, 2, 8], ["secs", 8, 3, 30], ["me", 1, 0, 1], ["font", 1, 1, 4], ["opacity", 100, 10, 100]]
+Global KfColSpec := [["cname", "F2F2F7"], ["cbot", "F05F5F"], ["cme", "FFD54D"], ["crev", "6FC3FF"]]
+Global KfList := [], KfSeen := Map(), KfAt := 0
+IndDefaults(KfCfg, KfSpec, KfColSpec)
+Global KfFontSel := IndSelC(KfCfg, "font", SpFonts, "feed")
+
+KfCfgLoad(config)
+{
+    global KfCfg, KfSpec, KfColSpec
+    on := IndCfgFromObj(KfCfg, KfSpec, KfColSpec, config, "feed")
+    IndApplySize("feed")
+    WHudSet("feed", on)
+    LiSync()
+}
+
+KfCfgReset()
+{
+    global KfCfg, KfSpec, KfColSpec
+    IndDefaults(KfCfg, KfSpec, KfColSpec)
+    IndApplySize("feed")
+    WHudSet("feed", false)
+    LiSync()
+}
+
+KfColors() => {name: LiHex(KfCfg["cname"]), bot: LiHex(KfCfg["cbot"]), me: LiHex(KfCfg["cme"]), rev: LiHex(KfCfg["crev"]), muted: [154, 160, 181]}
+
+KfAction(word) => RegExMatch(word, "i)^(downed|revived|died|killed|was revived|eliminated|knocked)$")
+
+; the texts under one row, breadth first, so the words of the line come in the game's order
+KfWords(row)
+{
+    words := [], queue := [[row, 0]], at := 1, seen := 0
+    while (at <= queue.Length && seen < 60) {
+        nd := queue[at++]
+        for k in LiKids(nd[1]) {
+            seen++
+            if (LiClassOf(k) = "TextLabel") {
+                t := Trim(RegExReplace(GmText(k), "<[^>]*>"))
+                if (t != "")
+                    words.Push(t)
+            } else if (nd[2] < 3)
+                queue.Push([k, nd[2] + 1])
+        }
+    }
+    return words
+}
+
+KfAdd(words, kind)
+{
+    global KfList, LiName
+    names := Map(), real := GmPlayerNames()
+    for word in words {
+        if (word == LiName || real.Has(word))
+            names[word] := 1
+    }
+    KfList.Push({words: words, kind: kind, t: A_TickCount, names: names})
+    while (KfList.Length > 16)
+        KfList.RemoveAt(1)
+}
+
+; a row is read 300 ms after it appears (the game fills it in after adding it) and tried again for 3 seconds while it is still empty
+KfPoll(now)
+{
+    global KfAt, KfSeen, GmFeed
+    if (A_TickCount - KfAt < 200)
+        return
+    KfAt := A_TickCount
+    feed := GmNode(GmFeed)
+    here := Map()
+    for row in (feed ? LiKids(feed) : []) {
+        if (LiNameOf(row) != "Row")
+            continue
+        here[row] := 1
+        if (!KfSeen.Has(row))
+            KfSeen[row] := {t: A_TickCount, done: false}
+        e := KfSeen[row]
+        if (e.done || A_TickCount - e.t < 300)
+            continue
+        words := KfWords(row)
+        if (words.Length) {
+            e.done := true
+            back := []
+            Loop words.Length
+                back.Push(words[words.Length - A_Index + 1])
+            KfAdd(back, RegExMatch(back.Length > 1 ? back[2] : "", "i)reviv") ? "rev" : "kill")
+        } else if (A_TickCount - e.t > 3000)
+            e.done := true
+    }
+    for row in KfSeen.Clone() {
+        if (!here.Has(row))
+            KfSeen.Delete(row)
+    }
+}
+
+KfLive()
+{
+    global KfList, KfCfg
+    out := [], life := KfCfg["secs"] * 1000
+    for e in KfList {
+        if (A_TickCount - e.t < life + 400)
+            out.Push(e)
+    }
+    while (out.Length > KfCfg["max"])
+        out.RemoveAt(1)
+    return out
+}
+
+KfShown()
+{
+    if (!IndPreviewing("feed"))
+        return KfLive()
+    t := A_TickCount, nm := Map("Alex", 1, "Sam", 1, "Kit", 1)
+    return [{words: ["Fazbore", "downed", "Alex"], kind: "kill", t: t, names: nm}, {words: ["Sam", "revived", "Kit"], kind: "rev", t: t, names: nm}
+        , {words: ["Kit", "died"], kind: "kill", t: t, names: nm}]
+}
+
+KfMoving()
+{
+    global KfCfg
+    life := KfCfg["secs"] * 1000
+    for e in KfShown() {
+        age := A_TickCount - e.t
+        if (age < 300 || age > life)
+            return true
+    }
+    return false
+}
+
+KfWant() => IndPreviewing("feed") || !isAppMinimized || KfLive().Length > 0
+
+KfFont(px)
+{
+    global KfCfg, SpFonts, SpFontCache
+    key := "k" KfCfg["font"] "|" px
+    if (!SpFontCache.Has(key))
+        SpFontCache[key] := NLMakeFont(SpFonts[KfCfg["font"]], px, 1)
+    return SpFontCache[key]
+}
+
+; each line slides in from the right and fades out at the end of its time; a line with your name in it gets your color
+WHudDrawFeed(W, H)
+{
+    global KfCfg, NLAlphaPage, LiCfg, LiName
+    prev := NLAlphaPage
+    page := prev * KfCfg["opacity"] / 100
+    list := KfShown(), col := KfColors(), f := KfFont(13), fixed := IndPreviewing("feed") || LiCfg["reduce"]
+    if (!list.Length) {
+        NLAlphaPage := page
+        NLText("No deaths yet", 18, 0, SPCol("Muted"), NLFontSm, W - 36, H, 0, 1)
+        NLAlphaPage := prev
+        return
+    }
+    life := KfCfg["secs"] * 1000, y := 8
+    for e in list {
+        age := A_TickCount - e.t
+        out := IndPreviewing("feed") ? 1.0 : Max(0.0, Min(1.0, (life + 400 - age) / 400))
+        inn := fixed ? 1.0 : 1 - (1 - Min(1.0, age / 260)) ** 3
+        NLAlphaPage := page * out * inn
+        dx := (1 - inn) * 26
+        me := KfCfg["me"] && LiName != "" && e.names.Has(LiName)
+        bar := e.kind = "rev" ? col.rev : me ? col.me : col.bot
+        NLRR(10 + dx, y, W - 20, 24, 8, me ? NLC(bar[1], bar[2], bar[3], 38) : SPCol("Track", 150))
+        NLRR(17 + dx, y + 6, 3, 12, 1.5, NLC(bar[1], bar[2], bar[3]))
+        x := 28 + dx
+        for word in e.words {
+            c := e.names.Has(word) ? ((me && word == LiName) ? col.me : col.name) : KfAction(word) ? col.muted : bar
+            tw := NLTextW(word, f)
+            if (x + tw > W - 16) {
+                NLText("...", x, y, NLC(c[1], c[2], c[3]), f, 20, 24, 0, 1)
+                break
+            }
+            NLText(word, x, y, NLC(c[1], c[2], c[3]), f, tw + 4, 24, 0, 1)
+            x += tw + 6
+        }
+        y += 28
+    }
+    NLAlphaPage := prev
+}
+
+SPRowsFeed()
+{
+    global KfCfg, KfFontSel, WH, KfBorderSel, KfGradSel
+    SPToggleRow("t_kf_on", "Kill feed", WH["feed"].on, IndToggle.Bind("feed"), true)
+    SPSliderRow("s_kf_max", "Lines at most", 2, 8, KfCfg["max"], IndSet.Bind(KfCfg, "max", "feed"))
+    SPSliderRow("s_kf_secs", "Seconds a line stays", 3, 30, KfCfg["secs"], IndSet.Bind(KfCfg, "secs", "feed"))
+    SPToggleRow("t_kf_me", "Highlight lines with your name", KfCfg["me"], IndFlip.Bind(KfCfg, "me", "feed"), true)
+    SPSwatchRow("c_kf_name", "Player color", KfCfg["cname"], IndPick.Bind(KfCfg, "cname", "Pick Player Color", "feed"))
+    SPSwatchRow("c_kf_bot", "Nextbot and line color", KfCfg["cbot"], IndPick.Bind(KfCfg, "cbot", "Pick Line Color", "feed"))
+    SPSwatchRow("c_kf_me", "Your color", KfCfg["cme"], IndPick.Bind(KfCfg, "cme", "Pick Your Color", "feed"))
+    SPSwatchRow("c_kf_rev", "Revive color", KfCfg["crev"], IndPick.Bind(KfCfg, "crev", "Pick Revive Color", "feed"))
+    SPDropRow("p_kf_font", "Font", KfFontSel)
+    SPSliderRow("s_kf_op", "Opacity (%)", 10, 100, KfCfg["opacity"], IndSet.Bind(KfCfg, "opacity", "feed"))
+    SPRowsHudStyle(WH["feed"], KfBorderSel, KfGradSel, "kf")
+    SPButtonRow("b_kf_place", "Back to the default place", "Reset", IndResetPlace.Bind("feed"))
+    SPButtonRow("b_kf_prev", "Show it for a moment", "Preview", IndPreview.Bind("feed"))
+    SPParaCard("Each line is read from the game's own death feed, word for word. Players in your server get the player color, the action is muted and a nextbot gets the line color. A player who uses a display name different from their user name can show in the line color.", 84)
+}
+
+NLPageFeed(x, y)
+{
+    global KfCfg, KfFontSel, WH, KfBorderSel, KfGradSel
+    bw := NLBoxW(), rx := x + bw + 8
+    NLGroup("Kill feed", x, y, bw, 300)
+    NLToggleRow("t_kf_on", "Kill feed", WH["feed"].on, IndToggle.Bind("feed"))
+    NLSliderRow("s_kf_max", "Lines", 2, 8, KfCfg["max"], IndSet.Bind(KfCfg, "max", "feed"))
+    NLSliderRow("s_kf_secs", "Seconds", 3, 30, KfCfg["secs"], IndSet.Bind(KfCfg, "secs", "feed"))
+    NLToggleRow("t_kf_me", "Highlight you", KfCfg["me"], IndFlip.Bind(KfCfg, "me", "feed"))
+    NLButtonRow("b_kf_place", "Default place", IndResetPlace.Bind("feed"))
+    NLButtonRow("b_kf_prev", "Preview", IndPreview.Bind("feed"))
+    NLGroup("Look", rx, y, bw, 360)
+    NLSwatchRow("c_kf_name", "Players", KfCfg["cname"], IndPick.Bind(KfCfg, "cname", "Pick Player Color", "feed"))
+    NLSwatchRow("c_kf_bot", "Line", KfCfg["cbot"], IndPick.Bind(KfCfg, "cbot", "Pick Line Color", "feed"))
+    NLSwatchRow("c_kf_me", "You", KfCfg["cme"], IndPick.Bind(KfCfg, "cme", "Pick Your Color", "feed"))
+    NLSwatchRow("c_kf_rev", "Revive", KfCfg["crev"], IndPick.Bind(KfCfg, "crev", "Pick Revive Color", "feed"))
+    NLSelRowS("p_kf_font", "Font", KfFontSel)
+    NLSliderRow("s_kf_op", "Opacity", 10, 100, KfCfg["opacity"], IndSet.Bind(KfCfg, "opacity", "feed"))
+    NLRowsHudStyle(WH["feed"], KfBorderSel, KfGradSel, "kf")
+}
+
+SPTips["t_kf_on"] := "Shows who went down and who got revived, read from the game's own death feed, in a card you can place anywhere."
+SPTips["s_kf_max"] := "How many lines are shown at once. Older lines make room for new ones."
+SPTips["s_kf_secs"] := "How long a line stays before it fades out."
+SPTips["t_kf_me"] := "A line with your name in it gets your color, so you notice it."
+SPTips["c_kf_name"] := "Color of player names."
+SPTips["c_kf_bot"] := "Color of the nextbot's name and of the line's mark."
+SPTips["c_kf_me"] := "Color of lines with your name."
+SPTips["c_kf_rev"] := "Color of revive lines."
+SPTips["p_kf_font"] := "The font of the lines."
+SPTips["s_kf_op"] := "How see-through the kill feed is."
+SPTips["b_kf_place"] := "Puts it back at the top right of the Roblox window."
+SPTips["b_kf_prev"] := "Shows it for a few seconds with example lines."
+
 ; on-screen widgets for the input monitor
 Global WH := Map()
 WH["mbtn"] := {id: "mbtn", bg: false, border: false, scale: 100, bstyle: 0, grad: 0, w: 160, h: 196, on: false, custom: false, x: 304, y: A_ScreenHeight - 230, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
@@ -18945,8 +18889,10 @@ WH["fps"] := {id: "fps", bg: true, border: true, scale: 100, bstyle: 0, grad: 0,
 WH["speed"] := {id: "speed", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 210, h: 44, on: false, custom: false, x: A_ScreenWidth // 2 - 105, y: A_ScreenHeight - 200, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 WH["round"] := {id: "round", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 190, h: 44, on: false, custom: false, x: A_ScreenWidth // 2 - 95, y: 110, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 WH["mates"] := {id: "mates", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 252, h: 56, maxh: 34 + 60 * 22, on: false, custom: false, x: 24, y: A_ScreenHeight // 2 - 60, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
+WH["feed"] := {id: "feed", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 300, h: 40, maxh: 16 + 8 * 28, on: false, custom: false, x: A_ScreenWidth - 324, y: 260, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 WH["special"] := {id: "special", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 270, h: 46, on: false, custom: false, x: A_ScreenWidth // 2 - 135, y: 170, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 Global SrBorderSel := HStyleBorderSelC(WH["special"]), SrGradSel := HStyleGradSelC(WH["special"])
+Global KfBorderSel := HStyleBorderSelC(WH["feed"]), KfGradSel := HStyleGradSelC(WH["feed"])
 Global SpBorderSel := HStyleBorderSelC(WH["speed"]), SpGradSel := HStyleGradSelC(WH["speed"])
 Global RnBorderSel := HStyleBorderSelC(WH["round"]), RnGradSel := HStyleGradSelC(WH["round"])
 Global MtBorderSel := HStyleBorderSelC(WH["mates"]), MtGradSel := HStyleGradSelC(WH["mates"])
@@ -19507,6 +19453,7 @@ WHudDrawFrame(wd, preview)
         case "round": WHudDrawRound(W, H)
         case "mates": WHudDrawMates(W, H)
         case "special": WHudDrawSpecial(W, H)
+        case "feed": WHudDrawFeed(W, H)
     }
     SPKeyGradIdx := 0
 }
@@ -19525,6 +19472,8 @@ WHudRenderInner(wd)
     DllCall("gdiplus\GdipGraphicsClear", "Ptr", wd.g, "UInt", 0)
     if (wd.id = "mates")
         wd.h := 34 + Min(60, Max(1, MtShown().list.Length)) * 22
+    if (wd.id = "feed")
+        wd.h := 12 + Max(1, KfShown().Length) * 28
     W := wd.w, H := wd.h
     if (wap < 1)
         HAnimXf(wd.g, W / 2, H / 2, sc, wap)
@@ -20451,7 +20400,7 @@ HWRender()
         HWTab(tb[1], tb[2], tb[3], 24 + (i - 1) * tw, 44, tw, 48)
     top := 106
     if (CurrentTab = 4 || CurrentTab = 9) {
-        names := (CurrentTab = 9) ? IndSubs : ["Appearance", "Overlay", "Performance", "Input monitor", "Waifus", "Fun"]
+        names := (CurrentTab = 9) ? IndSubs : ["Appearance", "Overlay", "Performance", "Input monitor", "Waifus"]
         sx := 28
         for i, nm in names {
             st := NLLerp("sub" i, (NLSubTab = i) ? 1 : 0, 0.15)
@@ -20530,6 +20479,7 @@ HWRender()
     }
     SPDrawDD()
     SPDrawTip()
+    CpkDraw()
     if (IsObject(SPDD))
         NLAnimating := true
     NLHits := NLHitsB
@@ -20783,7 +20733,7 @@ WTRender()
     }
     top := 142
     if (CurrentTab = 4 || CurrentTab = 9) {
-        names := (CurrentTab = 9) ? IndSubs : ["Appearance", "Overlay", "Performance", "Input monitor", "Waifus", "Fun"]
+        names := (CurrentTab = 9) ? IndSubs : ["Appearance", "Overlay", "Performance", "Input monitor", "Waifus"]
         sx := 28
         for i, nm in names {
             st := NLLerp("sub" i, (NLSubTab = i) ? 1 : 0, 0.15)
@@ -20844,6 +20794,7 @@ WTRender()
     }
     SPDrawDD()
     SPDrawTip()
+    CpkDraw()
     if (IsObject(SPDD) || WTBurst.Length)
         NLAnimating := true
     NLHits := NLHitsB
