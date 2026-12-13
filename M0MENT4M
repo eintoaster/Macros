@@ -4,7 +4,6 @@
 ; (c) 2026 yeko333 & Aimwhere_. All rights reserved.
 ; Do not edit, reupload, sell, or claim it as your own.
 ; Do not copy its code into other macros or feed it to AI tools to make one.
-#SingleInstance Force
 InstallKeybdHook(true, true)
 InstallMouseHook(true, true)
 #MaxThreads 255                    ; (the default of 10 can make a hotkey get ignored while many timers are running) i would not change ts 
@@ -12870,9 +12869,25 @@ VigPlayFile(f)
         VigSetOutVol(VigVol)
         if (StrLower(SubStr(f, -4)) = ".wav")
             DllCall("winmm\PlaySoundW", "Str", f, "Ptr", 0, "UInt", 0x20003)     ; SND_FILENAME | SND_ASYNC | SND_NODEFAULT: returns at once, the freeze must not wait for the file
-        else
+        else if (!VigSndOpen(f))
             SoundPlay(f)
     }
+}
+
+; an mp3 (or any other file) is opened only the first time; after that a press just restarts it. Opening it took the script tens of ms
+; on every lagswitch, right when the freeze effect starts.
+VigSndOpen(f)
+{
+    static open := Map()
+    if (!open.Has(f)) {
+        if (open.Count >= 16)
+            return false
+        al := "m0snd" (open.Count + 1)
+        if (DllCall("winmm\mciSendStringW", "Str", 'open "' f '" alias ' al, "Ptr", 0, "UInt", 0, "Ptr", 0, "UInt"))
+            return false
+        open[f] := al
+    }
+    return !DllCall("winmm\mciSendStringW", "Str", "play " open[f] " from 0", "Ptr", 0, "UInt", 0, "Ptr", 0, "UInt")
 }
 
 VigSetOutVol(pct)
@@ -14120,7 +14135,9 @@ LiveTick()
             fade := 10                                  ; keep redrawing for a moment so a released key fades out
         else if (fade > 0)
             fade -= 1
-        keysChanged := (fade > 0) || InStr(sig, "1") || (A_TickCount - LiveWheelAt < 700) || (IdleAnim && !MenuBusy())   ; held keys glow with a moving gradient
+        keysChanged := (fade > 0) || InStr(sig, "1") || (A_TickCount - LiveWheelAt < 700) || (IdleAnim && !MenuBusy() && !Mod(tickN, 2))   ; held keys glow with a moving gradient (idle: half the rate)
+        if (LagFxBusy())
+            keysChanged := false
         lastSig := sig
         graphsDue := quiet < 104 || quiet = 104
         for id, wd in WH {
@@ -15507,7 +15524,7 @@ LiEstimate(now)
 ; The floor height is looked up under the landing point (three passes, because the point depends on the time).
 LiPredict(est, now, minH)
 {
-    global LiGravity, LiRootH, LiGroundY, LiScan, AtlCfg
+    global LiGravity, LiRootH, LiGroundY, LiScan
     nw := est.nw
     tau := Min(0.25, est.age / 1000)
     y0 := nw.y + est.vy * tau - 0.5 * LiGravity * tau * tau
@@ -15532,24 +15549,16 @@ LiPredict(est, now, minH)
     }
     if (tt > 6)
         return 0
-    if (src = "map" && !slope && AtlCfg["on"] && AtlCfg["slopes"])
+    if (src = "map" && !slope)
         slope := LiStepsAround(px, pz, yf - LiRootH)
-    ; the path in up to 12 steps; a step that crosses a floor is narrowed down to its exact moment in 5 halvings
-    steps := Min(12, Ceil(tt / 0.05)), dt := tt / steps, feet0 := y0 - LiRootH
+    steps := Min(50, Ceil(tt / 0.025)), dt := tt / steps, feet0 := y0 - LiRootH
     Loop steps - 1 {
-        t := A_Index * dt, feet := y0 + vy0 * t - 0.5 * LiGravity * t * t - LiRootH
-        hit := LiFloorAt(x0 + est.vx * t, z0 + est.vz * t, feet0 + 0.6)
+        t := A_Index * dt
+        sx := x0 + est.vx * t, sz := z0 + est.vz * t, feet := y0 + vy0 * t - 0.5 * LiGravity * t * t - LiRootH
+        hit := LiFloorAt(sx, sz, feet0 + 0.6)
         if (hit && hit.top >= feet) {
-            lo := t - dt, hi := t
-            Loop 5 {
-                m := (lo + hi) / 2, fm := y0 + vy0 * m - 0.5 * LiGravity * m * m - LiRootH
-                h2 := LiFloorAt(x0 + est.vx * m, z0 + est.vz * m, feet0 + 0.6)
-                if (h2 && h2.top >= fm)
-                    hi := m, hit := h2
-                else
-                    lo := m
-            }
-            tt := hi, px := x0 + est.vx * tt, pz := z0 + est.vz * tt
+            k := (feet0 - hit.top) / Max(0.001, feet0 - feet)
+            tt := t - dt * (1 - Min(1, Max(0, k))), px := x0 + est.vx * tt, pz := z0 + est.vz * tt
             yf := hit.top + LiRootH, q := hit.q, slope := hit.slope, src := "map"
             if (IsObject(LiScan) && !LiScan.done)
                 q *= 0.6
@@ -17347,7 +17356,7 @@ SpTick()
     now := LiNow()
     SpData.game := now
     SpPush(v, now)
-    if (now - IndRenderAt.Get("speed", 0) >= SpGap()) {
+    if (!LagFxBusy() && now - IndRenderAt.Get("speed", 0) >= SpGap()) {
         IndRenderAt["speed"] := now
         WHudRender(wd)
     }
@@ -17908,7 +17917,7 @@ IndTick(now, bg := false)
             case "vitals": VtPoll(now), IsObject(wd.gui) && IndSetVisible(wd, VtWant())
         }
         LiProfAdd(id " reading", t1)
-        if (IsObject(wd.gui) && DllCall("IsWindowVisible", "Ptr", wd.gui.Hwnd) && now - IndRenderAt.Get(id, 0) >= IndRenderGap(id)) {
+        if (IsObject(wd.gui) && !LagFxBusy() && DllCall("IsWindowVisible", "Ptr", wd.gui.Hwnd) && now - IndRenderAt.Get(id, 0) >= IndRenderGap(id)) {
             IndRenderAt[id] := now
             t1 := LiNow()
             WHudRender(wd)
@@ -17926,6 +17935,9 @@ IndTick(now, bg := false)
 
 ; the speed widget redraws often only while the number moves; standing still it only scrolls its graph now and then
 SpGap() => IndPreviewing("speed") ? 33 : (SpData.v < 0.5 && SpData.peak < 0.5) ? 1000 : Abs(SpData.v - SpDrawnV) >= 0.5 ? 50 : 120
+
+; while a lagswitch runs and its effect plays, the widgets wait (at most 1.5 s), so the effect and the game get the time
+LagFxBusy() => FreezeActive || (IsObject(VigState) && A_TickCount - VigState.t0 < 1500)
 
 IndRenderGap(id)
 {
