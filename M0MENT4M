@@ -1843,7 +1843,7 @@ ToggleBhopHoldBox(*)
     if (isBhopRunning && BhopHeld) {
         BhopHeld := false
         isBhopRunning := false
-        SetTimer(UltraSpam, 0)
+        BhopSpamOff()
         SetBhopHoldHotkey(true)
         DllCall("keybd_event", "UChar", 0x20, "UChar", 0x39, "UInt", 2, "UPtr", 0) ; Space UP
         UpdateSidebarIndicators()
@@ -2501,11 +2501,14 @@ Persistent
 InstallKeybdHook(true, true)
 InstallMouseHook(true, true)
 ProcessSetPriority('High')
+DllCall('winmm\timeBeginPeriod', 'UInt', 1)
 A_MaxHotkeysPerInterval := 99000000
 mainHwnd := Integer(A_Args[1])
 mainPid := Integer(A_Args[2])
 target := 'ahk_exe RobloxPlayerBeta.exe'
 reg := Map()
+jumpAt := 0, spaceDown := false
+OnExit(JumpStop)
 f := FileOpen(A_ScriptDir '\hk.hwnd', 'w')
 f.Write(A_ScriptHwnd)
 f.Close()
@@ -2541,6 +2544,24 @@ Watch() {
         f.Close()
     }
 }
+Jump() {
+    global jumpAt, spaceDown, target
+    if (!jumpAt || A_TickCount - jumpAt > 2500 || !WinActive(target)) {
+        JumpStop()
+        if (jumpAt && A_TickCount - jumpAt <= 2500)
+            SetTimer(Jump, 15)
+        return
+    }
+    spaceDown := !spaceDown
+    DllCall('keybd_event', 'UChar', 0x20, 'UChar', 0x39, 'UInt', spaceDown ? 0 : 2, 'UPtr', 0)
+}
+JumpStop(*) {
+    global spaceDown
+    SetTimer(Jump, 0)
+    if (spaceDown)
+        DllCall('keybd_event', 'UChar', 0x20, 'UChar', 0x39, 'UInt', 2, 'UPtr', 0)
+    spaceDown := false
+}
 Fire(id, *) {
     global fired, pView
     fired += 1
@@ -2552,13 +2573,21 @@ OnCfg(wParam, lParam, msg, hwnd) {
     return 1
 }
 Apply(s) {
-    global target, reg
+    global target, reg, jumpAt
     for part in StrSplit(s, ';') {
         fl := StrSplit(part, '|')
         if (fl.Length < 2)
             continue
         if (fl[1] = 'Q')
             ExitApp
+        if (fl[1] = 'J') {
+            jumpAt := (fl[2] = '1') ? A_TickCount : 0
+            if (jumpAt)
+                SetTimer(Jump, 15)
+            else
+                JumpStop()
+            continue
+        }
         if (fl[1] = 'T') {
             if (fl[2] != target) {
                 HotIfWinActive(target)
@@ -2664,6 +2693,38 @@ HkSend(text)
         return false
     }
     return true
+}
+
+; The jumping of bhop and the strafer runs in the helper too: it has nothing else to do, so a busy moment of this script (drawing the menu or
+; the indicators) cannot hold a press back. The helper stops by itself when it hears nothing for 2.5 s or Roblox is not in front.
+Global HkJumpers := Map()
+
+HkJump(who, on)
+{
+    global HkJumpers, HkHelperOK
+    static sent := -1, at := 0
+    if (on)
+        HkJumpers[who] := 1
+    else if (HkJumpers.Has(who))
+        HkJumpers.Delete(who)
+    want := HkJumpers.Count ? 1 : 0
+    if (want = sent && A_TickCount - at < 1000)
+        return want && HkHelperOK
+    ok := HkHelperOK && HkSend("J|" want)
+    sent := ok ? want : -1, at := A_TickCount
+    return ok && want
+}
+
+BhopSpamOff()
+{
+    SetTimer(UltraSpam, 0)
+    HkJump("bhop", false)
+}
+
+StrafeSpamOff()
+{
+    SetTimer(StrafeUltraSpam, 0)
+    HkJump("strafe", false)
 }
 
 ; The helper counts every press in a small block of shared memory (one counter per macro); this script looks at the counters every few
@@ -3087,7 +3148,7 @@ ToggleBhopBox(*)
     SetChk(ChkBhop, IsBhopChecked)
     if (!IsBhopChecked && isBhopRunning) {
         isBhopRunning := false
-        SetTimer(UltraSpam, 0)
+        BhopSpamOff()
         SetBhopHoldHotkey(true)
         Send("{Space up}")
         ShowStatus("BHOP: OFF", "0x2A0808", 160)
@@ -3337,7 +3398,7 @@ ToggleBhop(*)
         UpdateSidebarIndicators()
         BlinkIndicator(2)
     } else {
-        SetTimer(UltraSpam, 0)
+        BhopSpamOff()
         SetBhopHoldHotkey(true)
         DllCall("keybd_event", "UChar", 0x20, "UChar", 0x39, "UInt", 2, "UPtr", 0) ; Space UP
         ShowStatus("BHOP: OFF", "0x2A0808", 160)
@@ -3353,7 +3414,7 @@ UltraSpam()
     if (!(isBhopRunning || bb) || (!IsBhopChecked && !bb) || !GameActiveFast() || (BhopHeld && !GetKeyState(BhopHoldKey, "P"))) {
         HkLog("bhop stopped itself: running=" isBhopRunning " checked=" IsBhopChecked " holdReleased=" (BhopHeld && !GetKeyState(BhopHoldKey, "P")))
         BhopHeld := false
-        SetTimer(UltraSpam, 0)
+        BhopSpamOff()
         SetBhopHoldHotkey(true)
         if (isSpaceDown) {
             DllCall("keybd_event", "UChar", 0x20, "UChar", 0x39, "UInt", 2, "UPtr", 0) ; Space UP
@@ -3371,6 +3432,13 @@ UltraSpam()
         return
     }
 
+    if (HkJump("bhop", true)) {
+        if (isSpaceDown) {
+            DllCall("keybd_event", "UChar", 0x20, "UChar", 0x39, "UInt", 2, "UPtr", 0) ; Space UP
+            isSpaceDown := false
+        }
+        return
+    }
     if (isSpaceDown) {
         DllCall("keybd_event", "UChar", 0x20, "UChar", 0x39, "UInt", 2, "UPtr", 0) ; Space UP
         isSpaceDown := false
@@ -3426,7 +3494,7 @@ StopStrafeBhop()
     StrafeCurrentDir := "none"
 
     SetTimer(StrafeMainLoop, 0)
-    SetTimer(StrafeUltraSpam, 0)
+    StrafeSpamOff()
     UnregisterRawMouseInput()
     Send("{Blind}{w up}{a up}{d up}{LControl up}")
     DllCall("keybd_event", "UChar", 0x20, "UChar", 0x39, "UInt", 2, "UPtr", 0)
@@ -3438,14 +3506,20 @@ StrafeUltraSpam()
     global isStrafeActive
     static isStrafeSpaceDown := false
     if (!isStrafeActive || !IsStrafeChecked || !GameActiveFast()) {
-        SetTimer(StrafeUltraSpam, 0)
+        StrafeSpamOff()
         if (isStrafeSpaceDown) {
             DllCall("keybd_event", "UChar", 0x20, "UChar", 0x39, "UInt", 2, "UPtr", 0)
             isStrafeSpaceDown := false
         }
         return
     }
-    
+    if (HkJump("strafe", true)) {
+        if (isStrafeSpaceDown) {
+            DllCall("keybd_event", "UChar", 0x20, "UChar", 0x39, "UInt", 2, "UPtr", 0)
+            isStrafeSpaceDown := false
+        }
+        return
+    }
     if (isStrafeSpaceDown) {
         DllCall("keybd_event", "UChar", 0x20, "UChar", 0x39, "UInt", 2, "UPtr", 0)
         isStrafeSpaceDown := false
@@ -3607,7 +3681,7 @@ MacroLockToggle(*)
 
     if (isBhopRunning) {
         isBhopRunning := false
-        SetTimer(UltraSpam, 0)
+        BhopSpamOff()
         SetBhopHoldHotkey(true)
         Send("{Space up}")
         ShowStatus("BHOP: OFF", "0x2A0808", 160)
@@ -3787,7 +3861,7 @@ ToggleBBhop(*)
     }
     if (isBhopRunning) {                                      ; (the normal bhop is taken over)
         isBhopRunning := false, BhopHeld := false
-        SetTimer(UltraSpam, 0)
+        BhopSpamOff()
     }
     isBBhopRunning := true, BBhopPhase := 1
     Send("{Blind}{w down}")
@@ -3825,7 +3899,7 @@ BBhopStop()
     if (BBhopPhase = 1)
         Send("{Blind}{w up}")
     if (BBhopPhase = 2 && !isBhopRunning) {
-        SetTimer(UltraSpam, 0)
+        BhopSpamOff()
         DllCall("keybd_event", "UChar", 0x20, "UChar", 0x39, "UInt", 2, "UPtr", 0) ; Space UP
     }
     isBBhopRunning := false, BBhopPhase := 0
@@ -17025,7 +17099,6 @@ SpGameSpeed()
 SpTick()
 {
     global WH, SpData, IndRenderAt, LiBusy
-    Critical("On")
     wd := WH["speed"]
     if (LiBusy || !wd.on || IndPreviewing("speed") || !IsObject(wd.gui) || !DllCall("IsWindowVisible", "Ptr", wd.gui.Hwnd))
         return
