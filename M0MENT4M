@@ -4,6 +4,7 @@
 ; (c) 2026 yeko333 & Aimwhere_. All rights reserved.
 ; Do not edit, reupload, sell, or claim it as your own.
 ; Do not copy its code into other macros or feed it to AI tools to make one.
+#SingleInstance Force
 InstallKeybdHook(true, true)
 InstallMouseHook(true, true)
 #MaxThreads 255                    ; (the default of 10 can make a hotkey get ignored while many timers are running) i would not change ts 
@@ -4980,7 +4981,7 @@ NLCreateSurface()
     DllCall("gdiplus\GdipCreateFromHDC", "Ptr", NLMemDC, "Ptr*", &NLG)
     DllCall("gdiplus\GdipSetSmoothingMode", "Ptr", NLG, "Int", 4)
     DllCall("gdiplus\GdipSetTextRenderingHint", "Ptr", NLG, "Int", 4)
-    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
 }
 
 NLPresent()
@@ -5571,7 +5572,7 @@ NLDoResize(sx, sy)
     if (nw = NLW && nh = NLH)
         return
     NLW := nw, NLH := nh
-    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
     NLGui.Move(nx, ny, nw, nh)
     NLRender()
 }
@@ -6161,12 +6162,13 @@ Global NLFrameK := 1.0, NLFrameAt := 0, NLInFrame := false, NLFullDue := true
 
 NLRender()
 {
-    global NLFrameK, NLFrameAt, NLInFrame
+    global NLFrameK, NLFrameAt, NLInFrame, NLG
     now := A_TickCount
     dt := now - NLFrameAt
     NLFrameK := (dt > 120 || dt <= 0) ? 1.0 : Max(0.5, Min(3.0, dt / 16.67))      ; (after a pause: one normal step)
     NLFrameAt := now
     NLInFrame := true
+    DllCall("gdiplus\GdipResetClip", "Ptr", NLG)        ; (a clip left over from the last frame would freeze the parts outside it)
     try NLRenderBody()
     finally NLInFrame := false
 }
@@ -6900,7 +6902,7 @@ SPDrawAvatar(x, y, size)
     DllCall("gdiplus\GdipSetInterpolationMode", "Ptr", NLG, "Int", 7)
     DllCall("gdiplus\GdipDrawImageRectRectI", "Ptr", NLG, "Ptr", SPAvatar, "Int", x, "Int", y, "Int", size, "Int", size
         , "Int", 0, "Int", 0, "Int", 96, "Int", 96, "Int", 2, "Ptr", 0, "Ptr", 0, "Ptr", 0)
-    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
     DllCall("gdiplus\GdipDeletePath", "Ptr", path)
 }
 
@@ -6919,7 +6921,7 @@ NLSetStyle(style)
     NLH := (style = "sp") ? 632 : 500
     SPScroll := 0.0, SPScrollT := 0.0
     if (NLInited) {
-        DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+        DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
         if (LayoutMode = "nl")
             NLGui.Move(, , NLW, NLH)
         NLRequest()
@@ -7371,7 +7373,7 @@ SPDrawDD()
         NLRR(x + w - 11, tTop, 6, tH, 3, SPCol("Track", 160))
         NLRR(x + w - (hotD ? 12 : 11), thY, hotD ? 8 : 6, thH, hotD ? 4 : 3, NLAccent(hotD ? 255 : 190))
     }
-    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
     NLAlphaPage := 1.0
     if (d.open) {
         NLAddHit("ddbg", 0, 0, NLW, NLH, SPCloseDD)
@@ -7851,7 +7853,7 @@ SPRender()
         y := SPNavItem(5, Chr(0x2139), "Info", y)
         y := SPNavItem(6, Chr(0x1F4BE), "Config", y)
         SPNavH := y + SPNavScroll - 100 + 8
-        DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+        DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
         navMax := Max(0, SPNavH - (navBot - 100))
         if (SPNavScrollT > navMax)
             SPNavScrollT := navMax
@@ -7923,7 +7925,7 @@ SPRender()
     }
     NLAlphaPage := 1.0
     SPContentH := SPY - top + SPScroll
-    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
 
     viewH := SPVB - 76
     if (SPContentH > viewH) {
@@ -8044,7 +8046,7 @@ SPBrandPillTail()
     DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 224, "Int", 0, "Int", NLW - 224, "Int", 92, "Int", 0)
     NLRR(96, 55, uw + 32, 22, 11, SPCol("Active", 190))
     NLText(A_UserName, 119, 55, SPCol("Text"), NLFontSm, uw + 10, 22, 0, 1)
-    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
 }
 
 ; the light frame: only the corner with the picture and the logo is drawn again (the rest of the last frame stays)
@@ -8061,7 +8063,7 @@ SPRenderLite()
     SPLayerCopy(NLMemDC, SPLayer("bg"), 0, 0, 224, 92)
     DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", 224, "Int", 92, "Int", 0)
     try SPDrawBrand()
-    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
     SPLayerCopy(SPLayer("hdr"), NLMemDC, 0, 0, 224, 92)
     SPHdrKey := SPHdrSig(SPBgKey), SPHdrDue := false
     NLHitsB := keep
@@ -8404,7 +8406,7 @@ SPDrawSaveButton(sw)
         rr := SPEase(T / 650) * 230
         if (T < 650)
             NLDisc(SPSavedX, by + 20, rr, NLAccent(Round(60 * (1 - T / 650))))
-        DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+        DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
         DllCall("gdiplus\GdipDeletePath", "Ptr", path)
         NLRRLine(12, by, 200, 40, 12, NLAccent(Round(230 * fade)))
         ; glow ring that pulses outwards
@@ -21227,7 +21229,7 @@ HWRender()
     NLDisc(ux - 153, NLH - 39, 2.4, NLC(226, 196, 130, 150))
     HWGhost(ux - 112, NLH - 52 + 3 * Sin(t * 2))
     HWPumpkin(ux - 40, NLH - 34, 14, fl)
-    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
 
     ; left panel with the scrolling page, right panel with the preview
     lpw := NLW - 48
@@ -21259,7 +21261,7 @@ HWRender()
     }
     NLAlphaPage := 1.0
     SPContentH := SPY - first + SPScroll
-    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
     if (SPContentH > HWView) {
         maxS := SPContentH - HWView
         thh := Max(30, HWView * HWView / SPContentH)
@@ -21478,7 +21480,7 @@ WTRender()
     path := NLPath(2, 2, NLW - 4, NLH - 4, 22)                     ; snow stays inside the card
     DllCall("gdiplus\GdipSetClipPath", "Ptr", NLG, "Ptr", path, "Int", 0)
     WTSnowDraw(dt)
-    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
     DllCall("gdiplus\GdipDeletePath", "Ptr", path)
 
     ; header: mascot, title with a soft shadow, tagline, round buttons
@@ -21574,7 +21576,7 @@ WTRender()
     }
     NLAlphaPage := 1.0
     SPContentH := SPY - first + SPScroll
-    DllCall("gdiplus\GdipSetClipRectI", "Ptr", NLG, "Int", 0, "Int", 0, "Int", NLW, "Int", NLH, "Int", 0)
+    DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
     if (SPContentH > WTView) {
         maxS := SPContentH - WTView
         thh := Max(30, WTView * WTView / SPContentH)
