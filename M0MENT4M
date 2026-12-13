@@ -4,7 +4,6 @@
 ; Do not edit, reupload, sell, or claim it as your own.
 ; Do not copy its code into other macros or feed it to AI tools to make one.
 #Requires AutoHotkey v2.0
-#Requires AutoHotkey v2.0
 #SingleInstance Force
 InstallKeybdHook(true, true)
 InstallMouseHook(true, true)
