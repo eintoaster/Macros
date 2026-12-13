@@ -1,3 +1,9 @@
+; M0MENT4M 2.5 for Evade, made by yeko333 & Aimwhere_
+; Discord: https://discord.gg/r95ZjED2js
+; (c) 2026 yeko333 & Aimwhere_. All rights reserved.
+; Do not edit, reupload, sell, or claim it as your own.
+; Do not copy its code into other macros or feed it to AI tools to make one.
+#Requires AutoHotkey v2.0
 #Requires AutoHotkey v2.0
 #SingleInstance Force
 InstallKeybdHook(true, true)
@@ -111,7 +117,7 @@ Global LAOn := false, LAGui := "", LADC := 0, LABmp := 0, LAG := 0, LAStreak := 
 Global LAStyle := 1, LAStyleSel := LAStyleSelC()
 Global LACur := 0, LALagIcon := 0, LALagFrame := 0
 Global LagKFIdx := 1, LagKFSel := LagKFSelC()   ; (Lagswitch > Freeze effect > Extra effect: the kill effects on every freeze)
-Global KFGui := "", KFDC := 0, KFBmp := 0, KFG := 0, KFState := 0, ShakeLive := false, ShakeLiveT0 := 0
+Global KFGui := "", KFDC := 0, KFBmp := 0, KFG := 0, KFState := 0, ShakeLiveT0 := 0
 Global MCFont := 0, MCFontS := 0, PillLook := 1, NotifLook := 1, WMLook := 1, WMFps := false
 Global PillLookSel := PillLookSelC(), NotifLookSel := NotifLookSelC(), WMLookSel := WMLookSelC()
 ; the waifu peeking over the menu (Waifus > Peek over the menu)
@@ -624,11 +630,11 @@ PageControls[3].Push(p4a, p4b, FreezeEdit, ApplyBtn, TestBtn, p4c, BtnLagKey, Ch
 
 ; page 5: info
 p5a := MainGui.Add("Text", "x104 y95 w300 c0xD98484 BackgroundTrans", "SYSTEM INFO")
-p5b := MainGui.Add("Text", "x104 y120 w300 c0xD98484 BackgroundTrans", "Version: 2.3 M0MENT4M")
-p5d := MainGui.Add("Text", "x104 y150 w300 h66 c0xD98484 BackgroundTrans", "Full movement macro script for Evade. Not bannable, no executor. AutoHotkey v2. For further bugs, report them in the Discord server.")
+p5b := MainGui.Add("Text", "x104 y120 w300 c0xD98484 BackgroundTrans", "Version: 2.5 M0MENT4M")
+p5d := MainGui.Add("Text", "x104 y150 w300 h66 c0xD98484 BackgroundTrans", "Full movement macro for Evade. AutoHotkey v2. Report bugs in the Discord server.")
 p5patchHeader := MainGui.Add("Text", "x104 y228 w300 c0xD98484 BackgroundTrans", "── PATCH NOTES ──")
 p5patchHeader.SetFont("s9 Bold")
-p5patch := MainGui.Add("Text", "x104 y252 w300 h236 c0xD98484 BackgroundTrans", "v2.3`n+ New Indicators tab for Evade`n+ Landing: marker`n+ Grapple: green or red line to your aim`n+ Speed graph`n+ Round timer while you play`n+ Downed teammates list`n+ Special round banner`n+ Move, resize and recolor the indicators")
+p5patch := MainGui.Add("Text", "x104 y252 w300 h236 c0xD98484 BackgroundTrans", "v2.5`n+ Health and streak widget`n+ Team list shows who is down, dead or revived`n+ New downed teammate marker`n+ Display names in the team list`n+ Smoother kill feed`n+ Auto lagswitch before landing (experimental)`n+ Landing marker works on ramps, stairs and roofs`n+ Fixed auto bhop")
 p5e := MainGui.Add("Text", "x104 y492 w300 c0xD98484 BackgroundTrans", "── SOCIALS ──")
 p5f := MainGui.Add("Text", "x104 y517 w300 c0xD98484 BackgroundTrans", "TikTok: yoshimixu3")
 p5g := MainGui.Add("Text", "x104 y542 w300 c0xD98484 BackgroundTrans", "DC Server: https://discord.gg/r95ZjED2js")
@@ -755,21 +761,23 @@ ConfigText() {
     global VigMulti, BurstSyncSound, BurstSyncPill
     config := {
         config_version: ConfigVersion,
-        app_version: "2.3",
+        app_version: "2.5",
         design: CurrentDesign,
         widgets: WHudStyleObj(),
         lag_sound: {idx: VigSoundIdx, file: VigSoundFile, multi: VigMultiText(), sync: BurstSyncSound ? 1 : 0},
         freeze_fx: {extra: LagKFIdx, style: VigStyle, grad: VigGrad, intensity: VigIntensity, tint: VigTint, pill: VigPillOn ? 1 : 0, sound: VigSound ? 1 : 0, vol: VigVol, pill_always: PillAlways ? 1 : 0, pill_sync: BurstSyncPill ? 1 : 0, anim: VigAnim ? 1 : 0, animspd: VigAnimSpd, minshow: VigMinShow},
         logo_grad: SPLogoIdx,
         menu_fx: {blur: MenuBlurOn ? 1 : 0, dim: MenuBlurDim, fx: MenuFxIdx, amt: MenuFxAmt, glow: MenuGlowOn ? 1 : 0},
-        shake: {on: ShakeOn ? 1 : 0, style: ShakeStyle, amt: ShakeAmt, where: ShakeWhere, len: ShakeLen, sync: ShakeSyncLen ? 1 : 0, live: ShakeLive ? 1 : 0},
+        shake: {on: ShakeOn ? 1 : 0, style: ShakeStyle, amt: ShakeAmt, where: ShakeWhere, len: ShakeLen, sync: ShakeSyncLen ? 1 : 0},
         landing: LiCfgObj(),
+        autolag: AtlCfgObj(),
         grapple: GrCfgObj(),
         speed: SpCfgObj(),
         round: IndCfgToObj("round", RnCfg, RnSpec, RnColSpec),
         mates: IndCfgToObj("mates", MtCfg, MtSpec, MtColSpec),
         special: SrCfgObj(),
         feed: IndCfgToObj("feed", KfCfg, KfSpec, KfColSpec),
+        vitals: IndCfgToObj("vitals", VtCfg, VtSpec, VtColSpec),
         subtabs: NLSubObj(),
         hud_style: {border: HudBorderIdx, grad: HudGradIdx, compact: HudCompact ? 1 : 0, keys: HudShowKeys ? 1 : 0, style: HudStyleIdx},
         macros: {
@@ -1005,7 +1013,7 @@ LoadConfig(*) {
 }
 
 LoadConfigInner() {
-    global MenuBlurOn, MenuBlurDim, MenuFxIdx, MenuFxAmt, MenuGlowOn, ShakeLive, MFParts, MFDimDone, ShakeOn, ShakeStyle, ShakeAmt, ShakeWhere, ShakeLen, ShakeSyncLen
+    global MenuBlurOn, MenuBlurDim, MenuFxIdx, MenuFxAmt, MenuGlowOn, MFParts, MFDimDone, ShakeOn, ShakeStyle, ShakeAmt, ShakeWhere, ShakeLen, ShakeSyncLen
     global BhopHoldKey, currentBhopHoldKey, IsBhopHoldChecked, IsSlideBehindChecked, SlideTurnAmount, StrafeMouseThreshold
     global ConfigDir, ConfigExt, AccentColor, BgColor, IconBgColor, PanelColor
     global IsSlideChecked, IsBhopChecked, IsStrafeChecked, IsComboChecked, IsCSpamChecked, IsClickChecked, IsSpinbotChecked, IsBBhopChecked, BBhopKey, currentBBhopKey, BBhopRunMs, BBhopTurn, isBBhopRunning, ChkBBhop, BtnBBhopKey
@@ -1113,19 +1121,20 @@ LoadConfigInner() {
         SetTimer(CompPeekStart, -300)
     WHudLoadStyles(config)
     LiCfgLoad(config)
+    AtlCfgLoad(config)
     GrCfgLoad(config)
     SpCfgLoad(config)
     RnCfgLoad(config)
     MtCfgLoad(config)
     SrCfgLoad(config)
     KfCfgLoad(config)
+    VtCfgLoad(config)
     NLSubLoad(config)
     SPLogoIdx := config.HasOwnProp("logo_grad") ? Max(1, Min(10, Integer(config.logo_grad))) : 1
-    ShakeOn := false, ShakeStyle := 1, ShakeAmt := 40, ShakeWhere := 1, ShakeLen := 400, ShakeSyncLen := false, ShakeLive := false
+    ShakeOn := false, ShakeStyle := 1, ShakeAmt := 40, ShakeWhere := 1, ShakeLen := 400, ShakeSyncLen := false
     if (config.HasOwnProp("shake")) {
         sk := config.shake
         ShakeSyncLen := (sk.HasOwnProp("sync") && sk.sync) ? true : false
-        ShakeLive := (sk.HasOwnProp("live") && sk.live) ? true : false
         if (sk.HasOwnProp("len"))
             ShakeLen := Max(0, Min(2000, Integer(sk.len)))
         if (sk.HasOwnProp("where"))
@@ -1394,7 +1403,7 @@ DeleteConfig(*) {
 }
 
 ResetDefaults(*) {
-    global MenuBlurOn, MenuBlurDim, MenuFxIdx, MenuFxAmt, MenuGlowOn, ShakeLive, MFParts, MFDimDone, ShakeOn, ShakeStyle, ShakeAmt, ShakeWhere, ShakeLen, ShakeSyncLen
+    global MenuBlurOn, MenuBlurDim, MenuFxIdx, MenuFxAmt, MenuGlowOn, MFParts, MFDimDone, ShakeOn, ShakeStyle, ShakeAmt, ShakeWhere, ShakeLen, ShakeSyncLen
     global BhopHoldKey, currentBhopHoldKey, IsBhopHoldChecked, IsSlideBehindChecked, SlideTurnAmount, StrafeMouseThreshold
     global IsSlideChecked, IsBhopChecked, IsStrafeChecked, IsComboChecked, IsCSpamChecked, IsClickChecked, IsSpinbotChecked, IsBBhopChecked, BBhopKey, currentBBhopKey, BBhopRunMs, BBhopTurn, isBBhopRunning, ChkBBhop, BtnBBhopKey
     global TriggerKey, BhopKey, StrafeKey, ComboKey, CSpamKey, CSpamSpeed, ClickKey, ClickSpeed, SpinbotKey
@@ -1459,17 +1468,19 @@ ResetDefaults(*) {
     IsEDashStrafe := false
     WHudResetStyles()
     LiCfgReset()
+    AtlCfgReset()
     GrCfgReset()
     SpCfgReset()
     RnCfgReset()
     MtCfgReset()
     SrCfgReset()
     KfCfgReset()
+    VtCfgReset()
     HudBorderIdx := 3, HudGradIdx := 1, HudCompact := false, HudShowKeys := false, HudStyleIdx := 1
     VigSoundIdx := 1, VigSoundFile := "", VigMulti := [], BurstSyncSound := false, BurstSyncPill := true
     SPLogoIdx := 1
     MenuBlurOn := false, MenuBlurDim := 30, MenuFxIdx := 1, MenuFxAmt := 50, MenuGlowOn := false
-    ShakeOn := false, ShakeStyle := 1, ShakeAmt := 40, ShakeWhere := 1, ShakeLen := 400, ShakeSyncLen := false, ShakeLive := false
+    ShakeOn := false, ShakeStyle := 1, ShakeAmt := 40, ShakeWhere := 1, ShakeLen := 400, ShakeSyncLen := false
     MFParts.Clear()
     MFDimDone := -1
     VigStyle := 1, VigGrad := 1, VigIntensity := 80, VigTint := 0, VigPillOn := true, VigSound := false, VigAnim := false, VigAnimSpd := 5, VigMinShow := 500, VigVol := 100, PillAlways := false, LagKFIdx := 1
@@ -2133,8 +2144,8 @@ FreezeRoblox(*) {
         FzBurstResumed := false
         SetTimer(FreezeBurstStep, -FzBase, 100)
     }
-    global ShakeLive, ShakeLiveT0
-    ShakeStart(false, (FzMode = "burst" || ShakeLive) ? 0 : -1)      ; (in a burst the shake follows each freeze, so it must not be held on; live: only while frozen)
+    global ShakeLiveT0
+    ShakeStart(false, 0)                                            ; (only while frozen; after the freeze the live shake moves the real window)
     ShakeLiveT0 := A_TickCount
     fzTotal := (FzMode = "burst") ? Max(10, FreezeDuration) * LagBurstCount + LagBurstGap * (LagBurstCount - 1) : FzDur
     if (IsLagVignetteChecked)
@@ -2271,8 +2282,8 @@ FreezeEnd(ran := true, alreadyResumed := false)
         FzPrecise := false
     }
     ShakeStop()
-    global ShakeOn, ShakeLive, ShakeLen, ShakeSyncLen, ShakeLiveT0, ShakeAmt
-    if (ran && ShakeOn && ShakeLive && !ShakeSyncLen) {          ; live shake: the game runs again, its real window keeps shaking for the rest
+    global ShakeOn, ShakeLen, ShakeSyncLen, ShakeLiveT0, ShakeAmt
+    if (ran && ShakeOn && !ShakeSyncLen) {          ; live shake: the game runs again, its real window keeps shaking for the rest
         rem := ShakeLen - (A_TickCount - ShakeLiveT0)
         if (rem > 60)
             WinShakeStart(rem, ShakeAmt)
@@ -5696,7 +5707,7 @@ NLToggleRow(id, label, on, fn)
     NLCy += 26
 }
 
-NLSliderRow(id, label, minv, maxv, val, setter)
+NLSliderRow(id, label, minv, maxv, val, setter, fmt := "")
 {
     global NLCx, NLCy, NLCw, NLFontUI, NLFontSm, NLNum, NLDragSlider, NLStyle
     x := NLCx, y := NLCy, w := NLCw
@@ -5713,7 +5724,7 @@ NLSliderRow(id, label, minv, maxv, val, setter)
         NLRRLine(tx, y + 3, tw, 10, 1, NLC(Round(70 + 165 * hv), Round(63 - 58 * hv), Round(106 - 16 * hv)))
         typing := IsObject(NLNum) && NLNum.id = id
         nx := x + w - 36
-        NLText(typing ? NLNum.buf . (Mod(A_TickCount // 500, 2) = 0 ? "|" : "") : String(val), nx, y, typing ? NLAccent() : NLWhite(), NLFontSm, 36, 17, 2, 1)
+        NLText(typing ? NLNum.buf . (Mod(A_TickCount // 500, 2) = 0 ? "|" : "") : fmt ? fmt(val) : String(val), nx, y, typing ? NLAccent() : NLWhite(), NLFontSm, 36, 17, 2, 1)
         NLAddHit(id "n", nx - 2, y - 3, 40, 22, NLNumStart.Bind(id, minv, maxv, setter))
         NLAddHit(id, tx - 6, y - 3, tw + 14, 22, "slider", {id: id, min: minv, max: maxv, tx: tx, tw: tw, setter: setter, last: val})
         NLCy += 26
@@ -5869,7 +5880,7 @@ NLSubCount(tab)
     global NLStyle
     fat := NLStyle = "fat"
     switch tab {
-        case 3: return fat ? 3 : 1
+        case 3: return fat ? 4 : 1
         case 4: return fat ? 2 : 5
         case 7: return fat ? 2 : 1
         case 9: return IndSubs.Length
@@ -6227,10 +6238,10 @@ NLRenderFat()
     NLFatGlitch("M0MENT4M", 16, 8, NLFontTitle, 160, 30, 0, NLWhite())
     ; sub tabs (right of the logo)
     if (CurrentTab = 4 || CurrentTab = 3 || CurrentTab = 7 || CurrentTab = 9) {
-        names := (CurrentTab = 3) ? ["Lagswitch", "Freeze effect", "Pill"] : (CurrentTab = 7) ? ["Overview", "HUD styles"] : (CurrentTab = 9) ? IndSubsShort : ["Colors", "Overlay"]
-        sx := 230
+        names := (CurrentTab = 3) ? ["Lagswitch", "Freeze effect", "Pill", "Auto lag"] : (CurrentTab = 7) ? ["Overview", "HUD styles"] : (CurrentTab = 9) ? IndSubsShort : ["Colors", "Overlay"]
+        sx := (CurrentTab = 9) ? 190 : 230
         for i, nm in names {
-            step := (CurrentTab = 9) ? Ceil(NLTextW(nm, NLFontSm)) + 16 : 84
+            step := (CurrentTab = 9) ? Ceil(NLTextW(nm, NLFontSm)) + 12 : 84
             uw := Min(56, step - 12)
             st := NLLerp("sub" i, (NLSubTab = i) ? 1 : 0, 0.05)
             NLRR(sx + (step - uw) / 2, 30, uw, 2, 0, NLAccent(Round(255 * st)))
@@ -6330,7 +6341,7 @@ NLPageBinds(x, y)
 
 NLPageLag(x, y)
 {
-    global NLSubTab, NLCx, NLCy, NLCw
+    global NLSubTab, NLCx, NLCy, NLCw, AtlCfg
     bw := NLBoxW(), rx := x + bw + 8, dh := NLH - 500
     if (NLSubTab = 2) {
         NLGroup("Freeze effect", x, y, bw, 240 + dh)
@@ -6342,19 +6353,30 @@ NLPageLag(x, y)
         NLToggleRow("t_vanim", "Animate colours", VigAnim, VigToggleAnim)
         NLSliderRow("s_vspd", "Anim speed", 1, 10, VigAnimSpd, VigSetSpd)
         NLSliderRow("s_thick", "Glow size", 2, 30, VignetteThickness, NLSetThick)
-        NLGroup("Look and feel", rx, y, bw, 450 + dh)
+        NLGroup("Look and feel", rx, y, bw, 150)
         NLSliderRow("s_vstay", "Stays (ms)", 200, 5000, VigMinShow, VigSetStay)
         NLSliderRow("s_vint", "Intensity", 10, 100, VigIntensity, VigSetInt)
         NLSliderRow("s_vtint", "Screen tint", 0, 40, VigTint, VigSetTint)
+        NLButtonRow("b_vprev", "Preview without freezing", VigPreview)
+        NLGroup("Sound", rx, y + 158, bw, 180)
         NLToggleRow("t_vsound", "Sound cue", VigSound, VigToggleSound)
         NLSelRowS("p_vsoundsel", "Sound", VigSoundSel)
         NLToggleRow("t_bsound", "Sound per tick", BurstSyncSound, ToggleBurstSyncSound)
         NLSliderRow("s_vvol", "Volume", 0, 100, VigVol, VigSetVol)
         NLButtonRow("b_vsoundtest", "Play the sound", VigSoundTest)
-        NLButtonRow("b_vprev", "Preview without freezing", VigPreview)
+        NLGroup("Announcer", rx, y + 346, bw, 104 + dh)
         NLToggleRow("t_lann", "Kill-banner announcer", LAOn, LAToggle)
         NLSelRowS("p_lastyle", "Design", LAStyleSel)
         NLButtonRow("b_lanntest", "Try the announcer", LATest)
+        return
+    }
+    if (NLSubTab = 4) {
+        NLGroup("Auto lagswitch", x, y, bw, 188 + dh)
+        NLToggleRow("t_atl", "Before landing (beta)", AtlCfg["on"], AtlFlip.Bind("on"))
+        NLToggleRow("t_atlslope", "Ramps only", AtlCfg["slopes"], AtlFlip.Bind("slopes"))
+        NLSliderRow("s_atllead", "Before (s)", 10, 5000, AtlCfg["lead"], AtlSet.Bind("lead"), AtlSecs)
+        NLGroup("How it works", rx, y, bw, 160 + dh)
+        NLPara("Freezes right before you land. Faster falls fire a bit earlier.", NLCx, NLCy, NLCw, 120, NLDim())
         return
     }
     if (NLSubTab = 3) {
@@ -6364,7 +6386,7 @@ NLPageLag(x, y)
         NLToggleRow("t_bpill", "Count down per tick", BurstSyncPill, ToggleBurstSyncPill)
         NLRowsHudStyle(PillStyle, PillBorderSel, PillGradSel, "pl")
         NLGroup("About the pill", rx, y, bw, 120 + dh)
-        NLPara("The pill counts your freeze time down while the game is frozen. Drag it while the menu is open; with Keep it on screen it stays visible all the time.", NLCx, NLCy, NLCw, 90, NLDim())
+        NLPara("Shows how long the freeze has left. Drag it while the menu is open.", NLCx, NLCy, NLCw, 90, NLDim())
         return
     }
     NLGroup("Lagswitch", x, y, bw, 290 + dh)
@@ -6379,13 +6401,12 @@ NLPageLag(x, y)
     NLToggleRow("t_lburst", "Tick mode", IsLagBurstChecked, ToggleLagBurstBox)
     NLSliderRow("s_burst", "Ticks", 1, 20, LagBurstCount, NLSetBurst)
     NLSliderRow("s_burstgap", "Gap (ms)", 20, 1000, LagBurstGap, NLSetBurstGap)
-    NLGroup("Screen shake", rx, y + 144, bw, 256 + dh)
+    NLGroup("Screen shake", rx, y + 144, bw, 220 + dh)
     NLToggleRow("t_shake", "Shake while frozen", ShakeOn, ToggleShake)
     NLSelRowS("p_shakewhere", "On", ShakeWhereSel)
     NLSelRowS("p_shakestyle", "Style", ShakeStyleSel)
     NLSliderRow("s_shakeamt", "Strength", 1, 100, ShakeAmt, SetShakeAmt)
     NLToggleRow("t_shakesync", "Same length as freeze", ShakeSyncLen, ToggleShakeSync)
-    NLToggleRow("t_shakelive", "Live shake", ShakeLive, ToggleShakeLive)
     NLSliderRow("s_shakelen", "Min length", 0, 2000, ShakeLen, SetShakeLen)
     NLButtonRow("b_shaketest", "Try the shake", ShakeTest)
 }
@@ -6442,7 +6463,7 @@ NLPageSysKeys(x, y)
     NLButtonRow("b_syslock", IsMacrosLocked ? "Unlock the macros" : "Lock every macro", MacroLockToggle)
     NLButtonRow("b_sysexit", "Close the script", ExitWithAnimation)
     NLGroup("What they do", rx, y, bw, 160 + dh)
-    NLPara("Reload restarts the script.`nHide menu shows or hides this window (the tray icon works too).`nMacro lock turns every macro off; press it again to restore them.`nExit closes the script.", NLCx, NLCy, NLCw, 110, NLDim())
+    NLPara("Reload: restart the macro.`nHide menu: show or hide this window.`nMacro lock: turn all macros off or back on.`nExit: close the macro.", NLCx, NLCy, NLCw, 110, NLDim())
 }
 
 NLPagePerf(x, y)
@@ -6473,13 +6494,13 @@ NLPagePerf(x, y)
     NLText(FpsStatusText(), NLCx, NLCy, NLDim(), NLFontSm, NLCw, 16)
     NLGroup("NVIDIA graphics card", x, y + 226, bw, 172 + dh)
     if (!ok) {
-        NLPara("No NVIDIA graphics card was found, so there is nothing to show here.", NLCx, NLCy, NLCw, 60, NLDim())
+        NLPara("No NVIDIA card found.", NLCx, NLCy, NLCw, 60, NLDim())
     } else {
         tcol := (GpuTemp >= 85) ? NLC(240, 96, 96) : 0
         NLStatRow("GPU load", GpuLoad " %", GpuLoad / 100, 0)
         NLStatRow("Temperature", GpuTemp " " Chr(0xB0) "C", GpuTemp / 90, tcol)
         NLStatRow("Video memory", Round(GpuUsed / 1024, 1) " / " Round(GpuTotal / 1024, 1) " GB", GpuUsed / GpuTotal, 0)
-        NLPara("Read from the NVIDIA driver once per second.", NLCx, NLCy, NLCw, 30, NLDim(150))
+        NLPara("Updates every second.", NLCx, NLCy, NLCw, 30, NLDim(150))
     }
     LiveEnsure()
     NLGroup("On-screen widgets", rx, y, bw, 424 + dh)
@@ -6499,7 +6520,7 @@ NLPagePerf(x, y)
     if (sel.id = "pill")
         NLSelRowS("p_plfill", "Dot and bar", PillFillSel)
     NLSliderRow("s_wscale", "Size (%)", 60, 160, sel.scale, WHudSetScale)
-    NLPara("Drag a widget with the mouse while this menu is open. They stay click-through while you play.", NLCx, NLCy, NLCw, 50, NLDim(150))
+    NLPara("Drag widgets while the menu is open.", NLCx, NLCy, NLCw, 50, NLDim(150))
 }
 
 NLPageInfo(x, y)
@@ -6537,7 +6558,7 @@ NLPageConfig(x, y)
     NLButtonRow("b_export", "Copy config to the clipboard", ExportConfig)
     NLButtonRow("b_import", "Import config from the clipboard", ImportConfig)
     NLGroup("Notes", rx, y, bw, 160 + dh)
-    NLPara("Configs are saved as JSON files in the configs folder and store every macro option, keybind, color, theme and the design. Loading one rebinds the hotkeys and applies the design immediately.", NLCx, NLCy, NLCw, 120, NLDim())
+    NLPara("Saves all your settings, keybinds and design. Loading one applies it right away.", NLCx, NLCy, NLCw, 120, NLDim())
 }
 
 ; m0ment4m design
@@ -6935,20 +6956,20 @@ OnMessage(0x020A, SPOnWheel)
 ; hover descriptions
 Global SPTipRect := Map(), SPTipId := "", SPTipSince := 0, SPTipLast := ""
 Global SPTips := Map(
-    "t_comppet", "Double-click a waifu while this menu is open: she gets happy and strikes a pose. The one peeking over the menu sometimes climbs out and stands on it for a moment. On by default.",
-    "t_shake", "Shakes the game while it is frozen (it starts the moment the freeze does, and stops when the freeze ends). Off by default.",
-    "p_shakewhere", "The game picture: only the game shakes (your widgets and the menu stay still). The whole screen: everything on the game's screen shakes.",
-    "p_shakestyle", "Jitter: quick random jumps. Impact: one hard hit that fades. Wobble: a smooth sway.",
-    "s_shakeamt", "How far the screen moves.",
-    "t_shakesync", "The shake starts and ends together with the freeze (and with every tick in tick mode). The minimum length below is ignored.",
-    "s_shakelen", "The shake lasts as long as the freeze, but at least this long. If the freeze is shorter, the shake goes on for a moment after the game runs again (then it shows the live game, at about 20 pictures a second). 0 = exactly as long as the freeze.",
-    "b_shaketest", "Shakes the screen for a moment so you can judge it. Your game is not frozen.",
-    "t_mblur", "Blurs the game behind the menu while it is open, so only the menu stands out. Off by default.",
-    "s_mdim", "How much the blurred background is darkened.",
-    "p_mfx", "Drifting effects behind the menu while it is open: Embers, Snow, Rain, Fireflies, Stars or Bats. They only run while the menu is open.",
-    "s_mfxamt", "How many particles the effect uses. Fewer is lighter on your PC.",
-    "avatar", "Click to set your own picture (PNG, JPG or GIF). The small x removes it.",
-    "logo", "Click to change the colours of the name.",
+    "t_comppet", "Double-click a waifu to make her pose. Sometimes she climbs onto the menu.",
+    "t_shake", "Shakes the screen while frozen.",
+    "p_shakewhere", "Game only, or the whole screen.",
+    "p_shakestyle", "Jitter, Impact or Wobble.",
+    "s_shakeamt", "How hard it shakes.",
+    "t_shakesync", "Shake starts and stops with the freeze.",
+    "s_shakelen", "Minimum shake length. 0 = same as the freeze.",
+    "b_shaketest", "Test the shake. Doesn't freeze the game.",
+    "t_mblur", "Blurs the game behind the menu.",
+    "s_mdim", "How dark the blur is.",
+    "p_mfx", "Background effect behind the menu.",
+    "s_mfxamt", "How many particles. Fewer = lighter on your PC.",
+    "avatar", "Click to set your own picture. The x removes it.",
+    "logo", "Click to change the name colors.",
     "t_slide", "Infinite slide. Turn it on, then press the slide key in-game to start or stop it.",
     "t_behind", "When infinite slide starts, the camera snaps 180 degrees behind you and turns back when you stop.",
     "s_turn", "Mouse pixels used for the look-behind turn. Tune it to your sensitivity until it turns exactly 180.",
@@ -6964,84 +6985,84 @@ Global SPTips := Map(
     "t_spin", "Continuously spins your camera while active.",
     "k_hold", "The key you hold to bhop (default Space). Click, then press a key.",
     "k_reload", "Restarts the macro script.",
-    "b_sysreload", "Restarts the script, the same as the Reload key.",
-    "b_syshide", "Hides the menu. Bring it back with its key or from the tray icon.",
-    "b_syslock", "Turns every macro off, or restores them (the same as the Macro lock key).",
-    "b_sysexit", "Closes the script, the same as the Exit key.",
+    "b_sysreload", "Restart the macro.",
+    "b_syshide", "Hide the menu. Bring it back with its key or the tray icon.",
+    "b_syslock", "Turn all macros off or back on.",
+    "b_sysexit", "Close the macro.",
     "k_min", "Shows or hides this menu.",
     "k_lock", "Panic key: turns every macro off. Press it again to restore them.",
     "k_exit", "Closes the macro script completely.",
     "k_lag", "The key that triggers the lagswitch.",
-    "s_freeze", "How long the freeze lasts, in milliseconds.",
-    "t_lprec", "Uses a more precise timer for the freeze length. Costs a little more CPU.",
-    "t_lhold", "Freezes only while you hold the trigger key.",
-    "b_test", "Runs one freeze right now so you can feel how it behaves.",
-    "t_lburst", "Freezes the game several times in a row (ticks), with a pause between them.",
-    "s_burst", "How many ticks (freezes in a row). Each one lasts as long as the freeze (ms) above.",
-    "s_burstgap", "How long the game runs normally between two ticks, in milliseconds.",
-    "t_lvig", "Shows the freeze effect on screen while Roblox is frozen.",
-    "c_vig", "The colour used when the colour mode is Solid.",
-    "s_thick", "How far the glow reaches into the screen (or how thick the hard border is).",
-    "p_vstyle", "Look of the freeze effect: soft glow, breathing pulse, scanlines, glitch bars, frost or a hard border.",
-    "p_vgrad", "Use your solid colour or one of the gradient presets around the screen edge.",
-    "t_vanim", "Makes the colours flow around the screen edge while you are frozen. A single solid colour shimmers to a lighter shade.",
-    "s_vspd", "How fast the colours move.",
-    "p_plfill", "Colour of the dot and the bar of the countdown pill. 'Default' keeps the freeze effect's colour (red unless you changed it).",
-    "s_vvol", "How loud the sound cue is. Saved with your config, 100 % by default.",
-    "s_vstay", "How long the effect stays on screen at least, counted from the moment the freeze starts. A short freeze keeps the effect up until this time has passed.",
-    "s_vint", "How strong the freeze effect looks.",
-    "s_vtint", "Adds a light colour wash over the whole screen while frozen.",
-    "t_vpill", "Shows a small card at the top with a countdown while you are frozen.",
-    "p_vsoundsel", "The sound played when the freeze starts (and a lower one when it ends, for the beep patterns). Pick a beep pattern, or 'Custom file...' for a .wav / .mp3 of your own.",
-    "b_vsoundtest", "Plays the chosen sound once.",
-    "t_vsound", "Plays a short beep when the freeze starts and when it ends.",
-    "t_bsound", "In tick mode the sound plays for every single tick, not only the first.",
-    "t_bpill", "In tick mode the pill starts its countdown again for every tick.",
-    "b_export", "Copies your current config as text, without file paths, so you can paste it to a friend.",
-    "b_import", "Reads a config that was copied with the button next to it, saves it as a new config and loads it.",
-    "b_diag", "Copies facts about this PC and your config (no user name) that help to find a bug.",
-    "b_vprev", "Plays the freeze effect for a moment so you can judge it. Your game is not frozen.",
-    "c_acc", "Main accent colour used for highlights.",
-    "c_bg", "Background behind text in the classic designs.",
-    "c_icon", "Colour of icons and buttons in the classic designs.",
-    "c_panel", "Colour of the menu background in the classic designs.",
-    "p_theme", "Pick a colour theme, then press Apply.",
-    "b_theme", "Applies the selected theme colours.",
-    "p_design", "Switches the whole look of the menu.",
-    "b_design", "Applies the selected design. Classic is the original look.",
-    "t_hud", "Shows a small card on screen with the macros that are running.",
-    "t_stat", "Shows slide-in cards for what you do in the menu. Turn it off to hide every card.",
-    "p_hudpos", "Which screen corner the macro HUD sits in. You can also drag it with the mouse while the menu is open.",
-    "p_hudstyle", "The look of the macro HUD. Default is this menu's card. Skeet is a dark box with a coloured line on top. Neverlose is a flat dark bar with a blue icon and a light list under it. Compact lists only the running macros; the border and gradient settings belong to the Default look.",
-    "p_hudborder", "Border style of the macro HUD.",
-    "p_hudgrad", "Colours used when the HUD border is an animated gradient.",
-    "t_hudcompact", "Shows only the macros that are running.",
-    "t_hudkeys", "Shows each macro's key on the HUD.",
-    "t_wkeys", "A small card on screen that lights up the keyboard keys you press (also the ones the macros press for you).",
-    "b_fpsinst", "Downloads Intel's PresentMon (about 1 MB) into the tools folder, after checking its checksum and signature. Needed once for the FPS HUD.",
-    "t_fpsstats", "Shows or hides the small line under the FPS number (1% low = your worst frames, and the frame time in ms). With it off you only see the number and the history line.",
-    "t_wfps", "A small HUD with your Roblox FPS, a history line and the 1% low. It asks Windows for administrator rights once per session.",
-    "p_wbstyle", "Border style of this widget. 'Default' is the animated gradient, independent of the macro HUD's border; the others are its own.",
-    "p_wgrad", "Colours of this widget's animated border. 'Default' is Accent Flow, independent of the macro HUD's gradient.",
-    "p_wsel", "Pick which widget the background, border and size settings below apply to. Each widget keeps its own.",
-    "t_wbg", "Turn off to remove the card behind this widget, so only the keys, mouse or graph are drawn on screen.",
-    "t_wborder", "Turns the border around this widget on or off. The border style is chosen under Misc, Overlay.",
-    "s_wscale", "Makes this widget bigger or smaller.",
-    "t_wmbtn", "A small mouse picture that lights up the left, right and middle buttons, the scroll wheel and the two side buttons.",
-    "t_wmouse", "A small card with a 5 second graph of how fast you move the mouse.",
-    "t_widle", "Keys and mouse buttons get a soft, moving gradient outline even when nothing is pressed (uses the widget's gradient). Off by default.",
-    "t_wstrafer", "A small card showing what the auto strafer is doing: left or right over the last 5 seconds and how often it switches.",
-    "t_phud", "A small separate card with your graphics card's load, temperature and memory. It is its own HUD, not part of the macro HUD. You can drag it with the mouse while the menu is open.",
-    "p_phudpos", "Which screen corner the performance HUD sits in. Dragging it with the mouse overrides this until you pick a corner again.",
-    "g_load", "How busy your graphics card is right now.",
-    "g_temp", "Graphics card temperature.",
-    "g_vram", "Video memory in use out of the total on your card.",
-    "s_op", "How see-through the macro HUD is.",
-    "v_name", "Name used when you save a config.",
-    "b_save", "Saves all your settings under the name above.",
-    "p_cfg", "Click to pick a saved config and load it right away.",
-    "b_del", "Deletes the selected config.",
-    "b_reset", "Puts every setting back to its default.")
+    "s_freeze", "How long the freeze lasts (ms).",
+    "t_lprec", "More exact timing. Uses a bit more CPU.",
+    "t_lhold", "Only freezes while you hold the key.",
+    "b_test", "Freeze once now to test it.",
+    "t_lburst", "Several short freezes in a row.",
+    "s_burst", "How many freezes in a row.",
+    "s_burstgap", "Pause between them (ms).",
+    "t_lvig", "Shows an effect on screen while frozen.",
+    "c_vig", "Effect color (Solid mode).",
+    "s_thick", "How thick the effect is.",
+    "p_vstyle", "Effect style.",
+    "p_vgrad", "Solid color or a gradient.",
+    "t_vanim", "Makes the colors move.",
+    "s_vspd", "How fast the colors move.",
+    "p_plfill", "Pill color. Default uses the effect color.",
+    "s_vvol", "Sound volume.",
+    "s_vstay", "Minimum time the effect stays on screen.",
+    "s_vint", "How strong the effect is.",
+    "s_vtint", "Light color tint over the screen.",
+    "t_vpill", "Countdown pill at the top while frozen.",
+    "p_vsoundsel", "Freeze sound. Pick one or use your own file.",
+    "b_vsoundtest", "Play the sound.",
+    "t_vsound", "Beep when the freeze starts and ends.",
+    "t_bsound", "Beep on every tick.",
+    "t_bpill", "Pill restarts on every tick.",
+    "b_export", "Copy your config to send to a friend.",
+    "b_import", "Paste a copied config. Saves and loads it.",
+    "b_diag", "Copy info that helps find bugs. No username.",
+    "b_vprev", "Test the effect. Doesn't freeze the game.",
+    "c_acc", "Accent color.",
+    "c_bg", "Text background (classic designs).",
+    "c_icon", "Icon and button color (classic designs).",
+    "c_panel", "Menu background (classic designs).",
+    "p_theme", "Pick a theme, then press Apply.",
+    "b_theme", "Apply the theme.",
+    "p_design", "Changes the whole menu look.",
+    "b_design", "Apply the design.",
+    "t_hud", "Shows which macros are on.",
+    "t_stat", "Popups for what you do in the menu.",
+    "p_hudpos", "HUD corner. You can also drag it.",
+    "p_hudstyle", "HUD look.",
+    "p_hudborder", "HUD border.",
+    "p_hudgrad", "Border gradient colors.",
+    "t_hudcompact", "Only show macros that are on.",
+    "t_hudkeys", "Show each macro's key.",
+    "t_wkeys", "Shows the keys you press.",
+    "b_fpsinst", "Downloads PresentMon (about 1 MB). Needed once for the FPS HUD.",
+    "t_fpsstats", "Shows 1% low and frame time under the FPS.",
+    "t_wfps", "Shows your Roblox FPS. Needs admin once per session.",
+    "p_wbstyle", "Widget border.",
+    "p_wgrad", "Widget border colors.",
+    "p_wsel", "Which widget the settings below change.",
+    "t_wbg", "Card behind the widget.",
+    "t_wborder", "Border around the widget.",
+    "s_wscale", "Widget size.",
+    "t_wmbtn", "Shows your mouse buttons and scroll.",
+    "t_wmouse", "Graph of your mouse speed.",
+    "t_widle", "Soft glow on keys even when not pressed.",
+    "t_wstrafer", "Shows what the auto strafer is doing.",
+    "t_phud", "Shows GPU load, temp and memory.",
+    "p_phudpos", "HUD corner. Dragging it overrides this.",
+    "g_load", "GPU load.",
+    "g_temp", "GPU temperature.",
+    "g_vram", "GPU memory used.",
+    "s_op", "HUD opacity.",
+    "v_name", "Config name.",
+    "b_save", "Save your settings under this name.",
+    "p_cfg", "Click a config to load it.",
+    "b_del", "Delete this config.",
+    "b_reset", "Reset everything to default.")
 
 SPTipText(id)
 {
@@ -7160,7 +7181,7 @@ SPToggleRow(id, label, on, fn, generic := false)
     SPY += 58
 }
 
-SPSliderRow(id, label, minv, maxv, val, setter)
+SPSliderRow(id, label, minv, maxv, val, setter, fmt := "")
 {
     global SPX, SPY, SPW, NLFontUI, NLFontSm, NLNum, NLDragSlider, SPSkin
     dragging := IsObject(NLDragSlider) && NLDragSlider.id = id
@@ -7177,7 +7198,7 @@ SPSliderRow(id, label, minv, maxv, val, setter)
     typing := IsObject(NLNum) && NLNum.id = id
     NLRR(nx, ny, 58, 24, 8, SPCol("Pill"))
     NLRRLine(nx, ny, 58, 24, 8, typing ? SPAccMix("Border", 1) : SPCol("Border"))
-    NLText(typing ? NLNum.buf . (Mod(A_TickCount // 500, 2) = 0 ? "|" : "") : String(val), nx, ny, SPCol("Text"), NLFontSm, 58, 24, 1, 1)
+    NLText(typing ? NLNum.buf . (Mod(A_TickCount // 500, 2) = 0 ? "|" : "") : fmt ? fmt(val) : String(val), nx, ny, SPCol("Text"), NLFontSm, 58, 24, 1, 1)
     SPHit(id "n", nx - 2, ny - 2, 62, 28, NLNumStart.Bind(id, minv, maxv, setter))
     tx := SPX + 18, tw := SPW - 36, ty := SPY + 47
     NLRR(tx, ty, tw, 4, 2, SPCol("Track"))
@@ -8547,17 +8568,17 @@ SPPagePerf()
     SPToggleRow("t_fpsstats", "Show 1% low and frame time", FpsShowStats, FpsToggleStats, true)
     SPSection("FPS HUD style")
     SPRowsHudStyle(WH["fps"], FpsBorderSel, FpsGradSel, "fh")
-    SPParaCard("Status: " FpsStatusText() ". It reads Roblox's frame times through Windows with Intel's PresentMon (nothing is put into Roblox) and needs administrator permission once per session. ", 76)
+    SPParaCard("Status: " FpsStatusText() ". Needs admin once per session.", 48)
     SPSection("NVIDIA graphics card")
     if (!ok) {
-        SPParaCard("No NVIDIA graphics card was found, so there is nothing to show here.", 48)
+        SPParaCard("No NVIDIA card found.", 48)
         return
     }
     tcol := (GpuTemp >= 85) ? NLC(240, 96, 96) : 0
     SPStatRow("g_load", "GPU load", GpuLoad " %", GpuLoad / 100, 0)
     SPStatRow("g_temp", "Temperature", GpuTemp " " Chr(0xB0) "C", GpuTemp / 90, tcol)
     SPStatRow("g_vram", "Video memory", Round(GpuUsed / 1024, 1) " / " Round(GpuTotal / 1024, 1) " GB", GpuUsed / GpuTotal, 0)
-    SPParaCard("Read straight from the NVIDIA driver once per second.", 44)
+    SPParaCard("Updates every second.", 44)
 }
 
 SPPageSysKeys()
@@ -8573,8 +8594,139 @@ SPPageSysKeys()
     SPButtonRow("b_syslock", IsMacrosLocked ? "Macros are locked" : "Lock every macro", IsMacrosLocked ? "Unlock" : "Lock", MacroLockToggle)
     SPButtonRow("b_sysexit", "Close the script", "Exit", ExitWithAnimation)
     SPSection("What they do")
-    SPParaCard("Reload restarts the script.`nHide menu shows or hides this window (the tray icon works too).`nMacro lock turns every macro off; press it again to restore them.`nExit closes the script.", 100)
+    SPParaCard("Reload: restart the macro.`nHide menu: show or hide this window.`nMacro lock: turn all macros off or back on.`nExit: close the macro.", 100)
 }
+
+; ----- auto lagswitch -----
+; Starts the lagswitch on its own a set time before you land, from the landing indicator's prediction (the same countdown its marker shows).
+; Once per fall, only when the prediction is trusted and only while Roblox is the active window.
+Global AtlCfg := Map(), AtlAt := 0, AtlPend := 0
+Global AtlSpec := [["on", 0, 0, 1], ["slopes", 1, 0, 1], ["lead", 10, 10, 5000]]
+AtlCfgReset()
+
+AtlCfgObj()
+{
+    global AtlCfg, AtlSpec
+    o := {}
+    for sp in AtlSpec
+        o.%sp[1]% := AtlCfg[sp[1]]
+    return o
+}
+
+AtlCfgLoad(config)
+{
+    global AtlCfg, AtlSpec
+    AtlCfgReset()
+    if (config.HasOwnProp("autolag")) {
+        for sp in AtlSpec {
+            if (config.autolag.HasOwnProp(sp[1]))
+                AtlCfg[sp[1]] := Max(sp[3], Min(sp[4], Integer(config.autolag.%sp[1]%)))
+        }
+    }
+    LiSync()
+}
+
+AtlCfgReset()
+{
+    global AtlCfg, AtlSpec
+    for sp in AtlSpec
+        AtlCfg[sp[1]] := sp[2]
+}
+
+AtlFlip(key, *)
+{
+    global AtlCfg
+    AtlCfg[key] := AtlCfg[key] ? 0 : 1
+    SPSavePrefs()
+    LiSync()
+    NLRequest()
+}
+
+AtlSet(key, v)
+{
+    global AtlCfg
+    AtlCfg[key] := v
+    SPSavePrefs()
+}
+
+AtlCheck(now, pred)
+{
+    global AtlCfg, AtlPend, LiFall, LiPeriod
+    wait := pred.tt * 1000 - AtlLead(pred) - (LiNow() - now)
+    if (LiFall.HasOwnProp("atlAt") || wait > Max(LiPeriod, 40) * 1.6 || pred.tt < 0.005)
+        return
+    why := !AtlSure(pred) ? "trust " Round(pred.trust * 100) " % and the last predictions disagree"
+        : (AtlCfg["slopes"] && !pred.slope) ? "the landing spot is flat ground (ramps only is on)"
+        : !GameActiveFast() ? "Roblox is not the active window" : ""
+    if (why != "") {
+        if (!LiFall.HasOwnProp("atlWhy"))
+            LiLog("auto lag skipped at " Round(pred.tt * 1000) " ms before the landing: " why)
+        LiFall.atlWhy := why
+        return
+    }
+    AtlPend := {fall: LiFall, pred: pred}
+    if (wait < 2)
+        AtlFire()
+    else
+        SetTimer(AtlFire, -Round(wait))
+}
+
+; The lead follows your speed at impact (horizontal and falling together), measured on every fall: the set time is for 70 studs/s,
+; slower landings fire later and faster ones earlier, so the freeze starts the same distance before the ground.
+; Sure enough on its own: trust of 50 % or more, or at least 20 % when the last three predictions agree on the landing time within 40 ms.
+AtlSure(pred)
+{
+    global LiFall
+    if (pred.trust >= 0.5)
+        return true
+    k := LiFall.preds.Length
+    if (pred.trust < 0.2 || k < 3)
+        return false
+    lo := hi := LiFall.preds[k].landAt
+    Loop 2
+        t := LiFall.preds[k - A_Index].landAt, lo := Min(lo, t), hi := Max(hi, t)
+    return hi - lo <= 40
+}
+
+AtlSecs(ms) => Format("{:.3f}", ms / 1000) " s"
+
+AtlSpeed(pred) => Sqrt(pred.vx ** 2 + pred.vz ** 2 + (pred.vy0 - LiGravity * pred.tt) ** 2)
+
+AtlLead(pred)
+{
+    global AtlCfg
+    return AtlCfg["lead"] * Min(1.5, Max(0.33, AtlSpeed(pred) / 70))
+}
+
+; The loop runs every 16 to 100 ms, too coarse for a lead of a few ms, so the last check before the landing sets a timer for the exact moment.
+AtlFire()
+{
+    global AtlCfg, AtlAt, AtlPend, IsLagHoldChecked
+    p := AtlPend
+    AtlPend := 0
+    if (!IsObject(p) || p.fall.HasOwnProp("atlAt"))
+        return
+    t := LiNow()
+    p.fall.atlAt := t, AtlAt := A_TickCount
+    LiLog("auto lag: " Round(p.pred.landAt - t) " ms before the predicted landing (lead " Round(AtlLead(p.pred)) " ms at " Round(AtlSpeed(p.pred)) " studs/s), " p.pred.src (p.pred.slope ? " slope" : " flat") " trust " Round(p.pred.trust, 2))
+    hold := IsLagHoldChecked
+    IsLagHoldChecked := false
+    try FreezeRoblox()
+    IsLagHoldChecked := hold
+}
+
+SPRowsAutoLag()
+{
+    global AtlCfg
+    SPToggleRow("t_atl", "Lagswitch before landing (experimental)", AtlCfg["on"], AtlFlip.Bind("on"), true)
+    SPToggleRow("t_atlslope", "Only when landing on a ramp or slope", AtlCfg["slopes"], AtlFlip.Bind("slopes"), true)
+    SPSliderRow("s_atllead", "Before landing (seconds, type it in ms)", 10, 5000, AtlCfg["lead"], AtlSet.Bind("lead"), AtlSecs)
+    SPParaCard("Freezes right before you land. Faster falls fire a bit earlier.", 48)
+}
+
+SPTips["t_atl"] := "Lagswitches by itself right before you land."
+SPTips["t_atlslope"] := "Only fires on ramps, slopes, stairs and roofs. Skips flat ground."
+SPTips["s_atllead"] := "How early it fires. Type in ms (10 = 0.010 s). Adjusts to your speed."
 
 SPPageLag()
 {
@@ -8586,6 +8738,8 @@ SPPageLag()
     SPButtonRow("b_test", "Test the freeze", "Test", TestFreeze)
     SPParaCard(StatusText.Text, 48)
     SPParaCard("Use it in private servers only.", 48)
+    SPSection("Auto lagswitch")
+    SPRowsAutoLag()
     SPSection("Effects")
     SPToggleRow("t_lburst", "Tick mode", IsLagBurstChecked, ToggleLagBurstBox)
     SPSliderRow("s_burst", "Ticks", 1, 20, LagBurstCount, NLSetBurst)
@@ -8596,7 +8750,6 @@ SPPageLag()
     SPDropRow("p_shakestyle", "Shake style", ShakeStyleSel)
     SPSliderRow("s_shakeamt", "Shake strength", 1, 100, ShakeAmt, SetShakeAmt)
     SPToggleRow("t_shakesync", "Shake exactly as long as the freeze", ShakeSyncLen, ToggleShakeSync, true)
-    SPToggleRow("t_shakelive", "Live shake (the game moves again right after the freeze)", ShakeLive, ToggleShakeLive, true)
     SPSliderRow("s_shakelen", "Shake lasts at least (ms)", 0, 2000, ShakeLen, SetShakeLen)
     SPButtonRow("b_shaketest", "Try the shake", "Shake", ShakeTest)
     SPSection("Announcer")
@@ -8604,11 +8757,6 @@ SPPageLag()
     SPDropRow("p_lastyle", "Announcer design", LAStyleSel)
     SPButtonRow("b_lanntest", "Try the announcer (a streak of 3)", "Try", LATest)
     SPSection("Freeze effect")
-    SPRowsFreeze()
-}
-
-SPRowsFreeze()
-{
     SPToggleRow("t_lvig", "Screen effect on freeze", IsLagVignetteChecked, ToggleLagVignetteBox)
     SPDropRow("p_lagkf", "Extra effect (kill effects)", LagKFSel)
     SPDropRow("p_vstyle", "Effect style", VigStyleSel)
@@ -8620,16 +8768,18 @@ SPRowsFreeze()
     SPSliderRow("s_vstay", "Effect stays (ms)", 200, 5000, VigMinShow, VigSetStay)
     SPSliderRow("s_vint", "Intensity", 10, 100, VigIntensity, VigSetInt)
     SPSliderRow("s_vtint", "Screen tint", 0, 40, VigTint, VigSetTint)
+    SPButtonRow("b_vprev", "Try the effect without freezing", "Preview", VigPreview)
+    SPSection("Countdown pill")
     SPToggleRow("t_vpill", "Countdown pill", VigPillOn, VigTogglePill, true)
     SPToggleRow("t_vpillalways", "Keep the pill on screen", PillAlways, VigTogglePillAlways, true)
     SPToggleRow("t_bpill", "Count down again for every tick", BurstSyncPill, ToggleBurstSyncPill, true)
     SPRowsHudStyle(PillStyle, PillBorderSel, PillGradSel, "pl")
+    SPSection("Sound")
     SPToggleRow("t_vsound", "Sound cue", VigSound, VigToggleSound, true)
     SPDropRow("p_vsoundsel", "Sound", VigSoundSel)
     SPToggleRow("t_bsound", "Play the sound for every tick", BurstSyncSound, ToggleBurstSyncSound, true)
     SPSliderRow("s_vvol", "Volume (%)", 0, 100, VigVol, VigSetVol)
     SPButtonRow("b_vsoundtest", "Play the sound", "Play", VigSoundTest)
-    SPButtonRow("b_vprev", "Try the effect without freezing", "Preview", VigPreview)
 }
 
 SPPageMisc()
@@ -8657,7 +8807,7 @@ SPPageMisc()
     } else if (NLSubTab = 2) {
         SPSection("Overlay")
         SPRowsOverlay()
-        SPParaCard("The Macro HUD is a small always-on-top list that lights up for every running macro. Status popups show ON/OFF toasts at the bottom of the screen.", 70)
+        SPParaCard("Macro HUD: shows which macros are on. Status popups: ON/OFF messages.", 48)
         SPSection("Notification style")
         SPRowsHudStyle(NotifStyle, NotifBorderSel, NotifGradSel, "nt")
     } else if (NLSubTab = 3) {
@@ -8681,14 +8831,13 @@ CopyDiagnostics(*)
     global IsSlideChecked, IsBhopChecked, IsStrafeChecked, IsComboChecked, IsCSpamChecked, IsClickChecked, IsSpinbotChecked, IsBBhopChecked, BBhopKey, currentBBhopKey, BBhopRunMs, BBhopTurn, isBBhopRunning, ChkBBhop, BtnBBhopKey
     global TriggerKey, BhopKey, BhopHoldKey, StrafeKey, ComboKey, CSpamKey, ClickKey, SpinbotKey, LagKey
     global FreezeDuration, IsLagBurstChecked, LagBurstCount, LagBurstGap, IsLagHoldChecked, IsLagPrecisionChecked, VigStyle, ShakeOn, ShakeStyle
-    t := "M0MENT4M 2.3 diagnostics`n"
+    t := "M0MENT4M 2.5 diagnostics`n"
     t .= "Config version: " ConfigVersion "`n"
     t .= "Time: " FormatTime(, "yyyy-MM-dd HH:mm") "`n"
     t .= "Windows: " A_OSVersion (A_Is64bitOS ? " 64-bit" : " 32-bit") "`n"
     t .= "AutoHotkey: " A_AhkVersion (A_IsAdmin ? " (admin)" : " (not admin)") "`n"
     t .= "Screen: " A_ScreenWidth "x" A_ScreenHeight " at " A_ScreenDPI " dpi`n"
     t .= "Design: " CurrentDesign "`n"
-    t .= "Folder: " StrReplace(AppDir, EnvGet("USERPROFILE"), "%USERPROFILE%") "`n"
     t .= "Game process (" TargetProcess "): " (ProcessExist(TargetProcess) ? "running" : "not running") "`n"
     t .= "Hotkey helper: " (HkHelperOK ? "running" : "NOT running") "`n"
     t .= "Menu effects helper: " ((FxHelperPid && ProcessExist(FxHelperPid)) ? "running" : "off") "`n"
@@ -8752,7 +8901,7 @@ SPPageConfig()
     SPButtonRow("b_export", "Copy this config to the clipboard (to share it)", "Copy", ExportConfig)
     SPButtonRow("b_import", "Import a config from the clipboard", "Import", ImportConfig)
     SPSection("Notes")
-    SPParaCard("Click a config above to load it. Configs are JSON files in the configs folder and store every macro option, keybind, color, theme and the design.", 70)
+    SPParaCard("Click a config to load it.", 48)
 }
 
 ; m0ment4m design
@@ -10421,13 +10570,6 @@ LagKFPlay()
     }
     last := sty
     KFStart(sty - 1)
-}
-
-ToggleShakeLive(*)
-{
-    global ShakeLive
-    ShakeLive := !ShakeLive
-    NLRequest()
 }
 
 
@@ -14441,6 +14583,9 @@ SPPageIndicators()
         case 7:
             SPSection("Kill feed")
             SPRowsFeed()
+        case 8:
+            SPSection("Health and streak")
+            SPRowsVitals()
         default:
             SPSection("Landing indicator")
             SPRowsLanding()
@@ -14453,11 +14598,11 @@ SPPageLive()
     LiveEnsure()
     SPSection("On-screen widgets")
     SPRowsWidgets()
-    SPParaCard("Each widget is a small separate card on your screen. Drag them anywhere with the mouse while this menu is open; they stay click-through while you play. They are saved with your configs.", 62)
+    SPParaCard("Drag widgets while the menu is open. They save with your config.", 48)
     SPSection("Live preview")
     for id in ["keys", "mbtn", "mouse", "strafer"]
         SPWidgetPreview(id)
-    SPParaCard("Everything here is read from your own keyboard and mouse input while this page is open; nothing is read from the game. The graph shows how fast you move the mouse (mouse counts per second), which is what drives the auto strafer.", 76)
+    SPParaCard("Shows your own keys and mouse. The graph is your mouse speed.", 48)
 }
 
 ; landing indicator: a marker on the screen where you will land. Display only: it reads Roblox's memory and draws, it never sends input.
@@ -14481,9 +14626,9 @@ Global LiChildStride := 16, LiStrLenOff := 0x10, LiStrInline := 15        ; layo
 ; ===== end of the build-dependent section =====
 
 Global LiCfg := Map()
-Global LiSpec := [["on", 0, 0, 1], ["style", 1, 1, 5], ["size", 100, 50, 200], ["cmode", 1, 1, 4], ["opmark", 100, 10, 100], ["oplabel", 100, 10, 100]
-    , ["glow", 60, 0, 100], ["label", 1, 0, 1], ["onlyfall", 1, 0, 1], ["reduce", 0, 0, 1], ["edge", 1, 0, 1], ["mindrop", 5, 0, 30], ["line", 1, 0, 1], ["opline", 100, 10, 100], ["rate", 120, 15, 120]]
-Global LiColSpec := [["cmark", "5EEAD4"], ["clabel", "FFFFFF"], ["cglow", "5EEAD4"], ["cend", "FF5FA2"]]
+Global LiSpec := [["on", 0, 0, 1], ["style", 1, 1, 5], ["size", 100, 50, 200], ["cmode", 1, 1, 4], ["opmark", 100, 10, 100]
+    , ["label", 1, 0, 1], ["onlyfall", 1, 0, 1], ["reduce", 0, 0, 1], ["edge", 1, 0, 1], ["line", 1, 0, 1]]
+Global LiColSpec := [["cmark", "5EEAD4"], ["clabel", "FFFFFF"], ["cglow", "5EEAD4"]]
 Global LiStyles := [["Converging ring", LiStyleRing], ["Reticle", LiStyleReticle], ["Crosshair", LiStyleCross], ["Diamond", LiStyleDiamond], ["Glow disc", LiStyleDisc]]
 Global LiModes := ["Follow the theme", "Custom color", "Gradient", "Color by trust"]
 
@@ -14493,7 +14638,7 @@ Global LiS := [], LiGroundY := "", LiFall := 0, LiLand := 0, LiCool := 0, LiFlas
 Global LiFade := 0.0, LiFadeUp := true, LiLastT := 0, LiShown := false, LiGui := "", LiDC := 0, LiBmp := 0, LiG := 0, LiTopAt := 0
 Global LiPrevAt := 0, LiLogSince := 0, LiBusy := false
 Global LiLogOn := false
-Global LiBoxes := [], LiCells := Map(), LiBig := [], LiScan := 0, LiGlowCache := Map(), LiCost := 0.0
+Global LiSlopeMem := LiSlopeLoad(), LiBoxes := [], LiCells := Map(), LiBig := [], LiScan := 0, LiGlowCache := Map(), LiCost := 0.0
 Global LiNames := Map(), LiClasses := Map(), LiNamesAt := 0, LiProf := Map()
 Global LiLn := LiLayerNew(), LiDownN := 0, LiRunTop := 0.0, LiStat := {since: 0, noland: 0, landed: 0, marked: 0, leads: []}, LiLastSt := 0, LiSayAt := 0, LiW := 460, LiH := 320, LiCx := 230, LiCy := 160, LiFallV := 4.0
 
@@ -14829,7 +14974,7 @@ LiHistReset()
 ; Finds the workspace, your character and the map. Returns an empty string when it worked, otherwise the reason.
 LiResolve()
 {
-    global LiWS, LiChar, LiHRP, LiPrim, LiMapRoot, LiName, LiFullAt, LiQuickAt, LiOff
+    global LiWS, LiChar, LiHRP, LiPrim, LiMapRoot, LiName, LiFullAt, LiQuickAt, LiOff, LiScan, LiBoxes
     LiFullAt := A_TickCount + 12000, LiQuickAt := A_TickCount + 500
     dm := LiDataModel()
     if (!dm)
@@ -14847,7 +14992,7 @@ LiResolve()
     mapRoot := LiFind(ws, "Map")
     if (hrp != LiHRP)
         LiHistReset()
-    if (mapRoot != LiMapRoot)
+    if (mapRoot != LiMapRoot || (mapRoot && IsObject(LiScan) && LiScan.done && LiBoxes.Length < 300 && A_TickCount - LiScan.t0 > 4000))
         LiScanStart(mapRoot)
     LiWS := ws, LiChar := ch, LiHRP := hrp, LiPrim := prim, LiMapRoot := mapRoot, LiName := name
     return prim ? "" : "no character yet (dead, or between rounds)"
@@ -15028,7 +15173,7 @@ LiScanStep()
         LiScan.at++
         LiScan.nodes++
         cls := LiClassOf(node)
-        if (cls = "Part" || cls = "MeshPart" || cls = "UnionOperation")
+        if (cls = "Part" || cls = "MeshPart" || cls = "UnionOperation" || cls = "WedgePart")
             LiAddBox(node, cls)
         else if (cls != "Terrain") {
             for k in LiKids(node)
@@ -15046,7 +15191,7 @@ LiScanStep()
 
 LiAddBox(part, cls)
 {
-    global LiBoxes, LiCells, LiBig, LiOff
+    global LiBoxes, LiCells, LiBig, LiOff, LiSlopeMem
     prim := LiPtr(part + LiOff["BasePart_Primitive"])
     if (!prim)
         return
@@ -15070,9 +15215,13 @@ LiAddBox(part, cls)
         if (Abs(r[3 + A_Index]) >= 0.25)
             faces.Push([A_Index - 1, r[3 + A_Index] > 0 ? 1 : -1])
     }
-    if (!faces.Length)
+    if (!faces.Length && cls != "WedgePart")
         return
-    b := {cx: cx, cy: cy, cz: cz, h: [sx / 2, sy / 2, sz / 2], r: r, faces: faces, q: (cls = "Part") ? 0.85 : 0.55}
+    key := Round(cx, 1) "|" Round(cy, 1) "|" Round(cz, 1) "|" Round(sx, 1) "|" Round(sy, 1) "|" Round(sz, 1)
+    b := {key: key, cx: cx, cy: cy, cz: cz, h: [sx / 2, sy / 2, sz / 2], r: r, faces: faces, q: (cls = "Part" || cls = "WedgePart") ? 0.85 : 0.65
+        , wedge: cls = "WedgePart", plane: 0, seen: [], tilt: cls = "WedgePart" || (Abs(r[4]) < 0.985 && Abs(r[5]) < 0.985 && Abs(r[6]) < 0.985)}
+    if (LiSlopeMem.Has(key))
+        b.plane := LiSlopeMem[key], b.q := 0.75
     LiBoxes.Push(b)
     ex := Abs(r[1]) * b.h[1] + Abs(r[2]) * b.h[2] + Abs(r[3]) * b.h[3]
     ez := Abs(r[7]) * b.h[1] + Abs(r[8]) * b.h[2] + Abs(r[9]) * b.h[3]
@@ -15096,7 +15245,13 @@ LiAddBox(part, cls)
 ; Every face that points upward counts, so a box that is tilted (a ramp) or lies on its side gives the height of its slope at that point.
 LiBoxTop(b, x, z, yMax)
 {
+    if (b.wedge)
+        return LiWedgeTop(b, x, z, yMax)
     dx := x - b.cx, dz := z - b.cz
+    if (b.plane) {
+        top := b.plane[1] * x + b.plane[2] * z + b.plane[3]
+        return (top <= yMax && LiInBox(b, dx, top - b.cy, dz, 0.6)) ? top : ""
+    }
     best := ""
     for fc in b.faces {
         i := fc[1], sg := fc[2]
@@ -15116,6 +15271,138 @@ LiBoxTop(b, x, z, yMax)
     return best
 }
 
+; A wedge: its slope faces the front (-Z) and up, from the top of its back face down to the bottom of its front edge.
+; The vertical line at (x, z) is cut by its five faces; the top is where the line leaves the slope (or another face that points up).
+LiWedgeTop(b, x, z, yMax)
+{
+    dx := x - b.cx, dz := z - b.cz, r := b.r, h := b.h
+    lo := -1e9, hi := 1e9
+    for pl in [[1, 0, 0, h[1]], [-1, 0, 0, h[1]], [0, -1, 0, h[2]], [0, 0, 1, h[3]], [0, h[3], -h[2], 0]] {
+        nx := pl[1] * r[1] + pl[2] * r[2] + pl[3] * r[3]
+        ny := pl[1] * r[4] + pl[2] * r[5] + pl[3] * r[6]
+        nz := pl[1] * r[7] + pl[2] * r[8] + pl[3] * r[9]
+        rhs := pl[4] - nx * dx - nz * dz
+        if (ny > 1e-6)
+            hi := Min(hi, rhs / ny)
+        else if (ny < -1e-6)
+            lo := Max(lo, rhs / ny)
+        else if (rhs < 0)
+            return ""
+    }
+    if (hi < lo || hi > 1e8)
+        return ""
+    top := b.cy + hi
+    return top <= yMax ? top : ""
+}
+
+; Learned slopes are kept in slopes.txt next to the macro, so a roof is learned once and known on every later round of that map.
+LiSlopeLoad()
+{
+    m := Map()
+    try {
+        Loop Parse FileRead(AppDir "\slopes.txt"), "`n", "`r" {
+            f := StrSplit(A_LoopField, "`t")
+            if (f.Length = 4)
+                m[f[1]] := [Float(f[2]), Float(f[3]), Float(f[4])]
+        }
+    }
+    return m
+}
+
+LiSlopeKeep(key, pl)
+{
+    global LiSlopeMem
+    LiSlopeMem[key] := pl
+    try FileAppend(key "`t" pl[1] "`t" pl[2] "`t" pl[3] "`n", AppDir "\slopes.txt")
+}
+
+LiInBox(b, dx, dy, dz, pad)
+{
+    r := b.r
+    Loop 3 {
+        j := A_Index - 1
+        if (Abs(r[1 + j] * dx + r[4 + j] * dy + r[7 + j] * dz) > b.h[j + 1] + pad)
+            return false
+    }
+    return true
+}
+
+; Mesh and union parts are only known as their bounding box, so a ramp made of one looks like a flat block. Where you walk or land
+; on one, the points under your feet are kept, and from four of them a plane is fitted: from then on that part counts as a slope.
+LiLearnFloor(x, fy, z)
+{
+    for lst in LiBoxesNear(x, z) {
+        for b in lst {
+            if (b.q >= 0.85 || b.wedge || !LiInBox(b, x - b.cx, fy - b.cy, z - b.cz, 0.6))
+                continue
+            sn := b.seen.Length
+            if (sn && (x - b.seen[sn][1]) ** 2 + (z - b.seen[sn][3]) ** 2 < 1)
+                continue
+            b.seen.Push([x, fy, z])
+            if (b.seen.Length > 24)
+                b.seen.RemoveAt(1)
+            if (b.seen.Length >= 4) {
+                pl := LiPlaneFit(b.seen)
+                if (pl) {
+                    if (!b.plane)
+                        LiSlopeKeep(b.key, pl), LiLog("learned a slope on a mesh part at (" Round(b.cx, 1) ", " Round(b.cy, 1) ", " Round(b.cz, 1) "): " Round(ATan(Sqrt(pl[1] ** 2 + pl[2] ** 2)) * 57.3) " degrees")
+                    b.plane := pl, b.q := 0.75
+                }
+            }
+        }
+    }
+}
+
+; y = a x + b z + c through the points, or along their line when they lie on one (walked straight up a ramp); 0 when they spread under 3 studs
+; or do not lie on one plane
+LiPlaneFit(pts)
+{
+    k := pts.Length, mx := 0.0, my := 0.0, mz := 0.0
+    for p in pts
+        mx += p[1] / k, my += p[2] / k, mz += p[3] / k
+    sxx := 0.0, sxz := 0.0, szz := 0.0, sxy := 0.0, szy := 0.0, far := 0.0
+    for p in pts {
+        dx := p[1] - mx, dz := p[3] - mz, dy := p[2] - my
+        sxx += dx * dx, sxz += dx * dz, szz += dz * dz, sxy += dx * dy, szy += dz * dy
+        far := Max(far, dx * dx + dz * dz)
+    }
+    if (far < 2.25)
+        return 0
+    det := sxx * szz - sxz * sxz
+    if (det > 0.05 * (sxx + szz) ** 2)
+        a := (sxy * szz - szy * sxz) / det, bz := (szy * sxx - sxy * sxz) / det
+    else {
+        ang := 0.5 * ATan2(2 * sxz, sxx - szz), ux := Cos(ang), uz := Sin(ang)
+        su := 0.0, suy := 0.0
+        for p in pts {
+            u := (p[1] - mx) * ux + (p[3] - mz) * uz
+            su += u * u, suy += u * (p[2] - my)
+        }
+        if (su < 1e-6)
+            return 0
+        a := suy / su * ux, bz := suy / su * uz
+    }
+    if (a * a + bz * bz > 4)
+        return 0
+    c := my - a * mx - bz * mz, err := 0.0
+    for p in pts
+        err += (p[2] - (a * p[1] + bz * p[3] + c)) ** 2
+    return Sqrt(err / k) < 0.4 ? [a, bz, c] : 0
+}
+
+ATan2(y, x) => DllCall("msvcrt\atan2", "Double", y, "Double", x, "Cdecl Double")
+
+; true when the floor 2.5 studs around the point is 0.3 to 3 studs higher or lower (stairs, steps, a slope made of small parts)
+LiStepsAround(x, z, top)
+{
+    for d in [[2.5, 0], [-2.5, 0], [0, 2.5], [0, -2.5]] {
+        f := LiFloorAt(x + d[1], z + d[2], top + 3)
+        if (f && Abs(f.top - top) >= 0.3 && Abs(f.top - top) <= 3)
+            return true
+    }
+    return false
+}
+
 LiBoxesNear(x, z)
 {
     global LiCells, LiBig
@@ -15123,7 +15410,7 @@ LiBoxesNear(x, z)
     return LiCells.Has(key) ? [LiCells[key], LiBig] : [LiBig]
 }
 
-; the highest floor top at or below yMax under the point (x, z): {top, q} or 0
+; the highest floor top at or below yMax under the point (x, z): {top, q, slope} or 0. A slope: a tilted part, a wedge or a learned ramp of 6 degrees or more.
 LiFloorAt(x, z, yMax)
 {
     best := 0
@@ -15131,7 +15418,7 @@ LiFloorAt(x, z, yMax)
         for b in lst {
             t := LiBoxTop(b, x, z, yMax)
             if (t != "" && (!best || t > best.top))
-                best := {top: t, q: b.q}
+                best := {top: t, q: b.q, slope: b.plane ? b.plane[1] ** 2 + b.plane[2] ** 2 > 0.011 : (b.tilt || b.q < 0.7)}
         }
     }
     return best
@@ -15224,15 +15511,15 @@ LiPredict(est, now, minH)
     y0 := nw.y + est.vy * tau - 0.5 * LiGravity * tau * tau
     vy0 := est.vy - LiGravity * tau
     x0 := nw.x + est.vx * tau, z0 := nw.z + est.vz * tau
-    px := x0, pz := z0, fl := 0, src := "none", q := 0.0, yf := 0.0, tt := 0.0
+    px := x0, pz := z0, fl := 0, src := "none", q := 0.0, yf := 0.0, tt := 0.0, slope := false
     Loop 3 {
         fl := LiFloorAt(px, pz, y0 - LiRootH + 0.6)
         if (fl) {
-            yf := fl.top + LiRootH, q := fl.q, src := "map"
+            yf := fl.top + LiRootH, q := fl.q, src := "map", slope := fl.slope
             if (IsObject(LiScan) && !LiScan.done)
                 q *= 0.6
         } else if (LiGroundY != "" && y0 > LiGroundY + 0.3) {
-            yf := LiGroundY, q := 0.25, src := "last ground"
+            yf := LiGroundY, q := 0.25, src := "last ground", slope := false
         } else
             return 0
         if (y0 - yf < minH)
@@ -15241,9 +15528,26 @@ LiPredict(est, now, minH)
         tt := (vy0 + Sqrt(disc)) / LiGravity
         px := x0 + est.vx * tt, pz := z0 + est.vz * tt
     }
-    if (tt > 4)
+    if (tt > 6)
         return 0
-    return {x0: x0, y0: y0, z0: z0, vx: est.vx, vy0: vy0, vz: est.vz, x: px, y: yf, z: pz, tt: tt, src: src, trust: q * (0.35 + 0.65 * est.fit), fit: est.fit, at: now, landAt: now + tt * 1000}
+    if (src = "map" && !slope)
+        slope := LiStepsAround(px, pz, yf - LiRootH)
+    steps := Min(50, Ceil(tt / 0.025)), dt := tt / steps, feet0 := y0 - LiRootH
+    Loop steps - 1 {
+        t := A_Index * dt
+        sx := x0 + est.vx * t, sz := z0 + est.vz * t, feet := y0 + vy0 * t - 0.5 * LiGravity * t * t - LiRootH
+        hit := LiFloorAt(sx, sz, feet0 + 0.6)
+        if (hit && hit.top >= feet) {
+            k := (feet0 - hit.top) / Max(0.001, feet0 - feet)
+            tt := t - dt * (1 - Min(1, Max(0, k))), px := x0 + est.vx * tt, pz := z0 + est.vz * tt
+            yf := hit.top + LiRootH, q := hit.q, slope := hit.slope, src := "map"
+            if (IsObject(LiScan) && !LiScan.done)
+                q *= 0.6
+            break
+        }
+        feet0 := feet
+    }
+    return {x0: x0, y0: y0, z0: z0, vx: est.vx, vy0: vy0, vz: est.vz, x: px, y: yf, z: pz, tt: tt, src: src, slope: slope, trust: q * (0.35 + 0.65 * est.fit), fit: est.fit, at: now, landAt: now + tt * 1000}
 }
 
 ; The vertical speed collapses on landing: over the last two sample intervals it falls under 0.6 of the speed over the 200 ms before, by at least
@@ -15350,7 +15654,7 @@ LiMarkRGB(trust, prog)
     global LiCfg, AccentColor
     switch LiCfg["cmode"] {
         case 2: return LiHex(LiCfg["cmark"])
-        case 3: return LiMix(LiHex(AccentColor), LiHex(LiCfg["cend"]), prog)
+        case 3: return LiMix(LiHex(AccentColor), [255, 95, 162], prog)
         case 4: return LiTrustRGB(trust)
     }
     return LiHex(AccentColor)
@@ -15501,7 +15805,7 @@ LiPaintLine(st, m)
             if (!p1 || !p2 || (m.dash && Mod(A_Index, 2) = 0))
                 continue
             f := A_Index / (n - 1)
-            a := Min(1.0, m.a * LiCfg["opline"] / 100 * 1.25) * (0.35 + 0.65 * f)
+            a := Min(1.0, m.a * 1.25) * (0.35 + 0.65 * f)
             ax := p1[1] - cl.x, ay := p1[2] - cl.y, bx := p2[1] - cl.x, by := p2[2] - cl.y
             DllCall("gdiplus\GdipDrawLine", "Ptr", LiLn.g, "Ptr", NLPen(NLC(m.r, m.g, m.b, Min(255, Round(255 * a * 0.25 / 4) * 4)), 8, 1), "Float", ax, "Float", ay, "Float", bx, "Float", by)
             DllCall("gdiplus\GdipDrawLine", "Ptr", LiLn.g, "Ptr", NLPen(NLC(m.r, m.g, m.b, Min(255, Round(255 * a / 4) * 4)), Round(3.4 * m.k * (0.6 + 0.4 * f) * 2) / 2, 1), "Float", ax, "Float", ay, "Float", bx, "Float", by)
@@ -15683,11 +15987,11 @@ LiPaint(st, now)
         m := {s: 24 * LiCfg["size"] / 100, prog: st.prog, trust: trust, r: mark[1], g: mark[2], b: mark[3]
             , pulse: reduced ? 0.5 : 0.5 + 0.5 * Sin(now / 1000 * 8.2), rot: reduced ? 0 : Mod(now * 0.03, 360)
             , a: st.fade * LiCfg["opmark"] / 100 * (0.35 + 0.65 * trust), dash: trust < 0.55, k: Round((0.55 + 0.45 * trust) * 20) / 20}
-        la := st.fade * LiCfg["oplabel"] / 100 * (0.6 + 0.4 * trust)
+        la := st.fade * LiCfg["opmark"] / 100 * (0.6 + 0.4 * trust)
         DllCall("gdiplus\GdipResetWorldTransform", "Ptr", LiG)
         DllCall("gdiplus\GdipGraphicsClear", "Ptr", LiG, "UInt", 0)
         DllCall("gdiplus\GdipTranslateWorldTransform", "Ptr", LiG, "Float", LiCx, "Float", LiCy, "Int", 0)
-        gl := LiCfg["glow"] / 100
+        gl := 0.6
         if (gl > 0 && st.flash < 0) {
             LiGlow([0, 0, 0], m.s * 1.5, 60 * m.a * gl)
             LiGlow(LiGlowRGB(mark), m.s * 2.1, 215 * m.a * gl)
@@ -15764,16 +16068,16 @@ LiSetPeriod(ms)
     }
 }
 
-LiRatePeriod() => Max(8, Round(1000 / LiCfg["rate"]), isAppMinimized ? 0 : 33, Ceil(LiCost * 3 / 4) * 4)
+LiRatePeriod() => Max(8, isAppMinimized ? 0 : 33, Ceil(LiCost * 3 / 4) * 4)
 
 LiSync()
 {
     global LiCfg, LiPrevAt, LiPeriod, LiFall
-    if (LiCfg["on"] || LiPrevAt || GrWanted() || IndWanted()) {
+    if (LiCfg["on"] || LiPrevAt || GrWanted() || IndWanted() || AtlCfg["on"]) {
         if (!LiPeriod)
             LiSetPeriod(LiRatePeriod())
         SetTimer(SpTick, 25)
-        if ((LiCfg["on"] || GrWanted()) && IsObject(LiScan) && !LiScan.done)
+        if ((LiCfg["on"] || GrWanted() || AtlCfg["on"]) && IsObject(LiScan) && !LiScan.done)
             SetTimer(LiScanStep, 30)
         return
     }
@@ -15927,6 +16231,8 @@ LiStep()
         }
         if (LiGrounded(now))
             LiGroundY := est.nw.y
+        if (pushed && est.fit < 0.35 && est.age < 120 && Abs(est.raw) < 30)
+            LiLearnFloor(est.nw.x, est.nw.y - LiRootH, est.nw.z)
     }
     if (pred) {
         if (!IsObject(LiFall))
@@ -15934,8 +16240,10 @@ LiStep()
         LiFall.gone := 0
         if (LiFall.preds.Length < 600)
             LiFall.preds.Push(pred)
-        if (!LiFall.arm && LiDownN >= 3 && LiRunTop - pred.y >= LiCfg["mindrop"])
+        if (!LiFall.arm && LiDownN >= 3 && LiRunTop - pred.y >= 5)
             LiFall.arm := true
+        if (AtlCfg["on"] && LiDownN >= 2)
+            AtlCheck(now, pred)
     } else if (IsObject(LiFall) && ++LiFall.gone > 12 && !ev) {
         LiLog("fall " LiFall.id " ended without a landing" (LiFall.shownAt ? " (a marker was shown)" : ""))
         if (LiFall.shownAt)
@@ -15950,6 +16258,9 @@ LiStep()
             LiStat.leads.Push(Round(ev.at - LiFall.shownAt))
         }
         LiLogLanding(ev)
+        LiLearnFloor(ev.x, ev.y - LiRootH, ev.z)
+        if (IsObject(LiFall) && LiFall.HasOwnProp("atlAt"))
+            LiLog("auto lag was " Round(ev.at - LiFall.atlAt) " ms before the landing, set to " AtlCfg["lead"] " ms")
         if (IsObject(LiFall) && LiFall.shownAt)
             LiFlash := {t0: now, x: ev.x, y: ev.y - LiRootH, z: ev.z}
         LiFall := 0
@@ -15990,7 +16301,7 @@ LiStatTick(now)
 
 LiShow(now, p, pred, unk)
 {
-    global LiCfg, LiFlash, LiFall, LiRootH, LiBoxes, LiScan, LiGravity
+    global LiCfg, LiFlash, LiFall, LiRootH, LiBoxes, LiScan, LiGravity, AtlCfg, AtlAt
     if (!pred && !IsObject(LiFlash)) {
         LiSay(unk ? "Falling, but the floor under you is unknown (terrain or an unreadable map)." : IsObject(LiScan) && !LiScan.done ? "Ready, still reading the map (" LiBoxes.Length " floor boxes so far)." : "Ready. Waiting for a fall (" LiBoxes.Length " floor boxes read).")
         LiFadeOut(now)
@@ -16050,7 +16361,7 @@ LiShow(now, p, pred, unk)
             line.Push(IsObject(q) && q.depth > 1 && q.x > cl.x - cl.w && q.x < cl.x + cl.w * 2 && q.y > cl.y - cl.h && q.y < cl.y + cl.h * 2 ? [q.x, q.y] : 0)
         }
     }
-    label := LiCfg["label"] ? (Round(pred.tt * 100) * 10) " ms" : ""
+    label := A_TickCount - AtlAt < 700 ? "AUTO LAG" : LiCfg["label"] ? (Round(pred.tt * 100) * 10) " ms" : ""
     LiPaint({line: line, cl: cl, x: sx, y: sy, prog: prog, trust: pred.trust, label: label, flip: sx > cl.x + cl.w - 170, edge: edge, flash: -1, fade: fade}, now)
     if (!LiFall.shownAt)
         LiFall.shownAt := now
@@ -16134,7 +16445,6 @@ LiPreview(*)
 LiPickMark(*) => OpenAdvancedColorPicker("Pick Marker Color", LiCfg["cmark"], LiApplyCol.Bind("cmark"))
 LiPickLabel(*) => OpenAdvancedColorPicker("Pick Label Color", LiCfg["clabel"], LiApplyCol.Bind("clabel"))
 LiPickGlow(*) => OpenAdvancedColorPicker("Pick Glow Color", LiCfg["cglow"], LiApplyCol.Bind("cglow"))
-LiPickEnd(*) => OpenAdvancedColorPicker("Pick Gradient End Color", LiCfg["cend"], LiApplyCol.Bind("cend"))
 
 LiApplyCol(key, hex)
 {
@@ -16146,10 +16456,11 @@ LiApplyCol(key, hex)
 
 LiStatusText()
 {
-    global LiCfg, LiNote
+    global LiCfg, LiNote, LiScan, LiBoxes
     if (!LiCfg["on"])
         return "Off. Turn it on and jump off something."
-    return LiNote != "" ? LiNote : "Starting."
+    map := !IsObject(LiScan) ? "not read yet (join a round)" : LiScan.done ? "read, " LiBoxes.Length " floor boxes" : "still reading, " LiBoxes.Length " floor boxes so far"
+    return LiNote = "" ? "Starting. Map: " map "." : InStr(LiNote, "floor boxes") ? LiNote : LiNote " Map: " map "."
 }
 
 SPRowsLanding()
@@ -16162,18 +16473,12 @@ SPRowsLanding()
     SPSwatchRow("c_li_mark", "Marker color (custom mode)", LiCfg["cmark"], LiPickMark)
     SPSwatchRow("c_li_label", "Label color (custom mode)", LiCfg["clabel"], LiPickLabel)
     SPSwatchRow("c_li_glow", "Glow color (custom mode)", LiCfg["cglow"], LiPickGlow)
-    SPSwatchRow("c_li_end", "Gradient end color", LiCfg["cend"], LiPickEnd)
-    SPSliderRow("s_li_mop", "Marker opacity (%)", 10, 100, LiCfg["opmark"], LiSet.Bind("opmark"))
-    SPSliderRow("s_li_lop", "Label opacity (%)", 10, 100, LiCfg["oplabel"], LiSet.Bind("oplabel"))
-    SPSliderRow("s_li_glow", "Glow strength (%)", 0, 100, LiCfg["glow"], LiSet.Bind("glow"))
+    SPSliderRow("s_li_mop", "Opacity (%)", 10, 100, LiCfg["opmark"], LiSet.Bind("opmark"))
     SPToggleRow("t_li_label", "Show the time label", LiCfg["label"], LiFlip.Bind("label"), true)
     SPToggleRow("t_li_fall", "Show only while falling", LiCfg["onlyfall"], LiFlip.Bind("onlyfall"), true)
-    SPSliderRow("s_li_mind", "Minimum fall height (studs)", 0, 30, LiCfg["mindrop"], LiSet.Bind("mindrop"))
     SPToggleRow("t_li_reduce", "Reduced motion", LiCfg["reduce"], LiFlip.Bind("reduce"), true)
     SPToggleRow("t_li_edge", "Arrow at the screen edge", LiCfg["edge"], LiFlip.Bind("edge"), true)
     SPToggleRow("t_li_line", "Landing line (the path of the fall)", LiCfg["line"], LiFlip.Bind("line"), true)
-    SPSliderRow("s_li_lnop", "Line opacity (%)", 10, 100, LiCfg["opline"], LiSet.Bind("opline"))
-    SPSliderRow("s_li_rate", "Update rate cap (Hz)", 15, 120, LiCfg["rate"], LiSet.Bind("rate"))
     SPButtonRow("b_li_prev", "Show the marker for a moment", "Preview", LiPreview)
     SPParaCard(LiStatusText(), 76)
 }
@@ -16188,6 +16493,7 @@ NLPageIndicators(x, y)
         case 5: NLPageMates(x, y)
         case 6: NLPageSpecial(x, y)
         case 7: NLPageFeed(x, y)
+        case 8: NLPageVitals(x, y)
         default: NLPageLanding(x, y)
     }
 }
@@ -16203,21 +16509,15 @@ NLPageLanding(x, y)
     NLSelRowS("p_li_cmode", "Colors", LiModeSel)
     NLToggleRow("t_li_label", "Time label", LiCfg["label"], LiFlip.Bind("label"))
     NLToggleRow("t_li_fall", "Only while falling", LiCfg["onlyfall"], LiFlip.Bind("onlyfall"))
-    NLSliderRow("s_li_mind", "Min fall height", 0, 30, LiCfg["mindrop"], LiSet.Bind("mindrop"))
     NLToggleRow("t_li_reduce", "Reduced motion", LiCfg["reduce"], LiFlip.Bind("reduce"))
     NLToggleRow("t_li_edge", "Edge arrow", LiCfg["edge"], LiFlip.Bind("edge"))
     NLToggleRow("t_li_line", "Landing line", LiCfg["line"], LiFlip.Bind("line"))
-    NLSliderRow("s_li_rate", "Rate cap (Hz)", 15, 120, LiCfg["rate"], LiSet.Bind("rate"))
     NLButtonRow("b_li_prev", "Preview the marker", LiPreview)
     NLGroup("Colors and check", rx, y, bw, 416)
     NLSwatchRow("c_li_mark", "Marker color", LiCfg["cmark"], LiPickMark)
     NLSwatchRow("c_li_label", "Label color", LiCfg["clabel"], LiPickLabel)
     NLSwatchRow("c_li_glow", "Glow color", LiCfg["cglow"], LiPickGlow)
-    NLSwatchRow("c_li_end", "Gradient end", LiCfg["cend"], LiPickEnd)
-    NLSliderRow("s_li_mop", "Marker alpha", 10, 100, LiCfg["opmark"], LiSet.Bind("opmark"))
-    NLSliderRow("s_li_lop", "Label alpha", 10, 100, LiCfg["oplabel"], LiSet.Bind("oplabel"))
-    NLSliderRow("s_li_lnop", "Line alpha", 10, 100, LiCfg["opline"], LiSet.Bind("opline"))
-    NLSliderRow("s_li_glow", "Glow strength", 0, 100, LiCfg["glow"], LiSet.Bind("glow"))
+    NLSliderRow("s_li_mop", "Opacity", 10, 100, LiCfg["opmark"], LiSet.Bind("opmark"))
     NLPara(LiStatusText(), NLCx, NLCy, NLCw, 76, NLDim())
 }
 
@@ -16249,38 +16549,31 @@ LiShutdown(*)
 }
 OnExit(LiShutdown)
 
-SPTips["t_li_on"] := "Draws a marker where you will land while you fall, with the time left. It only reads Roblox's memory and draws on the screen, it never sends anything to the game."
-SPTips["p_li_style"] := "The shape of the marker. Preview shows it without having to jump."
-SPTips["s_li_size"] := "How big the marker is."
-SPTips["p_li_cmode"] := "Follow the theme: the accent of the design and theme. Custom: the three colors below. Gradient: from the accent to the end color as you get close. Color by trust: red for a guess, green for a sure one."
-SPTips["c_li_mark"] := "Marker color in the custom color mode."
-SPTips["c_li_label"] := "Label color in the custom color mode. The other modes use the text color of the design."
-SPTips["c_li_glow"] := "Glow color in the custom color mode. The other modes glow in the marker color."
-SPTips["c_li_end"] := "The color the gradient mode ends on when you are about to land."
-SPTips["s_li_mop"] := "How solid the marker is. A weak guess is always drawn fainter than a sure one."
-SPTips["s_li_lop"] := "How solid the time label is."
-SPTips["s_li_glow"] := "How strong the soft glow around the marker is. 0 turns it off."
-SPTips["t_li_label"] := "Shows the time left until you land, in milliseconds, next to the marker."
-SPTips["t_li_fall"] := "On: only while you fall. Off: also while you are in the air going up."
-SPTips["s_li_mind"] := "The marker only starts when the fall, from where it began to the predicted landing, is at least this many studs. It keeps slides, ramps and small hops quiet. The starting value is a guess, not measured yet."
-SPTips["t_li_reduce"] := "No pulsing, no shrinking ring and no flash. The marker only fades."
-SPTips["t_li_edge"] := "When the landing point is in front of you but off the screen, shows a small arrow at the edge pointing to it."
-SPTips["t_li_line"] := "Draws the path of your fall as a line from you to the landing point. It gets stronger toward the landing point and is dashed when the prediction is a guess."
-SPTips["s_li_lnop"] := "How solid the landing line is."
-SPTips["s_li_rate"] := "The most times per second the position is read and the marker is redrawn."
-SPTips["b_li_prev"] := "Shows the marker in the middle of the game window for a few seconds, counting down, from a weak guess to a sure one."
+SPTips["t_li_on"] := "Shows where you'll land while you fall."
+SPTips["p_li_style"] := "Marker shape. Use Preview to see it."
+SPTips["s_li_size"] := "Marker size."
+SPTips["p_li_cmode"] := "Theme, your own colors, a gradient, or red to green by how sure it is."
+SPTips["c_li_mark"] := "Marker color (custom mode)."
+SPTips["c_li_label"] := "Label color (custom mode)."
+SPTips["c_li_glow"] := "Glow color (custom mode)."
+SPTips["s_li_mop"] := "Marker opacity."
+SPTips["t_li_label"] := "Shows the time left until you land."
+SPTips["t_li_fall"] := "On: only while falling. Off: also while going up."
+SPTips["t_li_reduce"] := "Turns off pulses and flashes."
+SPTips["t_li_edge"] := "Arrow at the screen edge when the spot is off screen."
+SPTips["t_li_line"] := "Draws your fall path."
+SPTips["b_li_prev"] := "Shows the marker for a few seconds."
 ; grapple indicator: a line from the hook on your screen to where you aim, green when a grapple would work there and red when it would not.
 ; Display only. It reuses the landing indicator's reader, projection, map boxes, glow and label code. What it cannot know is drawn as "unknown":
 ; terrain (cannot be read), parts that are invisible, whether the game lets the hook attach to a part, and the hook's range until you set or learn it.
 Global GrCfg := Map()
-Global GrSpec := [["on", 0, 0, 1], ["equiponly", 1, 0, 1], ["style", 1, 1, 5], ["cmode", 1, 1, 4], ["mstyle", 1, 1, 4], ["msize", 100, 50, 200]
-    , ["thick", 4, 1, 12], ["label", 1, 0, 1], ["pulse", 1, 0, 1], ["opline", 100, 10, 100], ["oplabel", 100, 10, 100], ["glow", 60, 0, 100]
-    , ["hookx", 78, 0, 100], ["hooky", 80, 0, 100], ["aimx", 50, 0, 100], ["aimy", 50, 0, 100]]
-Global GrColSpec := [["cgreen", "5EE08C"], ["cred", "F05F5F"], ["cunk", "9AA0B5"], ["clabel", "FFFFFF"]]
+Global GrSpec := [["on", 0, 0, 1], ["equiponly", 1, 0, 1], ["style", 1, 1, 5], ["cmode", 1, 1, 4], ["mstyle", 1, 1, 4]
+    , ["thick", 4, 1, 12], ["label", 1, 0, 1], ["pulse", 1, 0, 1], ["opline", 100, 10, 100]]
+Global GrColSpec := [["cgreen", "5EE08C"], ["cred", "F05F5F"]]
 Global GrStyles := [["Solid", GrStyleSolid], ["Dashed", GrStyleDashed], ["Glowing beam", GrStyleBeam], ["Tapered", GrStyleTaper], ["Animated flow", GrStyleFlow]]
 Global GrMarkers := [["Dot", GrMarkDot], ["Ring", GrMarkRing], ["Cross", GrMarkCross], ["Diamond", GrMarkDiamond]]
 Global GrModes := ["Theme with state colors", "Custom state colors", "By distance", "Gradient along the line"]
-Global GrTest := false, GrPrevAt := 0, GrNote := "", GrSayAt := 0, GrFade := 0.0, GrLastT := 0, GrState := "", GrStateAt := 0, GrCol := 0
+Global GrPrevAt := 0, GrNote := "", GrSayAt := 0, GrFade := 0.0, GrLastT := 0, GrState := "", GrStateAt := 0, GrCol := 0
 Global GrLn := LiLayerNew()
 
 GrDefaults()
@@ -16348,7 +16641,7 @@ GrCfgObj()
 
 GrCfgLoad(config)
 {
-    global GrCfg, GrSpec, GrColSpec, GrStyles, GrMarkers, GrTest
+    global GrCfg, GrSpec, GrColSpec, GrStyles, GrMarkers
     GrDefaults()
     if (config.HasOwnProp("grapple")) {
         o := config.grapple
@@ -16361,19 +16654,16 @@ GrCfgLoad(config)
                 GrCfg[sp[1]] := StrUpper(o.%sp[1]%)
         }
     }
-    GrTest := false
     LiSync()
 }
 
 GrCfgReset()
 {
-    global GrTest
     GrDefaults()
-    GrTest := false
     LiSync()
 }
 
-GrWanted() => GrCfg["on"] || GrTest || GrPrevAt
+GrWanted() => GrCfg["on"] || GrPrevAt
 
 ; ----- the aim ray and the cast against the cached map boxes -----
 ; The direction through the viewport point (u, v), both 0..1 with v downward: right * x + up * y + look, in world space (see LiProject for the conventions).
@@ -16530,7 +16820,7 @@ GrStateRGB(state, dist)
     }
     if (state = "red")
         return LiHex(GrCfg["cred"])
-    return custom ? LiHex(GrCfg["cunk"]) : SPPal("Text2")
+    return custom ? [154, 160, 181] : SPPal("Text2")
 }
 
 GrPt(m, f) => [m.x1 + (m.x2 - m.x1) * f, m.y1 + (m.y2 - m.y1) * f]
@@ -16668,7 +16958,7 @@ GrPaint(st, cl, now)
         NLG := GrLn.g
         NLAlphaPage := 1.0
         LiLayerClear(GrLn, x0, y0, x1, y1)
-        gl := GrCfg["glow"] / 100
+        gl := 0.6
         fn := GrStyles[GrCfg["style"]][2]
         if (gl > 0 && !(GrCfg["style"] = 3)) {
             gm := m.Clone()
@@ -16679,7 +16969,7 @@ GrPaint(st, cl, now)
         sm.y1 += 2, sm.y2 += 2, sm.c0 := [0, 0, 0], sm.c1 := [0, 0, 0], sm.a := m.a * 0.3
         fn.Call(sm)
         fn.Call(m)
-        s := 7 * GrCfg["msize"] / 100
+        s := 7
         DllCall("gdiplus\GdipTranslateWorldTransform", "Ptr", NLG, "Float", m.x2, "Float", m.y2, "Int", 0)
         if (gl > 0)
             LiGlow(m.c1, s * 3.2, 200 * m.a * gl)
@@ -16691,8 +16981,8 @@ GrPaint(st, cl, now)
         }
         if (st.label != "") {
             lm := {s: s * 1.2, r: m.c1[1], g: m.c1[2], b: m.c1[3]}
-            lc := GrCfg["cmode"] = 2 ? LiHex(GrCfg["clabel"]) : SPPal("Text")
-            LiDrawLabel(lm, st.label, st.ex > cl.w - 190, lc, st.fade * GrCfg["oplabel"] / 100)
+            lc := GrCfg["cmode"] = 2 ? [255, 255, 255] : SPPal("Text")
+            LiDrawLabel(lm, st.label, st.ex > cl.w - 190, lc, st.fade * GrCfg["opline"] / 100)
         }
         DllCall("gdiplus\GdipResetWorldTransform", "Ptr", NLG)
         DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
@@ -16736,7 +17026,7 @@ GrFadeOut(now)
 GrScreenPoints(cl)
 {
     global GrCfg
-    return {hx: cl.w * GrCfg["hookx"] / 100, hy: cl.h * GrCfg["hooky"] / 100, ex: cl.w * GrCfg["aimx"] / 100, ey: cl.h * GrCfg["aimy"] / 100}
+    return {hx: cl.w * 0.78, hy: cl.h * 0.8, ex: cl.w * 0.5, ey: cl.h * 0.5}
 }
 
 GrDistText(dist) => (dist = "" ? "?" : Round(dist)) " / " GrRange " studs"
@@ -16744,13 +17034,13 @@ GrDistText(dist) => (dist = "" ? "?" : Round(dist)) " / " GrRange " studs"
 ; one tick: called from the landing loop after the character position was read
 GrStep(now, p)
 {
-    global GrCfg, GrTest
-    if (!GrCfg["on"] && !GrTest) {
+    global GrCfg
+    if (!GrCfg["on"]) {
         GrFadeOut(now)
         return
     }
     eq := GrEquipState()
-    if (!GrTest && GrCfg["equiponly"] && eq != 1) {
+    if (GrCfg["equiponly"] && eq != 1) {
         GrSay("Cannot tell whether the hook is equipped: nothing on your character is called grapple. Turn off Only while the hook is equipped to show the line always.")
         GrFadeOut(now)
         return
@@ -16763,17 +17053,12 @@ GrStep(now, p)
         return
     }
     pts := GrScreenPoints(cl)
-    d := GrRayDir(cam.rot, cam.fov, cam.vw / cam.vh, GrCfg["aimx"] / 100, GrCfg["aimy"] / 100)
-    if (GrTest) {
-        dec := {state: "unknown", dist: 40, reason: "Test mode: the line goes to the aim point."}
-        GrSay("Test mode: the line runs from the hook point to the aim point. Move the sliders until they match your hook and crosshair.")
-    } else {
-        dec := GrDecide(cam, d, p)
-        GrSay((dec.state = "green" ? "Green. " : dec.state = "red" ? "Red. " : "Unknown. ") dec.reason (dec.dist != "" ? " " Round(dec.dist) " studs." : ""))
-    }
+    d := GrRayDir(cam.rot, cam.fov, cam.vw / cam.vh, 0.5, 0.5)
+    dec := GrDecide(cam, d, p)
+    GrSay((dec.state = "green" ? "Green. " : dec.state = "red" ? "Red. " : "Unknown. ") dec.reason (dec.dist != "" ? " " Round(dec.dist) " studs." : ""))
     fade := GrFadeStep(now, true)
     GrPaint({hx: pts.hx, hy: pts.hy, ex: pts.ex, ey: pts.ey, state: dec.state, dist: dec.dist, fade: fade
-        , label: GrCfg["label"] ? (GrTest ? "test" : GrDistText(dec.dist)) : ""}, cl, now)
+        , label: GrCfg["label"] ? GrDistText(dec.dist) : ""}, cl, now)
 }
 
 ; ----- preview: the line runs through green, red and unknown on its own -----
@@ -16827,16 +17112,6 @@ GrSet(key, v)
     SPSavePrefs()
 }
 
-GrToggleTest(*)
-{
-    global GrTest
-    GrTest := !GrTest
-    if (GrTest) {
-        LiBeginRun()
-    }
-    LiSync()
-}
-
 GrApplyCol(key, hex)
 {
     global GrCfg
@@ -16847,13 +17122,11 @@ GrApplyCol(key, hex)
 
 GrPickGreen(*) => OpenAdvancedColorPicker("Pick Green Color", GrCfg["cgreen"], GrApplyCol.Bind("cgreen"))
 GrPickRed(*) => OpenAdvancedColorPicker("Pick Red Color", GrCfg["cred"], GrApplyCol.Bind("cred"))
-GrPickUnk(*) => OpenAdvancedColorPicker("Pick Unknown Color", GrCfg["cunk"], GrApplyCol.Bind("cunk"))
-GrPickLabel(*) => OpenAdvancedColorPicker("Pick Label Color", GrCfg["clabel"], GrApplyCol.Bind("clabel"))
 
 GrStatusText()
 {
-    global GrNote, GrTest, GrCfg, GrRange
-    if (!GrCfg["on"] && !GrTest)
+    global GrNote, GrCfg, GrRange
+    if (!GrCfg["on"])
         return "Off. The hook reaches " GrRange " studs (measured by you)."
     return (GrNote != "" ? GrNote : "Starting.") " The hook reaches " GrRange " studs."
 }
@@ -16861,8 +17134,8 @@ GrStatusText()
 ; the same, short enough for one line in the Fatality design
 GrShortText()
 {
-    global GrCfg, GrNote, GrTest
-    return (!GrCfg["on"] && !GrTest) ? "Off" : SubStr(GrNote, 1, 44)
+    global GrCfg, GrNote
+    return !GrCfg["on"] ? "Off" : SubStr(GrNote, 1, 44)
 }
 
 SPRowsGrapple()
@@ -16874,24 +17147,13 @@ SPRowsGrapple()
     SPDropRow("p_gr_cmode", "Color mode", GrModeSel)
     SPSwatchRow("c_gr_green", "Green (can grapple)", GrCfg["cgreen"], GrPickGreen)
     SPSwatchRow("c_gr_red", "Red (cannot grapple)", GrCfg["cred"], GrPickRed)
-    SPSwatchRow("c_gr_unk", "Unknown (custom colors mode)", GrCfg["cunk"], GrPickUnk)
-    SPSwatchRow("c_gr_label", "Label color (custom colors mode)", GrCfg["clabel"], GrPickLabel)
     SPSliderRow("s_gr_thick", "Thickness", 1, 12, GrCfg["thick"], GrSet.Bind("thick"))
-    SPSliderRow("s_gr_glow", "Glow strength (%)", 0, 100, GrCfg["glow"], GrSet.Bind("glow"))
-    SPSliderRow("s_gr_lop", "Line opacity (%)", 10, 100, GrCfg["opline"], GrSet.Bind("opline"))
-    SPSliderRow("s_gr_top", "Label opacity (%)", 10, 100, GrCfg["oplabel"], GrSet.Bind("oplabel"))
+    SPSliderRow("s_gr_lop", "Opacity (%)", 10, 100, GrCfg["opline"], GrSet.Bind("opline"))
     SPDropRow("p_gr_mark", "End marker", GrMarkSel)
-    SPSliderRow("s_gr_msize", "End marker size (%)", 50, 200, GrCfg["msize"], GrSet.Bind("msize"))
     SPToggleRow("t_gr_label", "Show the distance label", GrCfg["label"], GrFlip.Bind("label"), true)
     SPToggleRow("t_gr_pulse", "Pulse when it turns green", GrCfg["pulse"], GrFlip.Bind("pulse"), true)
     SPToggleRow("t_gr_reduce", "Reduced motion (shared with Landing)", LiCfg["reduce"], LiFlip.Bind("reduce"), true)
-    SPSliderRow("s_gr_rate", "Update rate cap (Hz, shared with Landing)", 15, 120, LiCfg["rate"], LiSet.Bind("rate"))
-    SPSliderRow("s_gr_hx", "Hook position, across (%)", 0, 100, GrCfg["hookx"], GrSet.Bind("hookx"))
-    SPSliderRow("s_gr_hy", "Hook position, down (%)", 0, 100, GrCfg["hooky"], GrSet.Bind("hooky"))
-    SPSliderRow("s_gr_ax", "Crosshair position, across (%)", 0, 100, GrCfg["aimx"], GrSet.Bind("aimx"))
-    SPSliderRow("s_gr_ay", "Crosshair position, down (%)", 0, 100, GrCfg["aimy"], GrSet.Bind("aimy"))
     SPButtonRow("b_gr_prev", "Show the line for a moment", "Preview", GrPreview)
-    SPToggleRow("t_gr_test", "Test mode (line from the hook point to the aim point)", GrTest, GrToggleTest, true)
     SPParaCard(GrStatusText(), 76)
 }
 
@@ -16905,7 +17167,6 @@ NLPageGrapple(x, y)
     NLSelRowS("p_gr_style", "Line", GrStyleSel)
     NLSelRowS("p_gr_cmode", "Colors", GrModeSel)
     NLSelRowS("p_gr_mark", "End marker", GrMarkSel)
-    NLSliderRow("s_gr_msize", "Marker size", 50, 200, GrCfg["msize"], GrSet.Bind("msize"))
     NLSliderRow("s_gr_thick", "Thickness", 1, 12, GrCfg["thick"], GrSet.Bind("thick"))
     NLToggleRow("t_gr_label", "Distance label", GrCfg["label"], GrFlip.Bind("label"))
     NLToggleRow("t_gr_pulse", "Pulse on green", GrCfg["pulse"], GrFlip.Bind("pulse"))
@@ -16914,59 +17175,38 @@ NLPageGrapple(x, y)
     NLGroup("Colors and places", rx, y, bw, 372)
     NLSwatchRow("c_gr_green", "Green", GrCfg["cgreen"], GrPickGreen)
     NLSwatchRow("c_gr_red", "Red", GrCfg["cred"], GrPickRed)
-    NLSwatchRow("c_gr_unk", "Unknown", GrCfg["cunk"], GrPickUnk)
-    NLSwatchRow("c_gr_label", "Label", GrCfg["clabel"], GrPickLabel)
-    NLSliderRow("s_gr_lop", "Line alpha", 10, 100, GrCfg["opline"], GrSet.Bind("opline"))
-    NLSliderRow("s_gr_top", "Label alpha", 10, 100, GrCfg["oplabel"], GrSet.Bind("oplabel"))
-    NLSliderRow("s_gr_glow", "Glow strength", 0, 100, GrCfg["glow"], GrSet.Bind("glow"))
-    NLSliderRow("s_gr_hx", "Hook across", 0, 100, GrCfg["hookx"], GrSet.Bind("hookx"))
-    NLSliderRow("s_gr_hy", "Hook down", 0, 100, GrCfg["hooky"], GrSet.Bind("hooky"))
-    NLSliderRow("s_gr_ax", "Aim across", 0, 100, GrCfg["aimx"], GrSet.Bind("aimx"))
-    NLSliderRow("s_gr_ay", "Aim down", 0, 100, GrCfg["aimy"], GrSet.Bind("aimy"))
+    NLSliderRow("s_gr_lop", "Opacity", 10, 100, GrCfg["opline"], GrSet.Bind("opline"))
     NLButtonRow("b_gr_prev", "Preview the line", GrPreview)
-    NLToggleRow("t_gr_test", "Test mode", GrTest, GrToggleTest)
 }
 
-SPTips["t_gr_on"] := "Draws a line from your hook to where you aim: green when a grapple would work there, red when it would not, grey when the macro cannot tell. Display only, it never fires the hook."
-SPTips["t_gr_equip"] := "Shows the line only while the Grapple Hook is in your hand, found by name in your character and the camera. If the macro cannot tell, turn this off to show it always."
-SPTips["p_gr_style"] := "The look of the line: solid, dashed, a glowing beam, tapered, or dashes flowing toward the target."
-SPTips["p_gr_cmode"] := "Theme: green and red as set below, grey follows the theme. Custom: all four colors below. By distance: green turns yellow near the range limit. Gradient: the theme accent at the hook to the state color at the target."
-SPTips["c_gr_green"] := "Color of the line when a grapple would work."
-SPTips["c_gr_red"] := "Color of the line when a grapple would not work."
-SPTips["c_gr_unk"] := "Color of the line when the macro cannot tell (custom colors mode)."
-SPTips["c_gr_label"] := "Color of the distance label (custom colors mode)."
-SPTips["s_gr_thick"] := "How thick the line is."
-SPTips["s_gr_glow"] := "How strong the soft glow around the line and the end marker is. 0 turns it off."
-SPTips["s_gr_lop"] := "How solid the line is."
-SPTips["s_gr_top"] := "How solid the distance label is."
-SPTips["p_gr_mark"] := "The shape at the target end of the line."
-SPTips["s_gr_msize"] := "How big the end marker is."
-SPTips["t_gr_label"] := "Shows the distance to what you aim at, in studs, next to the end marker."
-SPTips["t_gr_pulse"] := "A short ring at the target each time the line turns green."
-SPTips["t_gr_reduce"] := "No pulse, no flowing dashes, no color glide. The same switch as in the Landing tab."
-SPTips["s_gr_rate"] := "The most times per second everything is read and drawn. The same setting as in the Landing tab."
-SPTips["s_gr_hx"] := "Where the hook sits on your screen, from the left. The macro cannot read it, so set it to match."
-SPTips["s_gr_hy"] := "Where the hook sits on your screen, from the top."
-SPTips["s_gr_ax"] := "Where your crosshair is, from the left. 50 is the middle of the game window."
-SPTips["s_gr_ay"] := "Where your crosshair is, from the top."
-SPTips["b_gr_prev"] := "Shows the line for a few seconds, going through green, red and grey."
-SPTips["t_gr_test"] := "Draws the line from the hook point to the aim point without using any game data, so you can see it line up with the hook and the crosshair."
+SPTips["t_gr_on"] := "Line from your hook to your aim. Green = hits, red = won't, grey = unsure."
+SPTips["t_gr_equip"] := "Only shows while you hold the hook. Turn off if it doesn't show."
+SPTips["p_gr_style"] := "Line style."
+SPTips["p_gr_cmode"] := "Theme, your own colors, by distance, or a gradient."
+SPTips["c_gr_green"] := "Color when it hits."
+SPTips["c_gr_red"] := "Color when it won't."
+SPTips["s_gr_thick"] := "Line thickness."
+SPTips["s_gr_lop"] := "Line opacity."
+SPTips["p_gr_mark"] := "Shape at the end of the line."
+SPTips["t_gr_label"] := "Shows the distance in studs."
+SPTips["t_gr_pulse"] := "Small ring when the line turns green."
+SPTips["t_gr_reduce"] := "Turns off pulses and moving dashes."
+SPTips["b_gr_prev"] := "Shows the line for a few seconds."
 
 ; indicators: the Speed, Round and Teammates sub tabs. All display only. The speed widget is one of the macro's own draggable widgets (WH["speed"]).
-Global IndSubs := ["Landing", "Grapple", "Speed", "Round", "Teammates", "Special round", "Kill feed"]
-Global IndSubsShort := ["Landing", "Grapple", "Speed", "Round", "Teammates", "Special", "Feed"]
+Global IndSubs := ["Landing", "Grapple", "Speed", "Round", "Teammates", "Special round", "Kill feed", "Health"]
+Global IndSubsShort := ["Landing", "Grapple", "Speed", "Round", "Team", "Special", "Feed", "Health"]
 
 ; ----- speed -----
 ; Horizontal speed (or total speed) from the same position samples the landing indicator reads: the newest sample against the oldest one within 120 ms.
 ; Samples that are too close, a gap longer than 150 ms (counts as standing still) and jumps above 800 studs/s (a teleport) are not used.
 ; What it cannot tell from the speed alone: a bhop or slide streak, so there is no counter for it.
 Global SpCfg := Map()
-Global SpSpec := [["style", 1, 1, 4], ["smooth", 40, 0, 90], ["graph", 8, 3, 15], ["peakwin", 10, 2, 30], ["scale", 100, 10, 500], ["peak", 1, 0, 1]
-    , ["cmode", 1, 1, 2], ["t1", 30, 0, 300], ["t2", 60, 0, 300], ["font", 1, 1, 4], ["opacity", 100, 10, 100]]
+Global SpSpec := [["style", 1, 1, 4], ["peak", 1, 0, 1]
+    , ["cmode", 1, 1, 2], ["opacity", 100, 10, 100]]
 Global SpColSpec := [["clow", "9AA0B5"], ["cmid", "FFD54D"], ["chigh", "5EE08C"]]
 Global SpStyles := [["Pill", SpDrawPill], ["Card with graph", SpDrawCard], ["Minimal number", SpDrawMin], ["Bar", SpDrawBar]]
-Global SpSizes := [[210, 44], [250, 124], [150, 58], [230, 58]]
-Global SpFonts := ["Segoe UI", "Consolas", "Bahnschrift", "Segoe UI Black"]
+Global SpSizes := [[210, 44], [250, 128], [150, 58], [230, 58]]
 Global SpColModes := ["Follow the theme", "Speed bands"]
 Global SpData := {v: 0.0, peak: 0.0, hist: [], ok: false, at: 0, game: 0}
 Global SpFontCache := Map()
@@ -16997,18 +17237,6 @@ class SpStyleSelC {
     }
 }
 
-class SpFontSelC {
-    items := SpFonts
-    Value => SpCfg["font"]
-    Text => this.items[SpCfg["font"]]
-    Choose(i) {
-        SpCfg["font"] := i
-        SPSavePrefs()
-        SpRedraw()
-        NLRequest()
-    }
-}
-
 class SpModeSelC {
     items := SpColModes
     Value => SpCfg["cmode"]
@@ -17020,7 +17248,7 @@ class SpModeSelC {
         NLRequest()
     }
 }
-Global SpStyleSel := SpStyleSelC(), SpFontSel := SpFontSelC(), SpModeSel := SpModeSelC()
+Global SpStyleSel := SpStyleSelC(), SpModeSel := SpModeSelC()
 
 SpCfgObj()
 {
@@ -17146,18 +17374,18 @@ SpPush(v, now)
     global SpData, SpCfg
     dt := SpData.at ? Min(0.2, (now - SpData.at) / 1000) : 0.016
     SpData.at := now
-    tau := SpCfg["smooth"] * 0.002
+    tau := 0.08
     SpData.v := tau > 0 ? SpData.v + (v - SpData.v) * (1 - Exp(-dt / tau)) : v
     SpData.ok := true
     h := SpData.hist
     if (!h.Length || now - h[h.Length].t >= 40)
         h.Push({t: now, v: SpData.v})
-    keep := Max(SpCfg["graph"], SpCfg["peakwin"]) * 1000
+    keep := 10000
     while (h.Length > 1 && now - h[1].t > keep)
         h.RemoveAt(1)
     pk := 0.0
     for e in h {
-        if (now - e.t <= SpCfg["peakwin"] * 1000)
+        if (now - e.t <= 10000)
             pk := Max(pk, e.v)
     }
     SpData.peak := pk
@@ -17181,20 +17409,9 @@ SpShown()
     return {v: hist[100].v, peak: pk, hist: hist, ok: true, now: now}
 }
 
-SpFont(px)
-{
-    global SpCfg, SpFonts, SpFontCache
-    key := SpCfg["font"] "|" px
-    if (!SpFontCache.Has(key))
-        SpFontCache[key] := NLMakeFont(SpFonts[SpCfg["font"]], px, 1)
-    return SpFontCache[key]
-}
+SpNum(v) => Round(v)
 
-SpNum(v) => Round(v * SpCfg["scale"] / 100)
 
-SpUnit() => SpCfg["scale"] = 100 ? "studs/s" : "scaled"
-
-SpMaxV() => SpCfg["t2"] > 0 ? Max(60, SpCfg["t2"] * 1.5) : 120
 
 ; the colour for a speed: the theme accent, or the three bands (the thresholds are guesses: UNCALIBRATED) blended a little across each limit
 SpColor(v)
@@ -17203,7 +17420,7 @@ SpColor(v)
     if (SpCfg["cmode"] = 1)
         return LiHex(AccentColor)
     lo := LiHex(SpCfg["clow"]), mid := LiHex(SpCfg["cmid"]), hi := LiHex(SpCfg["chigh"])
-    t1 := SpCfg["t1"], t2 := Max(SpCfg["t2"], t1)
+    t1 := 30, t2 := 60
     if (v < t1 - 4)
         return lo
     if (v < t1 + 4)
@@ -17232,108 +17449,132 @@ SpDrawPill(W, H, d)
     NLDisc(20, H / 2 - 2, 6.5, NLC(c[1], c[2], c[3], 60))
     NLDisc(20, H / 2 - 2, 4, NLC(c[1], c[2], c[3]))
     txt := d.ok ? SpNum(d.v) : "--"
-    f := SpFont(20)
+    f := IndFont(20)
     NLText(txt, 34, 0, SPCol("Text"), f, 90, H - 4, 0, 1)
-    NLText(SpUnit(), 34 + NLTextW(txt, f) + 5, 3, SPCol("Muted"), NLFontSm, 70, H - 4, 0, 1)
+    NLText("studs/s", 34 + NLTextW(txt, f) + 5, 3, SPCol("Muted"), NLFontSm, 70, H - 4, 0, 1)
     if (SpCfg["peak"] && d.ok)
         NLText("pk " SpNum(d.peak), W - 66, 0, SPCol("Text2"), NLFontSm, 52, H - 4, 2, 1)
     NLRR(14, H - 9, W - 28, 3, 1.5, SPCol("Track"))
-    NLRR(14, H - 9, Max(3, (W - 28) * Min(1.0, d.v / SpMaxV())), 3, 1.5, NLC(c[1], c[2], c[3]))
+    NLRR(14, H - 9, Max(3, (W - 28) * Min(1.0, d.v / 90)), 3, 1.5, NLC(c[1], c[2], c[3]))
 }
 
 SpDrawCard(W, H, d)
 {
     global NLG
-    c := SpColor(d.v)
-    NLText("Speed", 16, 10, SPCol("Muted"), NLFontSm, 100, 18, 0, 1)
+    c := SpColor(d.v), frac := d.ok ? Min(1.0, d.v / 90) : 0
+    NLDisc(30, 29, 17, NLC(c[1], c[2], c[3], 28))
+    NLDisc(30, 29, 14, NLC(12, 14, 20, 230))
+    DllCall("gdiplus\GdipDrawArc", "Ptr", NLG, "Ptr", NLPen(NLC(255, 255, 255, 30), 2.2), "Float", 14, "Float", 13, "Float", 32, "Float", 32, "Float", 0, "Float", 360)
+    if (frac > 0.01)
+        DllCall("gdiplus\GdipDrawArc", "Ptr", NLG, "Ptr", NLPen(NLC(c[1], c[2], c[3]), 2.2, 1), "Float", 14, "Float", 13, "Float", 32, "Float", 32, "Float", -90, "Float", 360 * frac)
+    SpEmblem(30, 29, 10, c)
+    NLText("SPEED", 54, 12, SPCol("Muted"), NLFontSm, 80, 16, 0, 1)
     txt := d.ok ? SpNum(d.v) : "--"
-    f := SpFont(30)
-    NLText(txt, 16, 26, SPCol("Text"), f, 130, 40, 0, 1)
-    NLText(SpUnit(), 16 + NLTextW(txt, f) + 6, 40, SPCol("Muted"), NLFontSm, 70, 22, 0, 1)
-    if (SpCfg["peak"] && d.ok)
-        NLText("peak " SpNum(d.peak), W - 116, 12, SPCol("Text2"), NLFontSm, 100, 18, 2, 1)
-    gx := 16, gy := 74, gw := W - 32, gh := H - 74 - 14
-    NLRR(gx, gy, gw, gh, 6, SPCol("Track", 150))
-    h := d.hist, glen := SpCfg["graph"] * 1000, vmax := Max(SpMaxV(), d.peak * 1.1)
-    pts := [], n := 0
-    for e in h {
-        age := d.now - e.t
-        if (age > glen || age < 0)
-            continue
-        pts.Push(gx + gw * (1 - age / glen), gy + gh - 2 - (gh - 4) * Min(1.0, e.v / vmax))
-        n++
+    f := IndFont(28)
+    NLText(txt, 53, 24, SPCol("Text"), f, 110, 34, 0, 1)
+    NLText("studs/s", 53 + NLTextW(txt, f) + 5, 34, SPCol("Muted"), NLFontSm, 70, 20, 0, 1)
+    if (SpCfg["peak"] && d.ok) {
+        pt := "PEAK " SpNum(d.peak), pw := NLTextW(pt, NLFontSm) + 18
+        NLRR(W - 14 - pw, 14, pw, 20, 10, NLC(c[1], c[2], c[3], 34))
+        NLRRLine(W - 14 - pw, 14, pw, 20, 10, NLC(c[1], c[2], c[3], 90))
+        NLText(pt, W - 14 - pw, 14, NLC(c[1], c[2], c[3]), NLFontSm, pw, 20, 1, 1)
     }
+    SpGraph(14, 66, W - 28, H - 66 - 10, d, c)
+}
+
+; the speed history as a glowing line over a fill that fades downward, with faint guide lines and a dot on the newest value
+SpGraph(gx, gy, gw, gh, d, c)
+{
+    global NLG
+    Loop 3
+        NLRR(gx, gy + gh * A_Index / 4, gw, 1, 0.5, NLC(255, 255, 255, 14))
+    glen := 8000, vmax := Max(90, d.peak * 1.1), pts := []
+    for e in d.hist {
+        age := d.now - e.t
+        if (age <= glen && age >= 0)
+            pts.Push(gx + gw * (1 - age / glen), gy + gh - (gh - 3) * Min(1.0, e.v / vmax))
+    }
+    n := pts.Length // 2
     if (n < 2)
         return
-    buf := Buffer(n * 8 + 16)
+    area := pts.Clone()
+    area.Push(pts[n * 2 - 1], gy + gh, pts[1], gy + gh)
+    VtPoly(area, 0, CpkLinear(0, gy, 0, gy + gh + 1, NLC(c[1], c[2], c[3], 120), NLC(c[1], c[2], c[3], 0)))
+    buf := Buffer(n * 8)
     for i, v in pts
         NumPut("Float", v, buf, (i - 1) * 4)
-    fill := Buffer(n * 8 + 16)
-    DllCall("RtlMoveMemory", "Ptr", fill, "Ptr", buf, "UPtr", n * 8)
-    NumPut("Float", pts[n * 2 - 1], fill, n * 8), NumPut("Float", gy + gh, fill, n * 8 + 4)
-    NumPut("Float", pts[1], fill, n * 8 + 8), NumPut("Float", gy + gh, fill, n * 8 + 12)
-    DllCall("gdiplus\GdipFillPolygon", "Ptr", NLG, "Ptr", NLBrush(NLC(c[1], c[2], c[3], 55)), "Ptr", fill, "Int", n + 2, "Int", 0)
+    DllCall("gdiplus\GdipDrawLines", "Ptr", NLG, "Ptr", NLPen(NLC(c[1], c[2], c[3], 45), 6, 1), "Ptr", buf, "Int", n)
     DllCall("gdiplus\GdipDrawLines", "Ptr", NLG, "Ptr", NLPen(NLC(c[1], c[2], c[3]), 2, 1), "Ptr", buf, "Int", n)
+    ex := pts[n * 2 - 1], ey := pts[n * 2]
+    NLDisc(ex, ey, 6, NLC(c[1], c[2], c[3], 60))
+    NLDisc(ex, ey, 3, NLC(255, 255, 255))
+}
+
+; a wing emblem made of three feathers on each side and an arrow point, drawn from shapes (no picture file)
+SpEmblem(cx, cy, s, c)
+{
+    static feathers := [[-0.10, 0.10, -0.38, -0.30, -0.32, -0.88, -0.56, -0.45, -0.45, 0.02]
+        , [-0.16, 0.22, -0.62, -0.06, -0.68, -0.64, -0.84, -0.20, -0.60, 0.20]
+        , [-0.22, 0.34, -0.80, 0.24, -0.94, -0.26, -1.00, 0.16, -0.74, 0.42]]
+    hi := LiMix(c, [255, 255, 255], 0.35)
+    for side in [1, -1] {
+        for fp in feathers {
+            pts := []
+            Loop fp.Length // 2
+                pts.Push(cx + side * fp[A_Index * 2 - 1] * s, cy + fp[A_Index * 2] * s)
+            VtPoly(pts, NLC(hi[1], hi[2], hi[3]))
+        }
+    }
+    VtPoly([cx, cy + 0.06 * s, cx + 0.3 * s, cy + 0.42 * s, cx, cy + 1.0 * s, cx - 0.3 * s, cy + 0.42 * s], NLC(c[1], c[2], c[3]))
 }
 
 SpDrawMin(W, H, d)
 {
     c := SpColor(d.v)
     txt := d.ok ? SpNum(d.v) : "--"
-    NLText(txt, 0, 2, SpCfg["cmode"] = 2 ? NLC(c[1], c[2], c[3]) : SPCol("Text"), SpFont(34), W, H - 18, 1, 1)
-    NLText(SpUnit() (SpCfg["peak"] && d.ok ? "   pk " SpNum(d.peak) : ""), 0, H - 22, SPCol("Muted"), NLFontSm, W, 18, 1, 1)
+    NLText(txt, 0, 2, SpCfg["cmode"] = 2 ? NLC(c[1], c[2], c[3]) : SPCol("Text"), IndFont(34), W, H - 18, 1, 1)
+    NLText("studs/s" (SpCfg["peak"] && d.ok ? "   pk " SpNum(d.peak) : ""), 0, H - 22, SPCol("Muted"), NLFontSm, W, 18, 1, 1)
 }
 
 SpDrawBar(W, H, d)
 {
     c := SpColor(d.v)
     NLText("Speed", 16, 6, SPCol("Muted"), NLFontSm, 80, 22, 0, 1)
-    NLText(d.ok ? SpNum(d.v) " " SpUnit() : "--", W - 136, 4, SPCol("Text"), SpFont(16), 120, 24, 2, 1)
+    NLText(d.ok ? SpNum(d.v) " " "studs/s" : "--", W - 136, 4, SPCol("Text"), IndFont(16), 120, 24, 2, 1)
     NLRR(16, H - 22, W - 32, 8, 4, SPCol("Track"))
-    NLRR(16, H - 22, Max(6, (W - 32) * Min(1.0, d.v / SpMaxV())), 8, 4, NLC(c[1], c[2], c[3]))
+    NLRR(16, H - 22, Max(6, (W - 32) * Min(1.0, d.v / 90)), 8, 4, NLC(c[1], c[2], c[3]))
     if (SpCfg["cmode"] = 2) {
-        for t in [SpCfg["t1"], SpCfg["t2"]] {
-            if (t > 0 && t < SpMaxV())
-                NLRR(16 + (W - 32) * t / SpMaxV() - 1, H - 25, 2, 14, 1, SPCol("Text2", 150))
+        for t in [30, 60] {
+            if (t > 0 && t < 90)
+                NLRR(16 + (W - 32) * t / 90 - 1, H - 25, 2, 14, 1, SPCol("Text2", 150))
         }
     }
 }
 
 SPRowsSpeed()
 {
-    global SpCfg, SpStyleSel, SpModeSel, SpFontSel, WH, SpBorderSel, SpGradSel
+    global SpCfg, SpStyleSel, SpModeSel, WH, SpBorderSel, SpGradSel
     SPToggleRow("t_sp_on", "Speed indicator", WH["speed"].on, IndToggle.Bind("speed"), true)
     SPDropRow("p_sp_style", "Style", SpStyleSel)
-    SPSliderRow("s_sp_smooth", "Smoothing (%)", 0, 90, SpCfg["smooth"], SpSet.Bind("smooth"))
-    SPSliderRow("s_sp_graph", "Graph length (seconds)", 3, 15, SpCfg["graph"], SpSet.Bind("graph"))
-    SPSliderRow("s_sp_peakwin", "Peak window (seconds)", 2, 30, SpCfg["peakwin"], SpSet.Bind("peakwin"))
-    SPSliderRow("s_sp_scale", "Scale factor (%)", 10, 500, SpCfg["scale"], SpSet.Bind("scale"))
     SPToggleRow("t_sp_peak", "Show the peak", SpCfg["peak"], SpFlip.Bind("peak"), true)
     SPDropRow("p_sp_cmode", "Colors", SpModeSel)
     SPSwatchRow("c_sp_low", "Slow color", SpCfg["clow"], SpPick.Bind("clow", "Pick Slow Color"))
     SPSwatchRow("c_sp_mid", "Middle color", SpCfg["cmid"], SpPick.Bind("cmid", "Pick Middle Color"))
     SPSwatchRow("c_sp_high", "Fast color", SpCfg["chigh"], SpPick.Bind("chigh", "Pick Fast Color"))
-    SPSliderRow("s_sp_t1", "Slow below (studs/s)", 0, 300, SpCfg["t1"], SpSet.Bind("t1"))
-    SPSliderRow("s_sp_t2", "Fast above (studs/s)", 0, 300, SpCfg["t2"], SpSet.Bind("t2"))
-    SPDropRow("p_sp_font", "Font", SpFontSel)
     SPSliderRow("s_sp_op", "Opacity (%)", 10, 100, SpCfg["opacity"], SpSet.Bind("opacity"))
     SPRowsHudStyle(WH["speed"], SpBorderSel, SpGradSel, "sp")
     SPButtonRow("b_sp_place", "Back to the default place", "Reset", IndResetPlace.Bind("speed"))
     SPButtonRow("b_sp_prev", "Show it for a moment", "Preview", IndPreview.Bind("speed"))
-    SPParaCard("Drag it with the mouse while this menu is open; it stays click-through while you play. The speed is read from your character's position, so the number is the game's studs per second. The slow and fast limits are guesses (not measured yet).", 90)
+    SPParaCard("Drag it while the menu is open. Speed is in studs per second.", 48)
 }
 
 NLPageSpeed(x, y)
 {
-    global SpCfg, SpStyleSel, SpModeSel, SpFontSel, WH, SpBorderSel, SpGradSel
+    global SpCfg, SpStyleSel, SpModeSel, WH, SpBorderSel, SpGradSel
     bw := NLBoxW(), rx := x + bw + 8
     NLGroup("Speed indicator", x, y, bw, 296)
     NLToggleRow("t_sp_on", "Speed indicator", WH["speed"].on, IndToggle.Bind("speed"))
     NLSelRowS("p_sp_style", "Style", SpStyleSel)
-    NLSliderRow("s_sp_smooth", "Smoothing", 0, 90, SpCfg["smooth"], SpSet.Bind("smooth"))
-    NLSliderRow("s_sp_graph", "Graph (s)", 3, 15, SpCfg["graph"], SpSet.Bind("graph"))
-    NLSliderRow("s_sp_peakwin", "Peak (s)", 2, 30, SpCfg["peakwin"], SpSet.Bind("peakwin"))
-    NLSliderRow("s_sp_scale", "Scale (%)", 10, 500, SpCfg["scale"], SpSet.Bind("scale"))
     NLToggleRow("t_sp_peak", "Show the peak", SpCfg["peak"], SpFlip.Bind("peak"))
     NLButtonRow("b_sp_place", "Default place", IndResetPlace.Bind("speed"))
     NLButtonRow("b_sp_prev", "Preview", IndPreview.Bind("speed"))
@@ -17342,9 +17583,6 @@ NLPageSpeed(x, y)
     NLSwatchRow("c_sp_low", "Slow", SpCfg["clow"], SpPick.Bind("clow", "Pick Slow Color"))
     NLSwatchRow("c_sp_mid", "Middle", SpCfg["cmid"], SpPick.Bind("cmid", "Pick Middle Color"))
     NLSwatchRow("c_sp_high", "Fast", SpCfg["chigh"], SpPick.Bind("chigh", "Pick Fast Color"))
-    NLSliderRow("s_sp_t1", "Slow below", 0, 300, SpCfg["t1"], SpSet.Bind("t1"))
-    NLSliderRow("s_sp_t2", "Fast above", 0, 300, SpCfg["t2"], SpSet.Bind("t2"))
-    NLSelRowS("p_sp_font", "Font", SpFontSel)
     NLSliderRow("s_sp_op", "Opacity", 10, 100, SpCfg["opacity"], SpSet.Bind("opacity"))
     NLRowsHudStyle(WH["speed"], SpBorderSel, SpGradSel, "sp")
 }
@@ -17376,33 +17614,26 @@ SpApplyCol(key, hex)
     NLRequest()
 }
 
-SPTips["t_sp_on"] := "Shows your speed in studs per second on the screen. Drag it anywhere while this menu is open. It reads your position, it never touches the game."
-SPTips["p_sp_style"] := "A small pill, a card with a graph, just the number, or a bar."
-SPTips["s_sp_smooth"] := "How much the number is smoothed. 0 shows the raw value, which jumps around more."
-SPTips["s_sp_graph"] := "How many seconds the graph shows."
-SPTips["s_sp_peakwin"] := "The peak is the fastest you went in this many seconds."
-SPTips["s_sp_scale"] := "Multiplies the number, to compare it with another speed scale. 100 shows studs per second."
-SPTips["t_sp_peak"] := "Shows the peak speed next to the current one."
-SPTips["p_sp_cmode"] := "Follow the theme: the accent color. Speed bands: slow, middle and fast colors."
-SPTips["c_sp_low"] := "Color below the slow limit (speed bands mode)."
-SPTips["c_sp_mid"] := "Color between the two limits (speed bands mode)."
-SPTips["c_sp_high"] := "Color above the fast limit (speed bands mode)."
-SPTips["s_sp_t1"] := "Below this speed the slow color is used. The starting value is a guess, not measured."
-SPTips["s_sp_t2"] := "Above this speed the fast color is used. The starting value is a guess, not measured."
-SPTips["p_sp_font"] := "The font of the number."
-SPTips["s_sp_op"] := "How see-through the speed indicator is."
-SPTips["b_sp_place"] := "Puts it back at the bottom middle of the Roblox window."
-SPTips["b_sp_prev"] := "Shows it for a few seconds with a moving example speed."
+SPTips["t_sp_on"] := "Shows your speed on screen."
+SPTips["p_sp_style"] := "Pill, card with graph, number only, or bar."
+SPTips["t_sp_peak"] := "Shows your top speed too."
+SPTips["p_sp_cmode"] := "Theme color, or slow / mid / fast colors."
+SPTips["c_sp_low"] := "Slow color."
+SPTips["c_sp_mid"] := "Mid color."
+SPTips["c_sp_high"] := "Fast color."
+SPTips["s_sp_op"] := "Opacity."
+SPTips["b_sp_place"] := "Moves it back to the bottom middle."
+SPTips["b_sp_prev"] := "Shows it for a few seconds."
 
 SpApplyStyle() => IndApplySize("speed")
 
 SpRedraw() => IndRedraw("speed")
 
 ; ----- shared by the three widgets: size, place, toggle, preview, draw loop, config -----
-Global IndIds := ["speed", "round", "mates", "special", "feed"]
+Global IndIds := ["speed", "round", "mates", "special", "feed", "vitals"]
 Global IndPrev := Map(), IndPlaceAt := Map(), IndRenderAt := Map()
 ; where each widget sits by default: [across the window, down the window, extra pixels across, extra pixels down]
-Global IndAnchors := Map("speed", [0.5, 1.0, 0, -150], "round", [0.5, 0.0, 0, 110], "mates", [0.0, 0.0, 24, 220], "special", [0.5, 0.0, 0, 170], "feed", [1.0, 0.0, -24, 260])
+Global IndAnchors := Map("speed", [0.5, 1.0, 0, -150], "round", [0.5, 0.0, 0, 110], "mates", [0.0, 0.0, 24, 220], "special", [0.5, 0.0, 0, 170], "feed", [1.0, 0.0, -24, 260], "vitals", [0.0, 1.0, 24, -170])
 
 IndPreviewing(id) => IndPrev.Get(id, 0) > A_TickCount
 
@@ -17418,14 +17649,15 @@ IndWanted()
 
 IndSize(id)
 {
-    global SpCfg, SpSizes, RnCfg, RnSizes, MtCfg, SrCfg, SrSizes
+    global SpCfg, SpSizes, RnCfg, RnSizes, MtCfg, SrCfg, SrSizes, VtCfg, VtSizes
     switch id {
+        case "vitals": return VtSizes[VtCfg["style"]]
         case "speed": return SpSizes[SpCfg["style"]]
         case "round": return RnSizes[RnCfg["style"]]
         case "special": return SrSizes[SrCfg["style"]]
         case "feed": return [300, 40]
     }
-    return [252, 56]
+    return [252, 74]
 }
 
 ; the widget's size follows its style; the surface is made again because it was cut for the old size
@@ -17610,6 +17842,14 @@ IndSet(cfg, key, id, v)
     IndRedraw(id)
 }
 
+IndFont(px)
+{
+    global SpFontCache
+    if (!SpFontCache.Has(px))
+        SpFontCache[px] := NLMakeFont("Segoe UI", px, 1)
+    return SpFontCache[px]
+}
+
 IndPick(cfg, key, title, id, *) => OpenAdvancedColorPicker(title, cfg[key], IndApplyCol.Bind(cfg, key, id))
 
 IndApplyCol(cfg, key, id, hex)
@@ -17639,6 +17879,7 @@ IndTick(now, bg := false)
             case "mates": MtPoll(now)
             case "special": SrPoll(now), IsObject(wd.gui) && IndSetVisible(wd, SrWant())
             case "feed": KfPoll(now), IsObject(wd.gui) && IndSetVisible(wd, KfWant())
+            case "vitals": VtPoll(now), IsObject(wd.gui) && IndSetVisible(wd, VtWant())
         }
         LiProfAdd(id " reading", t1)
         if (IsObject(wd.gui) && DllCall("IsWindowVisible", "Ptr", wd.gui.Hwnd) && now - IndRenderAt.Get(id, 0) >= IndRenderGap(id)) {
@@ -17663,7 +17904,8 @@ IndRenderGap(id)
         case "speed": return 50
         case "mates": return 100
         case "round": return 200
-        case "feed": return KfMoving() ? 50 : 400
+        case "feed": return KfMoving() ? 16 : 400
+        case "vitals": return VtMoving() ? 20 : 250
         case "special": return A_TickCount - SrShownAt < 500 ? 33 : 250
     }
     return 100
@@ -17698,7 +17940,7 @@ IndLost(now)
 ; ----- reading the game's own screen: the round time and each player's state are texts in PlayerGui, and they update while hidden -----
 ; Found by watching the texts change during a round (not by a visible flag). Every path is data from that watch and may change with a game update.
 Global GmPG := 0, GmPGAt := 0, GmNodes := Map()
-Global GmRoundIn := "GameHud/Round/RoundTimer/IngameRoundTimer/Timer"
+Global GmRoundLeft := "Shared/Popups/VoteActive/Top/Countdown/Remaining"
 Global GmRoundInt := "GameHud/Round/RoundTimer/RoundTimer/Timer"
 Global GmRoundAbout := "GameHud/Round/RoundTimer/RoundTimer/About"
 Global GmRows := "Shared/Popups/Leaderboard/Center/LeaderboardSet/PlayerTeam/Frame/Frame/ScrollingFrame/Frame"
@@ -17769,17 +18011,16 @@ GmParseTime(txt)
 
 ; ----- round -----
 Global RnCfg := Map()
-Global RnSpec := [["style", 1, 1, 2], ["hideint", 1, 1, 2], ["warn", 30, 5, 120], ["label", 1, 0, 1], ["cmode", 1, 1, 2], ["font", 1, 1, 4], ["opacity", 100, 10, 100]]
+Global RnSpec := [["style", 1, 1, 2], ["hideint", 1, 1, 2], ["label", 1, 0, 1], ["cmode", 1, 1, 2], ["opacity", 100, 10, 100]]
 Global RnColSpec := [["cnorm", "5EE08C"], ["cwarn", "F05F5F"], ["cint", "9AA0B5"]]
 Global RnStyles := [["Pill", RnDrawPill], ["Bar", RnDrawBar]]
 Global RnSizes := [[190, 44], [240, 58]]
 Global RnInt := ["Show the countdown to the next round", "Hide during intermission"]
-Global RnState := {ing: "", ingAt: 0, im: "", imAt: 0, about: "", phase: "unknown", sec: "", max: 0, at: 0}
+Global RnState := {left: "", leftAt: 0, im: "", imAt: 0, about: "", phase: "unknown", sec: "", max: 0, at: 0}
 IndDefaults(RnCfg, RnSpec, RnColSpec)
 Global RnStyleSel := IndSelC(RnCfg, "style", [RnStyles[1][1], RnStyles[2][1]], "round")
 Global RnIntSel := IndSelC(RnCfg, "hideint", RnInt, "round")
 Global RnModeSel := IndSelC(RnCfg, "cmode", SpColModes, "round")
-Global RnFontSel := IndSelC(RnCfg, "font", SpFonts, "round")
 
 RnCfgLoad(config)
 {
@@ -17803,21 +18044,22 @@ RnCfgReset()
 ; they are not the one counting, so the phase is the one whose text changed in the last 2.5 seconds.
 RnPoll(now)
 {
-    global RnState, GmRoundIn, GmRoundInt, GmRoundAbout
+    global RnState, GmRoundLeft, GmRoundInt, GmRoundAbout
     if (now - RnState.at < 250)
         return
     RnState.at := now
-    t1 := GmText(GmNode(GmRoundIn)), t2 := GmText(GmNode(GmRoundInt))
-    if (t1 != RnState.ing)
-        RnState.ing := t1, RnState.ingAt := now
+    t1 := GmText(GmNode(GmRoundLeft)), t2 := GmText(GmNode(GmRoundInt))
+    if (t1 != RnState.left)
+        RnState.left := t1, RnState.leftAt := now
     if (t2 != RnState.im)
         RnState.im := t2, RnState.imAt := now
     RnState.about := GmText(GmNode(GmRoundAbout))
     phase := "unknown", sec := ""
-    if (now - RnState.ingAt < 2500 && GmParseTime(t1) != "")
-        phase := "round", sec := GmParseTime(t1)
-    else if (now - RnState.imAt < 2500 && GmParseTime(t2) != "")
+    left := RegExMatch(t1, "^(-?\d+)s$", &m) ? Max(0, Integer(m[1])) : ""
+    if (now - RnState.imAt < 2500 && GmParseTime(t2) != "" && GmParseTime(t2) > 0)
         phase := "intermission", sec := GmParseTime(t2)
+    else if (now - RnState.leftAt < 2500 && left != "" && left > 0)
+        phase := "round", sec := left
     if (phase != RnState.phase)
         RnState.max := 0
     RnState.phase := phase, RnState.sec := sec
@@ -17859,7 +18101,7 @@ RnColor(d)
     global RnCfg
     if (d.phase = "intermission")
         return RnCfg["cmode"] = 2 ? LiHex(RnCfg["cint"]) : SPPal("Text2")
-    if (d.phase = "round" && d.sec <= RnCfg["warn"])
+    if (d.phase = "round" && d.sec <= 30)
         return LiHex(RnCfg["cwarn"])
     return RnCfg["cmode"] = 2 ? LiHex(RnCfg["cnorm"]) : LiHex(AccentColor)
 }
@@ -17877,15 +18119,6 @@ WHudDrawRound(W, H)
     NLAlphaPage := prev
 }
 
-RnFont(px)
-{
-    global RnCfg, SpFonts, SpFontCache
-    key := "r" RnCfg["font"] "|" px
-    if (!SpFontCache.Has(key))
-        SpFontCache[key] := NLMakeFont(SpFonts[RnCfg["font"]], px, 1)
-    return SpFontCache[key]
-}
-
 ; ----- round styles: RnDrawXxx(W, H, d), d: phase, sec, max. To add one: write the function, add [name, function] to RnStyles, its [width, height] to RnSizes and its name to RnStyleSel.
 RnDrawPill(W, H, d)
 {
@@ -17893,7 +18126,7 @@ RnDrawPill(W, H, d)
     NLDisc(20, H / 2 - 2, 6.5, NLC(c[1], c[2], c[3], 60))
     NLDisc(20, H / 2 - 2, 4, NLC(c[1], c[2], c[3]))
     txt := RnTimeText(d)
-    f := RnFont(20)
+    f := IndFont(20)
     NLText(txt, 34, 0, SPCol("Text"), f, 90, H - 4, 0, 1)
     if (RnCfg["label"])
         NLText(RnLabel(d), 34 + NLTextW(txt, f) + 8, 3, SPCol("Muted"), NLFontSm, 90, H - 4, 0, 1)
@@ -17907,27 +18140,24 @@ RnDrawBar(W, H, d)
     c := RnColor(d)
     if (RnCfg["label"])
         NLText(RnLabel(d), 16, 6, SPCol("Muted"), NLFontSm, 110, 22, 0, 1)
-    NLText(RnTimeText(d), W - 136, 4, SPCol("Text"), RnFont(16), 120, 24, 2, 1)
+    NLText(RnTimeText(d), W - 136, 4, SPCol("Text"), IndFont(16), 120, 24, 2, 1)
     NLRR(16, H - 22, W - 32, 8, 4, SPCol("Track"))
     if (d.sec != "" && d.max > 0)
         NLRR(16, H - 22, Max(6, (W - 32) * Min(1.0, d.sec / d.max)), 8, 4, NLC(c[1], c[2], c[3]))
-    if (d.phase = "round" && d.max > RnCfg["warn"])
-        NLRR(16 + (W - 32) * RnCfg["warn"] / d.max - 1, H - 25, 2, 14, 1, SPCol("Text2", 150))
+    if (d.phase = "round" && d.max > 30)
+        NLRR(16 + (W - 32) * 30 / d.max - 1, H - 25, 2, 14, 1, SPCol("Text2", 150))
 }
 
 ; ----- downed teammates -----
-; Each row of the team's leaderboard has a "Downed" text that reads ALIVE, DOWNED or DEAD (found by watching a round). The row is named after the player.
-; Whether the game also has a "being revived" state is not known, so there is no color for it.
+; Each row of the team's leaderboard has a "Downed" text, and the words are not what they say (watched against your own downed screen):
+; DEAD while the player is down, DOWNED once they are back up, ALIVE when they were not down this round.
 Global MtCfg := Map()
-Global MtSpec := [["shownames", 1, 0, 1], ["dead", 0, 0, 1], ["sort", 1, 1, 2], ["dist", 1, 0, 1], ["pointer", 1, 0, 1], ["dotstyle", 1, 1, 4], ["dotsize", 100, 50, 200], ["pulse", 1, 0, 1], ["tshift", 0, 0, 1], ["font", 1, 1, 4], ["opacity", 100, 10, 100]]
-Global MtColSpec := [["cdown", "F05F5F"], ["cdead", "9AA0B5"], ["calive", "5EE08C"], ["crev", "6FC3FF"]]
-Global MtSorts := ["Longest downed first", "Nearest first"]
-Global MtMap := Map(), MtList := [], MtAt := 0, MtRows := Map(), MtAlive := 0, MtLn := LiLayerNew()
+Global MtSpec := [["shownames", 1, 0, 1], ["nick", 1, 0, 1], ["dead", 0, 0, 1], ["dist", 1, 0, 1], ["pointer", 1, 0, 1], ["dotstyle", 1, 1, 4], ["opacity", 100, 10, 100]]
+Global MtColSpec := [["cdown", "F05F5F"], ["cdead", "9AA0B5"], ["calive", "5EE08C"]]
+Global MtMap := Map(), MtList := [], MtAt := 0, MtRows := Map(), MtNickLbl := Map(), MtAlive := 0, MtLn := LiLayerNew()
 IndDefaults(MtCfg, MtSpec, MtColSpec)
 Global MtDots := [["Dot", MtDotFill], ["Ring", MtDotRing], ["Dot in a ring", MtDotBoth], ["Diamond", MtDotDiamond]]
 Global MtDotSel := IndSelC(MtCfg, "dotstyle", [MtDots[1][1], MtDots[2][1], MtDots[3][1], MtDots[4][1]], "mates")
-Global MtSortSel := IndSelC(MtCfg, "sort", MtSorts, "mates")
-Global MtFontSel := IndSelC(MtCfg, "font", SpFonts, "mates")
 
 MtCfgLoad(config)
 {
@@ -17947,15 +18177,15 @@ MtCfgReset()
     LiSync()
 }
 
-MtCfgColors() => {down: LiHex(MtCfg["cdown"]), dead: LiHex(MtCfg["cdead"]), alive: LiHex(MtCfg["calive"]), rev: LiHex(MtCfg["crev"])}
+MtCfgColors() => {down: LiHex(MtCfg["cdown"]), dead: LiHex(MtCfg["cdead"]), alive: LiHex(MtCfg["calive"]), rev: [111, 195, 255]}
 
 ; Every quarter second: who is on your team (the rows of the team leaderboard plus every character in Workspace/Players),
 ; and for each of them what their character shows.
-; The leaderboard text only refreshes while it is open (Tab), so it is not used for the downed state. A downed player's character has a marker
-; (a BillboardGui) named after them, and a force field appears for a few seconds after a revive. Out: the leaderboard says DEAD and there was no revive.
+; Down: the leaderboard turned to DEAD in the last 90 s, or the character carries a marker (a BillboardGui) named after the player.
+; Revived: the leaderboard went from DEAD to DOWNED, or a force field appeared after being down. Out: still DEAD after that, or no character.
 MtPoll(now)
 {
-    global MtMap, MtList, MtAt, MtRows, MtAlive, MtCfg, LiS, LiName, LiWS, LiOff
+    global MtMap, MtList, MtAt, MtRows, MtNickLbl, MtAlive, MtCfg, LiS, LiName, LiWS, LiOff
     if (now - MtAt < 250)
         return
     MtAt := now
@@ -17969,8 +18199,14 @@ MtPoll(now)
             if (dl)
                 MtRows[r] := dl
         }
+        pn := MtNickLbl.Get(r, 0)
+        if (!pn) {
+            pn := LiFind(r, "PlayerName")
+            if (pn)
+                MtNickLbl[r] := pn
+        }
         if (dl)
-            members.Push([LiNameOf(r), dl])
+            members.Push([LiNameOf(r), dl, pn])
     }
     listed := Map()
     for member in members
@@ -17980,7 +18216,7 @@ MtPoll(now)
         nm := LiNameOf(ch)
         byName[nm] := ch
         if (!listed.Has(nm) && real.Has(nm))
-            members.Push([nm, 0])
+            members.Push([nm, 0, 0])
     }
     seen := Map(), alive := 0, list := []
     for member in members {
@@ -17990,9 +18226,16 @@ MtPoll(now)
         txt := StrUpper(Trim(GmText(member[2])))
         e := MtMap.Get(nm, 0)
         if (!e)
-            e := MtMap[nm] := {name: nm, state: "alive", since: now, pos: 0, lastDown: 0, revivedAt: 0, lb: "ALIVE", dist: ""}
-        if (txt = "DEAD" || txt = "ALIVE")
-            e.lb := txt
+            e := MtMap[nm] := {name: nm, nick: "", nickAt: 0, state: "alive", since: now, pos: 0, lastDown: 0, revivedAt: 0, lb: txt, lbAt: 0, dist: ""}
+        if (member[3] && now - e.nickAt > 5000) {
+            nk := Trim(RegExReplace(GmText(member[3]), "<[^>]*>"))
+            e.nick := (nk = "" || nk = "ONLYTWENTYCHARACTERS") ? "" : nk, e.nickAt := now
+        }
+        if (txt != "" && txt != e.lb) {
+            if (e.lb = "DEAD" && txt = "DOWNED")
+                e.revivedAt := now
+            e.lb := txt, e.lbAt := now
+        }
         ch := byName.Get(nm, 0)
         down := false, ff := false, hrp := 0
         for k in (ch ? LiKids(ch) : []) {
@@ -18006,16 +18249,17 @@ MtPoll(now)
         }
         if (down)
             e.lastDown := now
-        if (ff && !down && e.lastDown && now - e.lastDown < 20000)
+        if (ff && !down && e.lastDown && now - e.lastDown < 20000 && e.revivedAt < e.lastDown)
             e.revivedAt := now
-        if (down)
+        lbDown := e.lb = "DEAD" && e.lbAt && now - e.lbAt < 90000 && e.revivedAt < e.lbAt
+        if (down || (lbDown && ch))
             st := "downed"
-        else if (ff && e.revivedAt && now - e.revivedAt < 6000)
+        else if (e.revivedAt && now - e.revivedAt < 6000)
             st := "revived"
-        else if (e.revivedAt && now - e.revivedAt < 25000)
-            st := "alive"
+        else if (e.lb = "DEAD" && (!ch || e.revivedAt < e.lbAt))
+            st := "dead"
         else
-            st := (e.lb = "DEAD") ? "dead" : "alive"
+            st := "alive"
         if (st != e.state)
             e.state := st, e.since := now
         seen[nm] := 1
@@ -18053,13 +18297,7 @@ MtSort(list)
     return out
 }
 
-MtBefore(a, b)
-{
-    global MtCfg
-    if (MtCfg["sort"] = 2 && a.HasOwnProp("dist") && b.HasOwnProp("dist") && a.dist != "" && b.dist != "")
-        return a.dist < b.dist
-    return a.since < b.since
-}
+MtBefore(a, b) => a.since < b.since
 
 ; what is drawn: the real list, or three made-up players while the preview runs
 MtShown()
@@ -18072,14 +18310,16 @@ MtShown()
 }
 
 ; a name, or only its initial (with a number when two players share one)
+MtShowName(e) => (MtCfg["nick"] && e.HasOwnProp("nick") && e.nick != "") ? e.nick : e.name
+
 MtLabel(e, list)
 {
     global MtCfg
     if (MtCfg["shownames"])
-        return e.name
-    ini := StrUpper(SubStr(e.name, 1, 1)), n := 0, at := 0
+        return MtShowName(e)
+    ini := StrUpper(SubStr(MtShowName(e), 1, 1)), n := 0, at := 0
     for o in list {
-        if (StrUpper(SubStr(o.name, 1, 1)) = ini) {
+        if (StrUpper(SubStr(MtShowName(o), 1, 1)) = ini) {
             n++
             if (o == e)
                 at := n
@@ -18088,47 +18328,55 @@ MtLabel(e, list)
     return n > 1 ? ini at : ini
 }
 
-MtFont(px)
-{
-    global MtCfg, SpFonts, SpFontCache
-    key := "m" MtCfg["font"] "|" px
-    if (!SpFontCache.Has(key))
-        SpFontCache[key] := NLMakeFont(SpFonts[MtCfg["font"]], px, 1)
-    return SpFontCache[key]
-}
-
 WHudDrawMates(W, H)
 {
-    global MtCfg, NLAlphaPage, MtDots, LiCfg
+    global MtCfg, NLAlphaPage, MtDots, LiCfg, NLStyle
     prev := NLAlphaPage
     NLAlphaPage := prev * MtCfg["opacity"] / 100
     d := MtShown()
     col := MtCfgColors()
+    r := NLStyle = "fat" ? 0 : 7
     downed := 0
     for e in d.list {
         if (e.state = "downed")
             downed++
     }
-    NLText("Downed", 14, 8, SPCol("Muted"), NLFontSm, 70, 20, 0, 1)
-    NLText(downed, 72, 5, downed ? NLC(col.down[1], col.down[2], col.down[3]) : SPCol("Text"), MtFont(15), 40, 24, 0, 1)
-    NLText(d.alive " alive", W - 84, 8, NLC(col.alive[1], col.alive[2], col.alive[3]), NLFontSm, 70, 20, 2, 1)
-    y := 34
+    NLText("TEAM", 16, 9, SPCol("Muted"), NLFontSm, 60, 20, 0, 1)
+    x := MtPill(W - 14, 9, d.alive " alive", col.alive, r)
+    MtPill(x - 6, 9, downed " down", downed ? col.down : SPPal("Muted"), r)
+    NLRR(14, 35, W - 28, 1, 0, SPCol("Border"))
+    y := 42
     for e in d.list {
         secs := Round((d.now - e.since) / 1000)
         c := e.state = "downed" ? col.down : e.state = "revived" ? col.rev : col.dead
-        if (MtCfg["tshift"] && e.state = "downed")
-            c := LiMix(c, [240, 96, 96], Min(1.0, secs / 30))
-        pl := (MtCfg["pulse"] && !LiCfg["reduce"] && e.state = "downed") ? 0.5 + 0.5 * Sin(A_TickCount / 1000 * 5) : 0.0
-        MtDots[MtCfg["dotstyle"]][2].Call(22, y + 10, 8 * MtCfg["dotsize"] / 100, c, pl)
-        NLText(MtLabel(e, d.list), 36, y, SPCol("Text"), NLFontSm, 112, 20, 0, 1)
-        NLText(Format("{}:{:02}", secs // 60, Mod(secs, 60)), 152, y, SPCol("Text2"), NLFontSm, 40, 20, 0, 1)
+        NLRR(10, y, W - 20, 24, r, NLC(c[1], c[2], c[3], 26))
+        NLRR(10, y, 3, 24, r ? 1.5 : 0, NLC(c[1], c[2], c[3]))
+        pl := (!LiCfg["reduce"] && e.state = "downed") ? 0.5 + 0.5 * Sin(A_TickCount / 1000 * 5) : 0.0
+        MtDots[MtCfg["dotstyle"]][2].Call(24, y + 12, 7, c, pl)
+        NLText(MtLabel(e, d.list), 36, y + 2, SPCol("Text"), NLFontSm, 106, 20, 0, 1)
+        tag := e.state = "downed" ? Format("{}:{:02}", secs // 60, Mod(secs, 60)) : e.state = "revived" ? "UP" : "OUT"
+        NLText(tag, W - 112, y + 2, NLC(c[1], c[2], c[3]), NLFontSm, 46, 20, 2, 1)
         if (MtCfg["dist"] && e.HasOwnProp("dist") && e.dist != "")
-            NLText(Round(e.dist) " st", W - 62, y, SPCol("Muted"), NLFontSm, 48, 20, 2, 1)
-        y += 22
+            NLText(Round(e.dist) " st", W - 64, y + 2, SPCol("Muted"), NLFontSm, 46, 20, 2, 1)
+        if (e.state = "downed")
+            NLRR(16, y + 21, Max(2, (W - 32) * Max(0.0, 1 - secs / 60)), 2, r ? 1 : 0, NLC(c[1], c[2], c[3], 170))
+        y += 28
     }
-    if (!d.list.Length)
-        NLText("all clear", 14, 34, SPCol("Muted"), NLFontSm, W - 28, 20, 0, 1)
+    if (!d.list.Length) {
+        NLRR(10, 42, W - 20, 24, r, SPCol("Pill"))
+        NLText("all clear", 0, 44, SPCol("Muted"), NLFontSm, W, 20, 1, 1)
+    }
     NLAlphaPage := prev
+}
+
+; a small count pill ending at xr; gives back where it starts
+MtPill(xr, y, txt, c, r)
+{
+    w := NLTextW(txt, NLFontSm) + 26
+    NLRR(xr - w, y, w, 20, r ? 10 : 0, NLC(c[1], c[2], c[3], 36))
+    NLDisc(xr - w + 10, y + 10, 3, NLC(c[1], c[2], c[3]))
+    NLText(txt, xr - w + 17, y, NLC(c[1], c[2], c[3]), NLFontSm, w - 17, 20, 0, 1)
+    return xr - w
 }
 
 ; ----- downed dot styles: MtDotXxx(x, y, r, c, p): the centre, the radius, the colour and the pulse (0 .. 1). To add one: write the function, add [name, function] to MtDots and its name to MtDotSel.
@@ -18160,10 +18408,11 @@ MtDotDiamond(x, y, r, c, p)
     DllCall("gdiplus\GdipDrawPolygon", "Ptr", NLG, "Ptr", NLPen(NLC(c[1], c[2], c[3]), 1.8, 1), "Ptr", pts, "Int", 4)
 }
 
-; a ring on every downed teammate, with the name and distance; an arrow at the edge of the screen for those out of view
+; a beacon on every downed teammate (pulsing rings, a revive cross, a ring that empties over the 60 s bleed-out) with a card for the name,
+; time down and distance; at the edge of the screen for those out of view, with an arrow pointing to them
 MtMarker(now)
 {
-    global MtList, MtLn, NLG, NLAlphaPage
+    global MtList, MtLn, NLG, NLAlphaPage, LiCfg
     any := false
     for e in MtList {
         if (e.state = "downed" && e.pos)
@@ -18189,7 +18438,9 @@ MtMarker(now)
             sx := cl.w / 2 + Cos(ang) * k, sy := cl.h / 2 + Sin(ang) * k
             edge := ang
         }
-        marks.Push({x: sx, y: sy, edge: edge, txt: MtLabel(e, MtList) (e.dist != "" ? "  " Round(e.dist) " studs" : "")})
+        secs := Max(0, Round((now - e.since) / 1000))
+        marks.Push({x: sx, y: sy, edge: edge, name: MtLabel(e, MtList), secs: secs
+            , info: Format("{}:{:02}", secs // 60, Mod(secs, 60)) (e.dist != "" ? "   " Round(e.dist) " studs" : "")})
         x0 := Min(x0, sx - 260), y0 := Min(y0, sy - 60), x1 := Max(x1, sx + 260), y1 := Max(y1, sy + 60)
     }
     x0 := Max(0, Floor(x0)), y0 := Max(0, Floor(y0)), x1 := Min(cl.w, Ceil(x1)), y1 := Min(cl.h, Ceil(y1))
@@ -18198,7 +18449,7 @@ MtMarker(now)
         return
     }
     col := MtCfgColors().down
-    m := {s: 15, r: col[1], g: col[2], b: col[3], a: 1.0, k: 1.0, dash: false, rot: 0}
+    pulse := LiCfg["reduce"] ? -1 : Mod(now / 1400, 1.0)
     LiLayerFit(MtLn, cl, "M0MENT4M teammate")
     pc := A_IsCritical
     Critical
@@ -18210,13 +18461,9 @@ MtMarker(now)
         for mk in marks {
             DllCall("gdiplus\GdipResetWorldTransform", "Ptr", NLG)
             DllCall("gdiplus\GdipTranslateWorldTransform", "Ptr", NLG, "Float", mk.x, "Float", mk.y, "Int", 0)
-            LiGlow(col, 34, 120)
-            if (mk.edge != "")
-                LiDrawArrow(m, mk.edge)
-            else
-                LiRing(m, 14, 2.4, 235)
-            NLDisc(0, 0, 3, LiC(m, 255))
-            LiDrawLabel(m, mk.txt, mk.x > cl.w - 220, SPPal("Text"), 1.0)
+            LiGlow(col, 40, 110)
+            MtBeacon(col, Max(0.0, 1 - mk.secs / 60), mk.edge = "" ? pulse : -1, mk.edge)
+            MtCard(col, mk.name, mk.info, mk.x > cl.w - 240)
         }
         DllCall("gdiplus\GdipResetWorldTransform", "Ptr", NLG)
         DllCall("gdiplus\GdipResetClip", "Ptr", NLG)
@@ -18228,63 +18475,98 @@ MtMarker(now)
     LiLayerPresent(MtLn, cl, x0, y0, x1, y1)
 }
 
+; the beacon at the origin: rings that grow and fade (pulse 0 .. 1, or -1 for none), a dark ring with the bleed-out left as a white arc,
+; the filled core with a cross, and an arrow outside it toward ang when the player is off screen
+MtBeacon(c, left, pulse, ang)
+{
+    global NLG
+    if (pulse >= 0) {
+        loop 2 {
+            ph := Mod(pulse + (A_Index - 1) * 0.5, 1.0), rad := 17 + ph * 24
+            DllCall("gdiplus\GdipDrawEllipse", "Ptr", NLG, "Ptr", NLPen(NLC(c[1], c[2], c[3], Round(190 * (1 - ph) ** 1.5)), 2, 0)
+                , "Float", -rad, "Float", -rad, "Float", rad * 2, "Float", rad * 2)
+        }
+    }
+    if (ang != "") {
+        co := Cos(ang), si := Sin(ang)
+        pts := Buffer(24)
+        for i, v in [co * 31, si * 31, Cos(ang + 0.42) * 21, Sin(ang + 0.42) * 21, Cos(ang - 0.42) * 21, Sin(ang - 0.42) * 21]
+            NumPut("Float", v, pts, (i - 1) * 4)
+        DllCall("gdiplus\GdipFillPolygon", "Ptr", NLG, "Ptr", NLBrush(NLC(c[1], c[2], c[3], 240)), "Ptr", pts, "Int", 3, "Int", 0)
+    }
+    NLDisc(0, 1.5, 19, NLC(0, 0, 0, 80))
+    NLDisc(0, 0, 18, NLC(16, 17, 22, 215))
+    DllCall("gdiplus\GdipDrawArc", "Ptr", NLG, "Ptr", NLPen(NLC(255, 255, 255, 235), 2.6, 1)
+        , "Float", -15.5, "Float", -15.5, "Float", 31, "Float", 31, "Float", -90, "Float", Max(1.0, 360 * left))
+    NLDisc(0, 0, 11, NLC(c[1], c[2], c[3], 245))
+    NLDisc(0, -3, 8, NLC(255, 255, 255, 34))
+    NLRR(-1.6, -6, 3.2, 12, 1.2, NLC(255, 255, 255, 250))
+    NLRR(-6, -1.6, 12, 3.2, 1.2, NLC(255, 255, 255, 250))
+}
+
+; the name over the time down and distance, beside the beacon (on its left near the right edge of the screen)
+MtCard(c, name, info, flip)
+{
+    global MCFontS, NLFontSm, NLStyle
+    r := NLStyle = "fat" ? 0 : 9
+    pw := Ceil(Max(NLTextW(name, MCFontS), NLTextW(info, NLFontSm))) + 28, ph := 38
+    x := flip ? -(28 + pw) : 28, y := -ph / 2
+    NLRR(x + 1, y + 3, pw, ph, r, NLC(0, 0, 0, 80))
+    NLRR(x, y, pw, ph, r, SPCol("Card", 230))
+    NLRRLine(x, y, pw, ph, r, NLC(c[1], c[2], c[3], 110))
+    NLRR(x + 7, y + 8, 3, ph - 16, r ? 1.5 : 0, NLC(c[1], c[2], c[3]))
+    NLText(name, x + 16, y + 3, SPCol("Text"), MCFontS, pw - 18, 17, 0, 1)
+    NLText(info, x + 16, y + 19, NLC(c[1], c[2], c[3]), NLFontSm, pw - 18, 16, 0, 1)
+}
+
 ; ----- pages -----
 SPRowsRound()
 {
-    global RnCfg, RnStyleSel, RnIntSel, RnModeSel, RnFontSel, WH, RnBorderSel, RnGradSel
+    global RnCfg, RnStyleSel, RnIntSel, RnModeSel, WH, RnBorderSel, RnGradSel
     SPToggleRow("t_rd_on", "Round timer", WH["round"].on, IndToggle.Bind("round"), true)
     SPDropRow("p_rd_style", "Style", RnStyleSel)
     SPDropRow("p_rd_int", "Between rounds", RnIntSel)
-    SPSliderRow("s_rd_warn", "Warning below (seconds)", 5, 120, RnCfg["warn"], IndSet.Bind(RnCfg, "warn", "round"))
     SPToggleRow("t_rd_label", "Show the phase name", RnCfg["label"], IndFlip.Bind(RnCfg, "label", "round"), true)
     SPDropRow("p_rd_cmode", "Colors", RnModeSel)
     SPSwatchRow("c_rd_norm", "Round color", RnCfg["cnorm"], IndPick.Bind(RnCfg, "cnorm", "Pick Round Color", "round"))
     SPSwatchRow("c_rd_warn", "Warning color", RnCfg["cwarn"], IndPick.Bind(RnCfg, "cwarn", "Pick Warning Color", "round"))
     SPSwatchRow("c_rd_int", "Intermission color", RnCfg["cint"], IndPick.Bind(RnCfg, "cint", "Pick Intermission Color", "round"))
-    SPDropRow("p_rd_font", "Font", RnFontSel)
     SPSliderRow("s_rd_op", "Opacity (%)", 10, 100, RnCfg["opacity"], IndSet.Bind(RnCfg, "opacity", "round"))
     SPRowsHudStyle(WH["round"], RnBorderSel, RnGradSel, "rd")
     SPButtonRow("b_rd_place", "Back to the default place", "Reset", IndResetPlace.Bind("round"))
     SPButtonRow("b_rd_prev", "Show it for a moment", "Preview", IndPreview.Bind("round"))
-    SPParaCard("The game hides its round timer while you play, but still updates the text, and this reads that text. It follows whichever timer is counting. If the game changes its screen, it shows -- instead of a wrong time. The warning limit is a guess (not measured yet).", 90)
+    SPParaCard("Shows the round time even when the game hides it.", 48)
 }
 
 SPRowsMates()
 {
-    global MtCfg, MtSortSel, MtFontSel, MtDotSel, WH, MtBorderSel, MtGradSel
+    global MtCfg, MtDotSel, WH, MtBorderSel, MtGradSel
     SPToggleRow("t_tm_on", "Downed teammates", WH["mates"].on, IndToggle.Bind("mates"), true)
     SPToggleRow("t_tm_names", "Show names (otherwise initials)", MtCfg["shownames"], IndFlip.Bind(MtCfg, "shownames", "mates"), true)
+    SPToggleRow("t_tm_nick", "Display names (otherwise usernames)", MtCfg["nick"], IndFlip.Bind(MtCfg, "nick", "mates"), true)
     SPToggleRow("t_tm_dead", "List players who are out too", MtCfg["dead"], IndFlip.Bind(MtCfg, "dead", "mates"), true)
-    SPDropRow("p_tm_sort", "Order", MtSortSel)
     SPToggleRow("t_tm_dist", "Show the distance", MtCfg["dist"], IndFlip.Bind(MtCfg, "dist", "mates"), true)
     SPToggleRow("t_tm_ptr", "Mark every downed player", MtCfg["pointer"], IndFlip.Bind(MtCfg, "pointer", "mates"), true)
     SPDropRow("p_tm_dot", "Downed dot", MtDotSel)
-    SPSliderRow("s_tm_dsize", "Dot size (%)", 50, 200, MtCfg["dotsize"], IndSet.Bind(MtCfg, "dotsize", "mates"))
-    SPToggleRow("t_tm_pulse", "Pulse while downed", MtCfg["pulse"], IndFlip.Bind(MtCfg, "pulse", "mates"), true)
-    SPToggleRow("t_tm_tshift", "Turn red the longer they are down", MtCfg["tshift"], IndFlip.Bind(MtCfg, "tshift", "mates"), true)
     SPSwatchRow("c_tm_down", "Downed color", MtCfg["cdown"], IndPick.Bind(MtCfg, "cdown", "Pick Downed Color", "mates"))
     SPSwatchRow("c_tm_dead", "Out color", MtCfg["cdead"], IndPick.Bind(MtCfg, "cdead", "Pick Out Color", "mates"))
     SPSwatchRow("c_tm_alive", "Alive color", MtCfg["calive"], IndPick.Bind(MtCfg, "calive", "Pick Alive Color", "mates"))
-    SPSwatchRow("c_tm_rev", "Just revived color", MtCfg["crev"], IndPick.Bind(MtCfg, "crev", "Pick Revived Color", "mates"))
-    SPDropRow("p_tm_font", "Font", MtFontSel)
     SPSliderRow("s_tm_op", "Opacity (%)", 10, 100, MtCfg["opacity"], IndSet.Bind(MtCfg, "opacity", "mates"))
     SPRowsHudStyle(WH["mates"], MtBorderSel, MtGradSel, "tm")
     SPButtonRow("b_tm_place", "Back to the default place", "Reset", IndResetPlace.Bind("mates"))
     SPButtonRow("b_tm_prev", "Show it for a moment", "Preview", IndPreview.Bind("mates"))
-    SPParaCard("Your team comes from the team leaderboard. Downed is read from the player's character (the marker the game puts on them), which changes at once, unlike the leaderboard text that only refreshes when you open it with Tab. Just revived is the force field after a downed spell. Names are hidden by default.", 100)
+    SPParaCard("Shows your team, who is down and who just got revived.", 48)
 }
 
 NLPageRound(x, y)
 {
-    global RnCfg, RnStyleSel, RnIntSel, RnModeSel, RnFontSel, WH, RnBorderSel, RnGradSel
+    global RnCfg, RnStyleSel, RnIntSel, RnModeSel, WH, RnBorderSel, RnGradSel
     bw := NLBoxW(), rx := x + bw + 8
     NLGroup("Round timer", x, y, bw, 250)
     NLToggleRow("t_rd_on", "Round timer", WH["round"].on, IndToggle.Bind("round"))
     NLSelRowS("p_rd_style", "Style", RnStyleSel)
     NLSelRowS("p_rd_int", "Between", RnIntSel)
-    NLSliderRow("s_rd_warn", "Warn below", 5, 120, RnCfg["warn"], IndSet.Bind(RnCfg, "warn", "round"))
     NLToggleRow("t_rd_label", "Phase name", RnCfg["label"], IndFlip.Bind(RnCfg, "label", "round"))
-    NLSelRowS("p_rd_font", "Font", RnFontSel)
     NLButtonRow("b_rd_place", "Default place", IndResetPlace.Bind("round"))
     NLButtonRow("b_rd_prev", "Preview", IndPreview.Bind("round"))
     NLGroup("Look", rx, y, bw, 316)
@@ -18298,62 +18580,50 @@ NLPageRound(x, y)
 
 NLPageMates(x, y)
 {
-    global MtCfg, MtSortSel, MtFontSel, MtDotSel, WH, MtBorderSel, MtGradSel
+    global MtCfg, MtDotSel, WH, MtBorderSel, MtGradSel
     bw := NLBoxW(), rx := x + bw + 8
     NLGroup("Downed teammates", x, y, bw, 352)
     NLToggleRow("t_tm_on", "Downed teammates", WH["mates"].on, IndToggle.Bind("mates"))
     NLToggleRow("t_tm_names", "Show names", MtCfg["shownames"], IndFlip.Bind(MtCfg, "shownames", "mates"))
+    NLToggleRow("t_tm_nick", "Display names", MtCfg["nick"], IndFlip.Bind(MtCfg, "nick", "mates"))
     NLToggleRow("t_tm_dead", "List out players", MtCfg["dead"], IndFlip.Bind(MtCfg, "dead", "mates"))
-    NLSelRowS("p_tm_sort", "Order", MtSortSel)
     NLToggleRow("t_tm_dist", "Distance", MtCfg["dist"], IndFlip.Bind(MtCfg, "dist", "mates"))
     NLToggleRow("t_tm_ptr", "Mark the downed", MtCfg["pointer"], IndFlip.Bind(MtCfg, "pointer", "mates"))
-    NLToggleRow("t_tm_pulse", "Pulse while downed", MtCfg["pulse"], IndFlip.Bind(MtCfg, "pulse", "mates"))
-    NLToggleRow("t_tm_tshift", "Red over time", MtCfg["tshift"], IndFlip.Bind(MtCfg, "tshift", "mates"))
     NLButtonRow("b_tm_place", "Default place", IndResetPlace.Bind("mates"))
     NLButtonRow("b_tm_prev", "Preview", IndPreview.Bind("mates"))
     NLGroup("Look", rx, y, bw, 396)
     NLSelRowS("p_tm_dot", "Dot", MtDotSel)
-    NLSliderRow("s_tm_dsize", "Dot size", 50, 200, MtCfg["dotsize"], IndSet.Bind(MtCfg, "dotsize", "mates"))
     NLSwatchRow("c_tm_down", "Downed", MtCfg["cdown"], IndPick.Bind(MtCfg, "cdown", "Pick Downed Color", "mates"))
     NLSwatchRow("c_tm_dead", "Out", MtCfg["cdead"], IndPick.Bind(MtCfg, "cdead", "Pick Out Color", "mates"))
     NLSwatchRow("c_tm_alive", "Alive", MtCfg["calive"], IndPick.Bind(MtCfg, "calive", "Pick Alive Color", "mates"))
-    NLSwatchRow("c_tm_rev", "Revived", MtCfg["crev"], IndPick.Bind(MtCfg, "crev", "Pick Revived Color", "mates"))
-    NLSelRowS("p_tm_font", "Font", MtFontSel)
     NLSliderRow("s_tm_op", "Opacity", 10, 100, MtCfg["opacity"], IndSet.Bind(MtCfg, "opacity", "mates"))
     NLRowsHudStyle(WH["mates"], MtBorderSel, MtGradSel, "tm")
 }
 
-SPTips["t_rd_on"] := "Shows the round time on the screen. The game hides its own timer while you play; this reads the text the game still updates."
-SPTips["p_rd_style"] := "A small pill with the time, or a bar that empties."
-SPTips["p_rd_int"] := "Between rounds the timer can count down to the next round, or disappear."
-SPTips["s_rd_warn"] := "Below this many seconds the timer turns to the warning color. The starting value is a guess."
-SPTips["t_rd_label"] := "Shows ROUND or NEXT ROUND next to the time."
-SPTips["p_rd_cmode"] := "Follow the theme: the accent color, with the warning color near the end. Custom: the three colors below."
-SPTips["c_rd_norm"] := "Color during a round (custom colors mode)."
-SPTips["c_rd_warn"] := "Color when time is short."
-SPTips["c_rd_int"] := "Color between rounds (custom colors mode)."
-SPTips["p_rd_font"] := "The font of the time."
-SPTips["s_rd_op"] := "How see-through the round timer is."
-SPTips["b_rd_place"] := "Puts it back at the top middle of the Roblox window."
-SPTips["b_rd_prev"] := "Shows it for a few seconds with an example countdown."
-SPTips["t_tm_on"] := "Lists your downed teammates, how long they have been down and how far away they are."
-SPTips["t_tm_names"] := "Off: only the first letter of each name."
-SPTips["t_tm_dead"] := "Also lists players who are out (the leaderboard says DEAD and they were not revived). That text can be a few seconds late."
-SPTips["p_tm_sort"] := "Longest downed first, or nearest to you first."
-SPTips["t_tm_dist"] := "Shows how far each player is from you, in studs."
-SPTips["t_tm_ptr"] := "Draws a ring on every downed player in the game view, or an arrow at the edge of the screen for those out of view."
-SPTips["p_tm_dot"] := "The shape of the mark next to each downed player."
-SPTips["s_tm_dsize"] := "How big that mark is."
-SPTips["t_tm_pulse"] := "The mark breathes while a player is downed. Off when Reduced motion is on in the Landing tab."
-SPTips["t_tm_tshift"] := "The mark slides toward red over 30 seconds, so the ones who have waited longest stand out."
-SPTips["c_tm_down"] := "Color of a downed player."
-SPTips["c_tm_dead"] := "Color of a player who is out."
-SPTips["c_tm_rev"] := "Color of a player in the few seconds after they were revived."
-SPTips["c_tm_alive"] := "Color of the alive count."
-SPTips["p_tm_font"] := "The font of the list."
-SPTips["s_tm_op"] := "How see-through the list is."
-SPTips["b_tm_place"] := "Puts it back at the left middle of the Roblox window."
-SPTips["b_tm_prev"] := "Shows it for a few seconds with example players."
+SPTips["t_rd_on"] := "Shows the round time, even when the game hides it."
+SPTips["p_rd_style"] := "Pill or bar."
+SPTips["p_rd_int"] := "Between rounds: count down or hide."
+SPTips["t_rd_label"] := "Shows ROUND or NEXT ROUND."
+SPTips["p_rd_cmode"] := "Theme colors or your own."
+SPTips["c_rd_norm"] := "Round color (custom mode)."
+SPTips["c_rd_warn"] := "Color when time is almost up."
+SPTips["c_rd_int"] := "Between rounds color (custom mode)."
+SPTips["s_rd_op"] := "Opacity."
+SPTips["b_rd_place"] := "Moves it back to the top middle."
+SPTips["b_rd_prev"] := "Shows it for a few seconds."
+SPTips["t_tm_on"] := "Shows your team and who is down."
+SPTips["t_tm_names"] := "Off: only first letters."
+SPTips["t_tm_nick"] := "On: display names. Off: usernames."
+SPTips["t_tm_dead"] := "Also shows dead players. Can be a few seconds late."
+SPTips["t_tm_dist"] := "Shows distance in studs."
+SPTips["t_tm_ptr"] := "Marks downed players in the world, or an arrow if off screen."
+SPTips["p_tm_dot"] := "Mark shape."
+SPTips["c_tm_down"] := "Downed color."
+SPTips["c_tm_dead"] := "Dead color."
+SPTips["c_tm_alive"] := "Alive count color."
+SPTips["s_tm_op"] := "Opacity."
+SPTips["b_tm_place"] := "Moves it back to the left."
+SPTips["b_tm_prev"] := "Shows it for a few seconds."
 
 ; ----- special round -----
 ; The game rolls the special round's name through the text SpecialRound/Desc at the start of a round, one name a second, and stops on the real one; a few
@@ -18362,7 +18632,7 @@ SPTips["b_tm_prev"] := "Shows it for a few seconds with example players."
 ; the name of an earlier special round.
 Global GmSpecialDesc := "GameHud/Round/SpecialRound/Desc"
 Global SrCfg := Map()
-Global SrSpec := [["style", 1, 1, 2], ["desc", 1, 0, 1], ["normal", 0, 0, 1], ["notify", 1, 0, 1], ["usecol", 1, 0, 1], ["font", 1, 1, 4], ["opacity", 100, 10, 100]]
+Global SrSpec := [["style", 1, 1, 2], ["desc", 1, 0, 1], ["notify", 1, 0, 1], ["opacity", 100, 10, 100]]
 Global SrColSpec := []
 Global SrStyles := [["Pill", SrDrawPill], ["Banner", SrDrawBanner]]
 Global SrSizes := [[270, 46], [330, 84]]
@@ -18371,7 +18641,6 @@ Global SrNames := Map(), SrPalette := ["5EE08C", "6FC3FF", "F0B44B", "F05F5F", "
 Global SrAt := 0, SrShownAt := 0, SrWasWant := false
 IndDefaults(SrCfg, SrSpec, SrColSpec)
 Global SrStyleSel := IndSelC(SrCfg, "style", [SrStyles[1][1], SrStyles[2][1]], "special")
-Global SrFontSel := IndSelC(SrCfg, "font", SpFonts, "special")
 
 SrNew() => {kind: "unknown", phase: "", txt: "", name: "", info: "", start: 0, last: 0, cand: "", n: 0, pre: [], round: 0, sawInt: false, left: 0}
 
@@ -18556,7 +18825,7 @@ SrPoll(now)
 ; shown from the moment the name settles until the intermission (or 10 minutes, if the macro never sees one): the in-round timer stops
 ; changing mid-round (downed, spectating), which makes the phase "unknown" and used to hide the banner 5 seconds later
 SrActive() => SrState.phase != "intermission" && SrAt - SrState.start < 600000
-    && (SrState.kind = "special" || (SrState.kind = "normal" && SrCfg["normal"]))
+    && SrState.kind = "special"
 
 SrWant() => IndPreviewing("special") || !isAppMinimized || SrActive()
 
@@ -18574,18 +18843,7 @@ SrShown()
     }
     if (!SrActive())
         return {label: "", name: "No special round active", info: "", color: LiHex(AccentColor)}
-    if (SrState.kind = "normal")
-        return {label: "ROUND", name: "NORMAL ROUND", info: "", color: SPPal("Text2")}
-    return {label: "SPECIAL ROUND", name: SrState.name, info: SrState.info, color: (SrCfg["usecol"] && SrNames.Has(SrState.name)) ? LiHex(SrNames[SrState.name].color) : LiHex(AccentColor)}
-}
-
-SrFont(px)
-{
-    global SrCfg, SpFonts, SpFontCache
-    key := "s" SrCfg["font"] "|" px
-    if (!SpFontCache.Has(key))
-        SpFontCache[key] := NLMakeFont(SpFonts[SrCfg["font"]], px, 1)
-    return SpFontCache[key]
+    return {label: "SPECIAL ROUND", name: SrState.name, info: SrState.info, color: SrNames.Has(SrState.name) ? LiHex(SrNames[SrState.name].color) : LiHex(AccentColor)}
 }
 
 ; the pop-in: the card grows from 88 % while it fades in over a third of a second (not with reduced motion)
@@ -18614,7 +18872,7 @@ SrDrawPill(W, H, d)
     NLDisc(20, H / 2, 7.5, NLC(c[1], c[2], c[3], 60))
     NLDisc(20, H / 2, 4.5, NLC(c[1], c[2], c[3]))
     NLText(d.label, 36, 4, SPCol("Muted"), NLFontSm, W - 50, 16, 0, 1)
-    NLText(d.name, 36, d.label = "" ? (H - 22) / 2 : 19, SPCol("Text"), SrFont(16), W - 50, 22, 0, 1)
+    NLText(d.name, 36, d.label = "" ? (H - 22) / 2 : 19, SPCol("Text"), IndFont(16), W - 50, 22, 0, 1)
 }
 
 SrDrawBanner(W, H, d)
@@ -18622,7 +18880,7 @@ SrDrawBanner(W, H, d)
     c := d.color
     NLRR(14, 14, 4, H - 28, 2, NLC(c[1], c[2], c[3]))
     NLText(d.label, 28, 8, SPCol("Muted"), NLFontSm, W - 42, 16, 0, 1)
-    NLText(d.name, 28, d.label = "" ? (H - 30) / 2 : 24, SPCol("Text"), SrFont(22), W - 42, 30, 0, 1)
+    NLText(d.name, 28, d.label = "" ? (H - 30) / 2 : 24, SPCol("Text"), IndFont(22), W - 42, 30, 0, 1)
     if (SrCfg["desc"] && d.info != "")
         NLText(d.info, 28, 56, SPCol("Text2"), NLFontSm, W - 42, 18, 0, 1)
 }
@@ -18630,21 +18888,18 @@ SrDrawBanner(W, H, d)
 ; ----- pages -----
 SPRowsSpecial()
 {
-    global SrCfg, SrStyleSel, SrFontSel, SrNames, WH, SrBorderSel, SrGradSel, SrState
+    global SrCfg, SrStyleSel, SrNames, WH, SrBorderSel, SrGradSel, SrState
     SPToggleRow("t_sr_on", "Special round", WH["special"].on, IndToggle.Bind("special"), true)
     SPDropRow("p_sr_style", "Style", SrStyleSel)
     SPToggleRow("t_sr_desc", "Show the description (banner)", SrCfg["desc"], IndFlip.Bind(SrCfg, "desc", "special"), true)
-    SPToggleRow("t_sr_normal", "Show 'normal round' in a normal round", SrCfg["normal"], IndFlip.Bind(SrCfg, "normal", "special"), true)
     SPToggleRow("t_sr_notify", "Notification when one starts", SrCfg["notify"], IndFlip.Bind(SrCfg, "notify", "special"), true)
-    SPToggleRow("t_sr_usecol", "Color by the round's own color", SrCfg["usecol"], IndFlip.Bind(SrCfg, "usecol", "special"), true)
-    SPDropRow("p_sr_font", "Font", SrFontSel)
     SPSliderRow("s_sr_op", "Opacity (%)", 10, 100, SrCfg["opacity"], IndSet.Bind(SrCfg, "opacity", "special"))
     SPRowsHudStyle(WH["special"], SrBorderSel, SrGradSel, "sr")
     SPButtonRow("b_sr_place", "Back to the default place", "Reset", IndResetPlace.Bind("special"))
     SPButtonRow("b_sr_prev", "Show it for a moment", "Preview", IndPreview.Bind("special"))
     SPSection("Special rounds seen")
     if (!SrNames.Count)
-        SPParaCard("None yet. A name is added here the first time the macro sees it announced, then you can give it a color and turn its notification off.", 70)
+        SPParaCard("None yet. Rounds show up here once you see them.", 48)
     i := 0
     for nm, e in SrNames {
         i++
@@ -18678,16 +18933,13 @@ NLNameRow(id, name, hex, on, pickFn, flipFn)
 
 NLPageSpecial(x, y)
 {
-    global SrCfg, SrStyleSel, SrFontSel, SrNames, WH, SrBorderSel, SrGradSel
+    global SrCfg, SrStyleSel, SrNames, WH, SrBorderSel, SrGradSel
     bw := NLBoxW(), rx := x + bw + 8
     NLGroup("Special round", x, y, bw, 336)
     NLToggleRow("t_sr_on", "Special round", WH["special"].on, IndToggle.Bind("special"))
     NLSelRowS("p_sr_style", "Style", SrStyleSel)
     NLToggleRow("t_sr_desc", "Description", SrCfg["desc"], IndFlip.Bind(SrCfg, "desc", "special"))
-    NLToggleRow("t_sr_normal", "Show normal round", SrCfg["normal"], IndFlip.Bind(SrCfg, "normal", "special"))
     NLToggleRow("t_sr_notify", "Notification", SrCfg["notify"], IndFlip.Bind(SrCfg, "notify", "special"))
-    NLToggleRow("t_sr_usecol", "Round's own color", SrCfg["usecol"], IndFlip.Bind(SrCfg, "usecol", "special"))
-    NLSelRowS("p_sr_font", "Font", SrFontSel)
     NLSliderRow("s_sr_op", "Opacity", 10, 100, SrCfg["opacity"], IndSet.Bind(SrCfg, "opacity", "special"))
     NLButtonRow("b_sr_place", "Default place", IndResetPlace.Bind("special"))
     NLButtonRow("b_sr_prev", "Preview", IndPreview.Bind("special"))
@@ -18699,20 +18951,17 @@ NLPageSpecial(x, y)
         NLNameRow("n_sr" i, nm, e.color, e.notify, SrPickName.Bind(nm), SrFlipName.Bind(nm))
     }
     if (!SrNames.Count)
-        NLPara("No special round seen yet. Names appear here as they are read.", NLCx, NLCy, NLCw, 40, NLDim())
+        NLPara("None yet.", NLCx, NLCy, NLCw, 40, NLDim())
     NLRowsHudStyle(WH["special"], SrBorderSel, SrGradSel, "sr")
 }
 
-SPTips["t_sr_on"] := "Shows the special round's name while it lasts. The macro sees it only when it is running at the start of the round, when the game announces it."
-SPTips["p_sr_style"] := "A small pill with the name, or a wider banner with the description."
-SPTips["t_sr_desc"] := "The banner also shows the line that explains the round, when the game shows one."
-SPTips["t_sr_normal"] := "Shows NORMAL ROUND in a normal round too. Off hides the widget then."
-SPTips["t_sr_notify"] := "A small card when a special round starts. Each name below can also be switched off."
-SPTips["t_sr_usecol"] := "The dot and the bar take the color you gave that special round. Off uses the theme accent."
-SPTips["p_sr_font"] := "The font of the name."
-SPTips["s_sr_op"] := "How see-through the special round widget is."
-SPTips["b_sr_place"] := "Puts it back at the top middle of the Roblox window, under the round timer."
-SPTips["b_sr_prev"] := "Shows it for a few seconds, with a name that was learned or an example."
+SPTips["t_sr_on"] := "Shows the special round name. Only works if the macro was running when the round started."
+SPTips["p_sr_style"] := "Pill or banner."
+SPTips["t_sr_desc"] := "Shows the round description too."
+SPTips["t_sr_notify"] := "Popup when a special round starts."
+SPTips["s_sr_op"] := "Opacity."
+SPTips["b_sr_place"] := "Moves it back under the round timer."
+SPTips["b_sr_prev"] := "Shows it for a few seconds."
 
 ; ----- kill feed -----
 ; Every line the game adds to its death feed (GameHud/DeathFeed/Right/Frame/Feed, a frame named Row) is read once: the texts in it, which the game
@@ -18720,11 +18969,10 @@ SPTips["b_sr_prev"] := "Shows it for a few seconds, with a name that was learned
 ; and every other word (a nextbot) gets the line's color. Revives come from the game's feed too.
 Global GmFeed := "GameHud/DeathFeed/Right/Frame/Feed"
 Global KfCfg := Map()
-Global KfSpec := [["max", 5, 2, 8], ["secs", 8, 3, 30], ["me", 1, 0, 1], ["font", 1, 1, 4], ["opacity", 100, 10, 100]]
-Global KfColSpec := [["cname", "F2F2F7"], ["cbot", "F05F5F"], ["cme", "FFD54D"], ["crev", "6FC3FF"]]
+Global KfSpec := [["max", 5, 2, 8], ["secs", 8, 3, 30], ["me", 1, 0, 1], ["opacity", 100, 10, 100]]
+Global KfColSpec := [["cname", "F2F2F7"], ["cbot", "F05F5F"], ["cme", "FFD54D"]]
 Global KfList := [], KfSeen := Map(), KfAt := 0
 IndDefaults(KfCfg, KfSpec, KfColSpec)
-Global KfFontSel := IndSelC(KfCfg, "font", SpFonts, "feed")
 
 KfCfgLoad(config)
 {
@@ -18744,7 +18992,7 @@ KfCfgReset()
     LiSync()
 }
 
-KfColors() => {name: LiHex(KfCfg["cname"]), bot: LiHex(KfCfg["cbot"]), me: LiHex(KfCfg["cme"]), rev: LiHex(KfCfg["crev"]), muted: [154, 160, 181]}
+KfColors() => {name: LiHex(KfCfg["cname"]), bot: LiHex(KfCfg["cbot"]), me: LiHex(KfCfg["cme"]), rev: LiHex(KfCfg["cname"]), muted: [154, 160, 181]}
 
 KfAction(word) => RegExMatch(word, "i)^(downed|revived|died|killed|was revived|eliminated|knocked)$")
 
@@ -18842,22 +19090,31 @@ KfMoving()
     life := KfCfg["secs"] * 1000
     for e in KfShown() {
         age := A_TickCount - e.t
-        if (age < 300 || age > life)
+        if (age < 320 || age > life)
             return true
     }
     return false
 }
 
-KfWant() => IndPreviewing("feed") || !isAppMinimized || KfLive().Length > 0
-
-KfFont(px)
+; how much of a line's height it takes: it grows in when it arrives and folds away when it leaves, so the lines under it glide
+KfSlot(e)
 {
-    global KfCfg, SpFonts, SpFontCache
-    key := "k" KfCfg["font"] "|" px
-    if (!SpFontCache.Has(key))
-        SpFontCache[key] := NLMakeFont(SpFonts[KfCfg["font"]], px, 1)
-    return SpFontCache[key]
+    global KfCfg, LiCfg
+    if (IndPreviewing("feed") || LiCfg["reduce"])
+        return 1.0
+    age := A_TickCount - e.t
+    return Min(1 - (1 - Min(1.0, age / 260)) ** 3, Max(0.0, Min(1.0, (KfCfg["secs"] * 1000 + 400 - age) / 400)))
 }
+
+KfSlots()
+{
+    n := 0.0
+    for e in KfShown()
+        n += KfSlot(e)
+    return n
+}
+
+KfWant() => IndPreviewing("feed") || !isAppMinimized || KfLive().Length > 0
 
 ; each line slides in from the right and fades out at the end of its time; a line with your name in it gets your color
 WHudDrawFeed(W, H)
@@ -18865,7 +19122,7 @@ WHudDrawFeed(W, H)
     global KfCfg, NLAlphaPage, LiCfg, LiName
     prev := NLAlphaPage
     page := prev * KfCfg["opacity"] / 100
-    list := KfShown(), col := KfColors(), f := KfFont(13), fixed := IndPreviewing("feed") || LiCfg["reduce"]
+    list := KfShown(), col := KfColors(), f := IndFont(13), fixed := IndPreviewing("feed") || LiCfg["reduce"]
     if (!list.Length) {
         NLAlphaPage := page
         NLText("No deaths yet", 18, 0, SPCol("Muted"), NLFontSm, W - 36, H, 0, 1)
@@ -18894,14 +19151,14 @@ WHudDrawFeed(W, H)
             NLText(word, x, y, NLC(c[1], c[2], c[3]), f, tw + 4, 24, 0, 1)
             x += tw + 6
         }
-        y += 28
+        y += 28 * KfSlot(e)
     }
     NLAlphaPage := prev
 }
 
 SPRowsFeed()
 {
-    global KfCfg, KfFontSel, WH, KfBorderSel, KfGradSel
+    global KfCfg, WH, KfBorderSel, KfGradSel
     SPToggleRow("t_kf_on", "Kill feed", WH["feed"].on, IndToggle.Bind("feed"), true)
     SPSliderRow("s_kf_max", "Lines at most", 2, 8, KfCfg["max"], IndSet.Bind(KfCfg, "max", "feed"))
     SPSliderRow("s_kf_secs", "Seconds a line stays", 3, 30, KfCfg["secs"], IndSet.Bind(KfCfg, "secs", "feed"))
@@ -18909,18 +19166,16 @@ SPRowsFeed()
     SPSwatchRow("c_kf_name", "Player color", KfCfg["cname"], IndPick.Bind(KfCfg, "cname", "Pick Player Color", "feed"))
     SPSwatchRow("c_kf_bot", "Nextbot and line color", KfCfg["cbot"], IndPick.Bind(KfCfg, "cbot", "Pick Line Color", "feed"))
     SPSwatchRow("c_kf_me", "Your color", KfCfg["cme"], IndPick.Bind(KfCfg, "cme", "Pick Your Color", "feed"))
-    SPSwatchRow("c_kf_rev", "Revive color", KfCfg["crev"], IndPick.Bind(KfCfg, "crev", "Pick Revive Color", "feed"))
-    SPDropRow("p_kf_font", "Font", KfFontSel)
     SPSliderRow("s_kf_op", "Opacity (%)", 10, 100, KfCfg["opacity"], IndSet.Bind(KfCfg, "opacity", "feed"))
     SPRowsHudStyle(WH["feed"], KfBorderSel, KfGradSel, "kf")
     SPButtonRow("b_kf_place", "Back to the default place", "Reset", IndResetPlace.Bind("feed"))
     SPButtonRow("b_kf_prev", "Show it for a moment", "Preview", IndPreview.Bind("feed"))
-    SPParaCard("Each line is read from the game's own death feed, word for word. Players in your server get the player color, the action is muted and a nextbot gets the line color. A player who uses a display name different from their user name can show in the line color.", 84)
+    SPParaCard("Taken from the game's own kill feed.", 48)
 }
 
 NLPageFeed(x, y)
 {
-    global KfCfg, KfFontSel, WH, KfBorderSel, KfGradSel
+    global KfCfg, WH, KfBorderSel, KfGradSel
     bw := NLBoxW(), rx := x + bw + 8
     NLGroup("Kill feed", x, y, bw, 300)
     NLToggleRow("t_kf_on", "Kill feed", WH["feed"].on, IndToggle.Bind("feed"))
@@ -18933,26 +19188,432 @@ NLPageFeed(x, y)
     NLSwatchRow("c_kf_name", "Players", KfCfg["cname"], IndPick.Bind(KfCfg, "cname", "Pick Player Color", "feed"))
     NLSwatchRow("c_kf_bot", "Line", KfCfg["cbot"], IndPick.Bind(KfCfg, "cbot", "Pick Line Color", "feed"))
     NLSwatchRow("c_kf_me", "You", KfCfg["cme"], IndPick.Bind(KfCfg, "cme", "Pick Your Color", "feed"))
-    NLSwatchRow("c_kf_rev", "Revive", KfCfg["crev"], IndPick.Bind(KfCfg, "crev", "Pick Revive Color", "feed"))
-    NLSelRowS("p_kf_font", "Font", KfFontSel)
     NLSliderRow("s_kf_op", "Opacity", 10, 100, KfCfg["opacity"], IndSet.Bind(KfCfg, "opacity", "feed"))
     NLRowsHudStyle(WH["feed"], KfBorderSel, KfGradSel, "kf")
 }
 
-SPTips["t_kf_on"] := "Shows who went down and who got revived, read from the game's own death feed, in a card you can place anywhere."
-SPTips["s_kf_max"] := "How many lines are shown at once. Older lines make room for new ones."
-SPTips["s_kf_secs"] := "How long a line stays before it fades out."
-SPTips["t_kf_me"] := "A line with your name in it gets your color, so you notice it."
-SPTips["c_kf_name"] := "Color of player names."
-SPTips["c_kf_bot"] := "Color of the nextbot's name and of the line's mark."
-SPTips["c_kf_me"] := "Color of lines with your name."
-SPTips["c_kf_rev"] := "Color of revive lines."
-SPTips["p_kf_font"] := "The font of the lines."
-SPTips["s_kf_op"] := "How see-through the kill feed is."
-SPTips["b_kf_place"] := "Puts it back at the top right of the Roblox window."
-SPTips["b_kf_prev"] := "Shows it for a few seconds with example lines."
+SPTips["t_kf_on"] := "Shows who went down and who got revived."
+SPTips["s_kf_max"] := "How many lines at once."
+SPTips["s_kf_secs"] := "How long a line stays."
+SPTips["t_kf_me"] := "Highlights lines with your name."
+SPTips["c_kf_name"] := "Player name color."
+SPTips["c_kf_bot"] := "Nextbot color."
+SPTips["c_kf_me"] := "Your line color."
+SPTips["s_kf_op"] := "Opacity."
+SPTips["b_kf_place"] := "Moves it back to the top right."
+SPTips["b_kf_prev"] := "Shows it for a few seconds."
 
 ; on-screen widgets for the input monitor
+; ----- health and streak -----
+; Both read from the game's own HUD (bottom left): the health plate and the star next to it, which counts the rounds survived without dying.
+; Out of the round the health plate goes back to 100, so dead is told by your character missing from Workspace/Players.
+; Health reads 0 while you are down; the downed screen then counts the bleed-out down from 0:59 (it pauses while you are carried).
+Global GmHp := "GameHud/Root/BottomLeft/Row/Plate/Content/Value", GmStreak := "GameHud/Root/BottomLeft/Row/Streak/Count"
+Global GmBleed := "GameHud/Fallen/Stack/Main/Status/Lines/Head/Time"
+Global VtCfg := Map()
+Global VtSpec := [["style", 1, 1, 3], ["hp", 1, 0, 1], ["streak", 1, 0, 1], ["motion", 1, 0, 1], ["opacity", 100, 10, 100]]
+Global VtColSpec := []
+Global VtStyles := [["Clean", VtDrawClean], ["Genshin", VtDrawGenshin], ["Arcade", VtDrawArcade]]
+Global VtSizes := [[250, 62], [320, 60], [300, 76]]
+Global VtD := {hp: "", streak: "", bleed: "", dead: false, deadAt: 0, shown: 100.0, ghost: 100.0, dk: 0.0, hitAt: 0, popAt: 0, lost: 0, at: 0, t: 0}
+IndDefaults(VtCfg, VtSpec, VtColSpec)
+Global VtStyleSel := IndSelC(VtCfg, "style", [VtStyles[1][1], VtStyles[2][1], VtStyles[3][1]], "vitals")
+
+VtCfgLoad(config)
+{
+    global VtCfg, VtSpec, VtColSpec
+    on := IndCfgFromObj(VtCfg, VtSpec, VtColSpec, config, "vitals")
+    IndApplySize("vitals")
+    WHudSet("vitals", on)
+    LiSync()
+}
+
+VtCfgReset()
+{
+    global VtCfg, VtSpec, VtColSpec
+    IndDefaults(VtCfg, VtSpec, VtColSpec)
+    IndApplySize("vitals")
+    WHudSet("vitals", false)
+    LiSync()
+}
+
+VtPoll(now)
+{
+    global VtD, GmHp, GmStreak, GmBleed, VtCfg, LiWS, LiName
+    if (now - VtD.at < 60)
+        return
+    VtD.at := now
+    if (now - VtD.deadAt >= 400) {
+        VtD.deadAt := now
+        chars := (LiWS && LiName != "") ? LiFind(LiWS, "Players") : 0
+        VtD.dead := chars && !LiFind(chars, LiName)
+    }
+    t := Trim(GmText(GmNode(GmHp)))
+    hp := RegExMatch(t, "^\d+$") ? Integer(t) : ""
+    if (hp != "" && VtD.hp = "")
+        VtD.shown := hp, VtD.ghost := hp
+    else if (hp != "" && hp < VtD.hp)
+        VtD.hitAt := now, VtD.lost := VtD.hp - hp
+    VtD.hp := hp
+    t := Trim(GmText(GmNode(GmStreak)))
+    st := RegExMatch(t, "^\d+$") ? Integer(t) : ""
+    if (st != "" && VtD.streak != "" && st > VtD.streak)
+        VtD.popAt := now
+    VtD.streak := st
+    VtD.bleed := (hp = 0 && VtCfg["style"] = 2) ? GmParseTime(Trim(GmText(GmNode(GmBleed)))) : ""
+}
+
+VtWant() => IndPreviewing("vitals") || !isAppMinimized || VtD.hp != "" || VtD.streak != ""
+
+VtCalm() => !VtCfg["motion"] || LiCfg["reduce"]
+
+VtMoving()
+{
+    global VtD
+    if (IndPreviewing("vitals"))
+        return true
+    if (VtCalm())
+        return false
+    now := A_TickCount, hp := VtD.hp = "" ? 0 : VtD.hp
+    return Abs(VtD.shown - hp) > 0.2 || Abs(VtD.ghost - hp) > 0.2 || Abs(VtD.dk - (VtD.bleed != "" ? 1 : 0)) > 0.01 || now - VtD.hitAt < 900 || now - VtD.popAt < 1000
+        || (hp > 0 && hp <= 30) || Mod(now, 4000) < 1000
+}
+
+; what is drawn, with the bar values eased: the bar slides to the new health, a light trail stays a moment where it was and then drains.
+; The preview loops a new streak, a hit and being down.
+VtShown()
+{
+    global VtD, VtCfg
+    now := A_TickCount
+    if (IndPreviewing("vitals")) {
+        ph := Mod(now, 4800)
+        dead := false, hp := ph < 1600 ? 100 : ph < 3200 ? 62 : 0, streak := 19, lost := ph < 3200 ? 38 : 62, bleed := ph < 3200 ? "" : 42 - (ph - 3200) // 1000
+        hitAt := ph >= 3200 ? now - (ph - 3200) : ph >= 1600 ? now - (ph - 1600) : now - 99999
+        popAt := ph < 1600 ? now - ph : now - 99999
+    } else
+        dead := VtD.dead, hp := VtD.dead ? 0 : VtD.hp, streak := VtD.streak, hitAt := VtD.hitAt, popAt := VtD.popAt, lost := VtD.lost, bleed := VtD.dead ? "" : VtD.bleed
+    calm := VtCalm()
+    dt := Min(0.1, Max(0.0, (now - VtD.t) / 1000)), VtD.t := now
+    tgt := hp = "" ? 0 : Min(100, hp)
+    dt2 := bleed != "" ? 1.0 : 0.0
+    VtD.dk := calm ? dt2 : VtD.dk + (dt2 - VtD.dk) * Min(1.0, dt * 10)
+    if (calm)
+        VtD.shown := tgt, VtD.ghost := tgt
+    else {
+        VtD.shown += (tgt - VtD.shown) * Min(1.0, dt * 12)
+        if (VtD.ghost < VtD.shown)
+            VtD.ghost := VtD.shown
+        else if (now - hitAt > 420)
+            VtD.ghost += (VtD.shown - VtD.ghost) * Min(1.0, dt * 4)
+    }
+    return {hp: hp, shown: VtD.shown / 100, ghost: VtD.ghost / 100, streak: streak, lost: lost, bleed: bleed, dead: dead, dk: VtD.dk, now: now, calm: calm
+        , hit: calm ? 1.0 : Min(1.0, (now - hitAt) / 700), pop: calm ? 1.0 : Min(1.0, (now - popAt) / 900), showHp: VtCfg["hp"], showSt: VtCfg["streak"]}
+}
+
+WHudDrawVitals(W, H)
+{
+    global VtCfg, VtStyles, NLAlphaPage, NLG
+    prev := NLAlphaPage
+    NLAlphaPage := prev * VtCfg["opacity"] / 100
+    d := VtShown()
+    if (!d.showHp && !d.showSt)
+        NLText("Health and streak are both off", 0, 0, SPCol("Muted"), NLFontSm, W, H - 4, 1, 1)
+    else {
+        dx := d.hit < 0.4 ? Sin(d.now / 16) * 3 * (1 - d.hit / 0.4) : 0
+        DllCall("gdiplus\GdipTranslateWorldTransform", "Ptr", NLG, "Float", dx, "Float", 0, "Int", 0)
+        VtStyles[VtCfg["style"]][2].Call(W, H, d)
+        DllCall("gdiplus\GdipTranslateWorldTransform", "Ptr", NLG, "Float", -dx, "Float", 0, "Int", 0)
+    }
+    NLAlphaPage := prev
+}
+
+; ----- shared drawing -----
+VtFont(px, style)
+{
+    static fonts := Map()
+    key := px "|" style
+    if (!fonts.Has(key))
+        fonts[key] := NLMakeFont("Segoe UI", px, style)
+    return fonts[key]
+}
+
+VtLow(d) => (!d.dead && d.hp != "" && d.hp > 0 && d.hp <= 30) ? (d.calm ? 1.0 : 0.5 + 0.5 * Sin(d.now / 1000 * 6)) : 0.0
+
+VtHpText(d) => d.dead ? "DEAD" : d.hp = "" ? "--" : d.hp = 0 ? "DOWN" : d.hp
+
+VtHpRGB(k) => k > 0.6 ? [94, 224, 140] : k > 0.3 ? [255, 196, 77] : [240, 95, 95]
+
+VtCol(c, a := 255, k := 1.0) => NLC(Min(255, Round(c[1] * k)), Min(255, Round(c[2] * k)), Min(255, Round(c[3] * k)), a)
+
+VtPoly(pts, argb, brush := 0)
+{
+    global NLG
+    buf := Buffer(pts.Length * 4)
+    for i, v in pts
+        NumPut("Float", v, buf, (i - 1) * 4)
+    DllCall("gdiplus\GdipFillPolygon", "Ptr", NLG, "Ptr", brush ? brush : NLBrush(argb), "Ptr", buf, "Int", pts.Length // 2, "Int", 0)
+    if (brush)
+        DllCall("gdiplus\GdipDeleteBrush", "Ptr", brush)
+}
+
+VtPolyLine(pts, argb, wd)
+{
+    global NLG
+    buf := Buffer(pts.Length * 4)
+    for i, v in pts
+        NumPut("Float", v, buf, (i - 1) * 4)
+    DllCall("gdiplus\GdipDrawPolygon", "Ptr", NLG, "Ptr", NLPen(argb, wd, 1), "Ptr", buf, "Int", pts.Length // 2)
+}
+
+; drawing after this only lands inside the polygon, until VtUnclip
+VtClip(pts)
+{
+    global NLG
+    state := 0, path := 0
+    DllCall("gdiplus\GdipSaveGraphics", "Ptr", NLG, "UInt*", &state)
+    buf := Buffer(pts.Length * 4)
+    for i, v in pts
+        NumPut("Float", v, buf, (i - 1) * 4)
+    DllCall("gdiplus\GdipCreatePath", "Int", 0, "Ptr*", &path)
+    DllCall("gdiplus\GdipAddPathPolygon", "Ptr", path, "Ptr", buf, "Int", pts.Length // 2)
+    DllCall("gdiplus\GdipSetClipPath", "Ptr", NLG, "Ptr", path, "Int", 1)
+    DllCall("gdiplus\GdipDeletePath", "Ptr", path)
+    return state
+}
+
+VtUnclip(state) => DllCall("gdiplus\GdipRestoreGraphics", "Ptr", NLG, "UInt", state)
+
+; a slanted bar from x0 to x1
+VtSkew(x0, y, x1, h, sk)
+{
+    x1 := Max(x1, x0 + sk)
+    return [x0 + sk, y, x1, y, x1 - sk, y + h, x0, y + h]
+}
+
+; a star with n points between the radii r1 and r2
+VtStarPts(cx, cy, n, r1, r2, rot)
+{
+    pts := []
+    Loop n * 2 {
+        a := rot + (A_Index - 1) * 3.141592653589793 / n - 1.5707963267948966
+        r := Mod(A_Index, 2) ? r1 : r2
+        pts.Push(cx + Cos(a) * r, cy + Sin(a) * r)
+    }
+    return pts
+}
+
+VtHeart(cx, cy, s, argb)
+{
+    NLDisc(cx - s * 0.5, cy - s * 0.2, s * 0.56, argb)
+    NLDisc(cx + s * 0.5, cy - s * 0.2, s * 0.56, argb)
+    VtPoly([cx - s * 1.04, cy + s * 0.02, cx + s * 1.04, cy + s * 0.02, cx, cy + s * 1.1], argb)
+}
+
+; sparks flying out of a point, e: 0 .. 1
+VtBurst(cx, cy, e, c)
+{
+    Loop 8 {
+        a := (A_Index - 1) * 0.785398 + 0.39
+        dist := 10 + 22 * e
+        NLDisc(cx + Cos(a) * dist, cy + Sin(a) * dist, 2.2 * (1 - e) + 0.6, VtCol(c, Round(255 * (1 - e))))
+    }
+}
+
+VtOutText(txt, x, y, argb, font, w, h, ha, oc)
+{
+    for o in [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]
+        NLText(txt, x + o[1], y + o[2], oc, font, w, h, ha, 1)
+    NLText(txt, x, y, argb, font, w, h, ha, 1)
+}
+
+; a light band that runs along a filled bar every few seconds
+VtSheen(x, y, fw, h, d)
+{
+    if (d.calm)
+        return
+    s := Mod(d.now, 4000) / 1000
+    if (s >= 1)
+        return
+    sx := x + s * (fw + 24) - 12
+    if (sx > x + 1 && sx < x + fw - 7)
+        NLRR(sx, y, 6, h, Min(3, h / 2), NLC(255, 255, 255, Round(90 * Sin(s * 3.14159))))
+}
+
+; ----- styles: VtDrawXxx(W, H, d). To add one: write the function, add [name, function] to VtStyles and its [width, height] to VtSizes.
+VtDrawClean(W, H, d)
+{
+    global NLStyle
+    r := NLStyle = "fat" ? 0 : 1
+    sx := d.showSt ? (d.showHp ? W - 84 : (W - 68) / 2) : W
+    if (d.showHp) {
+        c := VtHpRGB(d.shown), low := VtLow(d)
+        VtHeart(27, 21, 8 * (1 + 0.15 * low), VtCol(c))
+        txt := VtHpText(d), f := VtFont(20, 1)
+        NLText(txt, 42, 5, SPCol("Text"), f, 96, 30, 0, 1)
+        NLText("HP", 42 + NLTextW(txt, f) + 5, 10, SPCol("Muted"), NLFontSm, 30, 24, 0, 1)
+        x := 18, y := 41, w := sx - 32, h := 8
+        if (low > 0)
+            NLRR(x - 3, y - 3, w + 6, h + 6, 7 * r, NLC(240, 95, 95, Round(70 * low)))
+        NLRR(x, y, w, h, 4 * r, SPCol("Track"))
+        if (d.ghost > d.shown)
+            NLRR(x, y, Max(h, w * d.ghost), h, 4 * r, NLC(255, 255, 255, 150))
+        fw := w * d.shown
+        if (fw >= 2) {
+            CpkFill(CpkLinear(x, y, x + w, y, VtCol(c, 255, 0.7), VtCol(c)), x, y, fw, h, Min(4 * r, fw / 2))
+            NLRR(x + 2, y + 1, Max(0, fw - 4), 2, r, NLC(255, 255, 255, 70))
+            VtSheen(x, y, fw, h, d)
+        }
+        if (d.hit < 1)
+            NLRR(x, y, w, h, 4 * r, NLC(255, 70, 70, Round(110 * (1 - d.hit))))
+    }
+    if (d.showSt) {
+        gold := [255, 205, 90], e := d.pop, k := d.calm ? 1.0 : 1 + 0.45 * (1 - e) ** 2
+        NLRR(sx, 11, 68, 38, 10 * r, SPCol("Pill"))
+        if (e < 1)
+            VtBurst(sx + 18, 30, e, gold)
+        VtPoly(VtStarPts(sx + 18, 30, 4, 9 * k, 3.4 * k, (1 - e) * 1.6), VtCol(gold))
+        NLText(d.streak = "" ? "--" : d.streak, sx + 31, 11, SPCol("Text"), VtFont(17, 1), 37, 24, 0, 1)
+        NLText("STREAK", sx + 31, 31, SPCol("Muted"), VtFont(8, 1), 37, 14, 0, 1)
+    }
+}
+
+; like its HUD: a dark round badge with the streak where the level would be, a thick green health bar with the number inside it,
+; and while you are down a blue bar slides out under it that drains with the bleed-out
+VtDrawGenshin(W, H, d)
+{
+    global NLAlphaPage
+    cy := H / 2
+    if (d.showSt) {
+        cx := d.showHp ? 32 : W / 2, e := d.pop, k := d.calm ? 1.0 : 1 + 0.2 * (1 - e) ** 2
+        if (e < 1)
+            DllCall("gdiplus\GdipDrawEllipse", "Ptr", NLG, "Ptr", NLPen(NLC(120, 190, 255, Round(200 * (1 - e))), 2, 0)
+                , "Float", cx - 21 - 14 * e, "Float", cy - 21 - 14 * e, "Float", 42 + 28 * e, "Float", 42 + 28 * e)
+        NLDisc(cx, cy + 1.5, 21 * k, NLC(0, 0, 0, 60))
+        NLDisc(cx, cy, 20 * k, NLC(26, 30, 46, 240))
+        VtPoly(VtStarPts(cx, cy - 9, 4, 5, 1.8, (1 - e) * 1.6), NLC(255, 255, 255, 230))
+        NLText(d.streak = "" ? "--" : d.streak, cx - 20, cy - 4, NLC(255, 255, 255), VtFont(13, 1), 40, 18, 1, 1)
+    }
+    if (!d.showHp)
+        return
+    bx := d.showSt ? 60 : 18, bw := W - bx - 16, low := VtLow(d)
+    hh := 13, hy := cy - 6.5 - 6.5 * d.dk, ry := cy + 3, rh := 11
+    c := d.shown > 0.3 ? [100, 222, 70] : [236, 84, 72]
+    if (low > 0)
+        NLRR(bx - 4, hy - 4, bw + 8, hh + 8, 10, NLC(236, 84, 72, Round(80 * low)))
+    NLRR(bx, hy, bw, hh, hh / 2, NLC(16, 20, 32, 170))
+    if (d.ghost > d.shown)
+        NLRR(bx, hy, Max(hh, bw * d.ghost), hh, hh / 2, NLC(255, 255, 255, 170))
+    fw := bw * d.shown
+    if (fw >= 2) {
+        CpkFill(CpkLinear(0, hy, 0, hy + hh, VtCol(c, 255, 1.12), VtCol(c, 255, 0.92)), bx, hy, fw, hh, Min(hh / 2, fw / 2))
+        VtSheen(bx, hy, fw, hh, d)
+    }
+    if (d.hit < 1)
+        NLRR(bx, hy, bw, hh, hh / 2, NLC(255, 90, 80, Round(120 * (1 - d.hit))))
+    VtOutText(VtHpText(d), bx, hy - 1, NLC(255, 255, 255), VtFont(9, 1), bw, hh + 2, 1, NLC(0, 40, 0, 90))
+    if (d.dk < 0.02)
+        return
+    prev := NLAlphaPage
+    NLAlphaPage := prev * d.dk
+    rk := d.bleed != "" ? Max(0.0, Min(1.0, d.bleed / 60)) : 0.0, rw := bw * d.dk
+    NLRR(bx, ry, rw, rh, rh / 2, NLC(16, 20, 32, 170))
+    if (rw * rk >= 2)
+        CpkFill(CpkLinear(0, ry, 0, ry + rh, NLC(110, 196, 255), NLC(62, 150, 240)), bx, ry, rw * rk, rh, Min(rh / 2, rw * rk / 2))
+    if (d.bleed != "")
+        VtOutText(Format("{}:{:02}", d.bleed // 60, Mod(d.bleed, 60)), bx, ry - 1, NLC(255, 255, 255), VtFont(8, 1), bw, rh + 2, 1, NLC(0, 20, 60, 90))
+    NLAlphaPage := prev
+}
+
+; loud and bouncy: a slanted bar in pink to cyan with stripes that slide every few seconds, a big outlined number, the hit floating up,
+; and the streak in a spinning star burst
+VtDrawArcade(W, H, d)
+{
+    pink := [255, 86, 170], cyan := [80, 220, 255]
+    stW := d.showSt ? 88 : 0
+    if (d.showHp) {
+        x0 := 22, x1 := W - 22 - stW, by := 42, bh := 16, sk := 8, low := VtLow(d)
+        txt := VtHpText(d), f := VtFont(26, 3)
+        VtOutText(txt, x0, 4, NLC(255, 255, 255), f, 130, 36, 0, NLC(40, 10, 60, 230))
+        NLText("HP", x0 + NLTextW(txt, f) + 6, 14, VtCol(pink), VtFont(12, 3), 40, 20, 0, 1)
+        if (d.hit < 1 && d.lost > 0)
+            VtOutText("-" d.lost, x1 - 70, 10 - 14 * d.hit, NLC(255, 90, 90, Round(255 * (1 - d.hit))), VtFont(16, 3), 70, 24, 2, NLC(40, 0, 20, Round(200 * (1 - d.hit))))
+        if (low > 0)
+            VtPoly(VtSkew(x0 - 4, by - 4, x1 + 4, bh + 8, sk), NLC(255, 60, 90, Round(90 * low)))
+        VtPoly(VtSkew(x0 + 2, by + 3, x1 + 2, bh, sk), NLC(0, 0, 0, 90))
+        VtPoly(VtSkew(x0, by, x1, bh, sk), NLC(20, 14, 40, 230))
+        if (d.ghost > d.shown)
+            VtPoly(VtSkew(x0, by, x0 + (x1 - x0) * d.ghost, bh, sk), NLC(255, 255, 255, 190))
+        fx := x0 + (x1 - x0) * d.shown
+        if (fx > x0 + 2) {
+            a := d.shown > 0.3 ? pink : [255, 60, 60], b := d.shown > 0.3 ? cyan : [255, 170, 60]
+            body := VtSkew(x0, by, fx, bh, sk)
+            VtPoly(body, 0, CpkLinear(x0, 0, x1, 0, VtCol(a), VtCol(b)))
+            st := VtClip(body)
+            off := d.calm ? 0 : 16 * Min(1.0, Mod(d.now, 4000) / 1000)
+            Loop Ceil((x1 - x0) / 16) + 2
+                VtPoly(VtSkew(x0 - 32 + (A_Index - 1) * 16 + off, by, x0 - 32 + (A_Index - 1) * 16 + off + 14, bh, 6), NLC(255, 255, 255, 40))
+            VtUnclip(st)
+            VtPoly(VtSkew(x0 + 3, by + 2, fx - 3, 3, 1.5), NLC(255, 255, 255, 110))
+        }
+        if (d.hit < 1)
+            VtPoly(VtSkew(x0, by, x1, bh, sk), NLC(255, 60, 90, Round(130 * (1 - d.hit))))
+        VtPolyLine(VtSkew(x0, by, x1, bh, sk), NLC(255, 255, 255, 210), 1.5)
+    }
+    if (d.showSt) {
+        cx := d.showHp ? W - 52 : W / 2, cy := H / 2 - 2, e := d.pop, k := d.calm ? 1.0 : 1 + 0.35 * (1 - e) ** 2
+        rot := (1 - e) * 1.2
+        if (e < 1)
+            VtBurst(cx, cy, e, [255, 214, 74])
+        VtPoly(VtStarPts(cx + 2, cy + 3, 12, 28 * k, 20 * k, rot), NLC(0, 0, 0, 80))
+        pts := VtStarPts(cx, cy, 12, 28 * k, 20 * k, rot)
+        VtPoly(pts, 0, CpkLinear(cx, cy - 28, cx, cy + 28, NLC(255, 226, 90), NLC(255, 140, 40)))
+        VtPolyLine(pts, NLC(90, 30, 0, 220), 1.5)
+        VtOutText(d.streak = "" ? "--" : d.streak, cx - 30, cy - 17, NLC(255, 255, 255), VtFont(19, 3), 60, 28, 1, NLC(120, 40, 0, 230))
+        VtPoly(VtSkew(cx - 27, cy + 13, cx + 27, 13, 4), VtCol(pink))
+        NLText("STREAK", cx - 27, cy + 12, NLC(255, 255, 255), VtFont(8, 3), 54, 15, 1, 1)
+    }
+}
+
+SPRowsVitals()
+{
+    global VtCfg, VtStyleSel, WH, VtBorderSel, VtGradSel
+    SPToggleRow("t_vt_on", "Health and streak", WH["vitals"].on, IndToggle.Bind("vitals"), true)
+    SPToggleRow("t_vt_hp", "Health bar", VtCfg["hp"], IndFlip.Bind(VtCfg, "hp", "vitals"), true)
+    SPToggleRow("t_vt_st", "Survival streak", VtCfg["streak"], IndFlip.Bind(VtCfg, "streak", "vitals"), true)
+    SPDropRow("p_vt_style", "Style", VtStyleSel)
+    SPToggleRow("t_vt_motion", "Animations", VtCfg["motion"], IndFlip.Bind(VtCfg, "motion", "vitals"), true)
+    SPSliderRow("s_vt_op", "Opacity (%)", 10, 100, VtCfg["opacity"], IndSet.Bind(VtCfg, "opacity", "vitals"))
+    SPRowsHudStyle(WH["vitals"], VtBorderSel, VtGradSel, "vt")
+    SPButtonRow("b_vt_place", "Back to the default place", "Reset", IndResetPlace.Bind("vitals"))
+    SPButtonRow("b_vt_prev", "Show it for a moment", "Preview", IndPreview.Bind("vitals"))
+}
+
+NLPageVitals(x, y)
+{
+    global VtCfg, VtStyleSel, WH, VtBorderSel, VtGradSel
+    bw := NLBoxW(), rx := x + bw + 8
+    NLGroup("Health and streak", x, y, bw, 300)
+    NLToggleRow("t_vt_on", "Health and streak", WH["vitals"].on, IndToggle.Bind("vitals"))
+    NLToggleRow("t_vt_hp", "Health bar", VtCfg["hp"], IndFlip.Bind(VtCfg, "hp", "vitals"))
+    NLToggleRow("t_vt_st", "Streak", VtCfg["streak"], IndFlip.Bind(VtCfg, "streak", "vitals"))
+    NLSelRowS("p_vt_style", "Style", VtStyleSel)
+    NLButtonRow("b_vt_place", "Default place", IndResetPlace.Bind("vitals"))
+    NLButtonRow("b_vt_prev", "Preview", IndPreview.Bind("vitals"))
+    NLGroup("Look", rx, y, bw, 300)
+    NLToggleRow("t_vt_motion", "Animations", VtCfg["motion"], IndFlip.Bind(VtCfg, "motion", "vitals"))
+    NLSliderRow("s_vt_op", "Opacity", 10, 100, VtCfg["opacity"], IndSet.Bind(VtCfg, "opacity", "vitals"))
+    NLRowsHudStyle(WH["vitals"], VtBorderSel, VtGradSel, "vt")
+}
+
+SPTips["t_vt_on"] := "Shows your health and streak."
+SPTips["t_vt_hp"] := "Health bar."
+SPTips["t_vt_st"] := "Rounds survived in a row."
+SPTips["p_vt_style"] := "Clean, Genshin or Arcade. Genshin shows the bleed-out timer when you're down."
+SPTips["t_vt_motion"] := "Animations on hits, low health and new streaks."
+SPTips["s_vt_op"] := "Opacity."
+SPTips["b_vt_place"] := "Moves it back to the bottom left."
+SPTips["b_vt_prev"] := "Shows it for a few seconds."
+
 Global WH := Map()
 WH["mbtn"] := {id: "mbtn", bg: false, border: false, scale: 100, bstyle: 0, grad: 0, w: 160, h: 196, on: false, custom: false, x: 304, y: A_ScreenHeight - 230, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 WH["keys"] := {id: "keys", bg: false, border: false, scale: 100, bstyle: 0, grad: 0, w: 270, h: 100, on: false, custom: false, x: 8, y: A_ScreenHeight - 200, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
@@ -18961,11 +19622,13 @@ WH["strafer"] := {id: "strafer", bg: true, border: true, scale: 100, bstyle: 0, 
 WH["fps"] := {id: "fps", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 190, h: 92, on: false, custom: false, x: A_ScreenWidth // 2 - 95, y: 10, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 WH["speed"] := {id: "speed", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 210, h: 44, on: false, custom: false, x: A_ScreenWidth // 2 - 105, y: A_ScreenHeight - 200, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 WH["round"] := {id: "round", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 190, h: 44, on: false, custom: false, x: A_ScreenWidth // 2 - 95, y: 110, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
-WH["mates"] := {id: "mates", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 252, h: 56, maxh: 34 + 60 * 22, on: false, custom: false, x: 24, y: A_ScreenHeight // 2 - 60, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
+WH["mates"] := {id: "mates", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 252, h: 74, maxh: 46 + 60 * 28, on: false, custom: false, x: 24, y: A_ScreenHeight // 2 - 60, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 WH["feed"] := {id: "feed", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 300, h: 40, maxh: 16 + 8 * 28, on: false, custom: false, x: A_ScreenWidth - 324, y: 260, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
+WH["vitals"] := {id: "vitals", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 250, h: 62, on: false, custom: false, x: 24, y: A_ScreenHeight - 260, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 WH["special"] := {id: "special", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 270, h: 46, on: false, custom: false, x: A_ScreenWidth // 2 - 135, y: 170, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 Global SrBorderSel := HStyleBorderSelC(WH["special"]), SrGradSel := HStyleGradSelC(WH["special"])
 Global KfBorderSel := HStyleBorderSelC(WH["feed"]), KfGradSel := HStyleGradSelC(WH["feed"])
+Global VtBorderSel := HStyleBorderSelC(WH["vitals"]), VtGradSel := HStyleGradSelC(WH["vitals"])
 Global SpBorderSel := HStyleBorderSelC(WH["speed"]), SpGradSel := HStyleGradSelC(WH["speed"])
 Global RnBorderSel := HStyleBorderSelC(WH["round"]), RnGradSel := HStyleGradSelC(WH["round"])
 Global MtBorderSel := HStyleBorderSelC(WH["mates"]), MtGradSel := HStyleGradSelC(WH["mates"])
@@ -19527,6 +20190,7 @@ WHudDrawFrame(wd, preview)
         case "mates": WHudDrawMates(W, H)
         case "special": WHudDrawSpecial(W, H)
         case "feed": WHudDrawFeed(W, H)
+        case "vitals": WHudDrawVitals(W, H)
     }
     SPKeyGradIdx := 0
 }
@@ -19544,9 +20208,9 @@ WHudRenderInner(wd)
     DllCall("gdiplus\GdipResetWorldTransform", "Ptr", wd.g)
     DllCall("gdiplus\GdipGraphicsClear", "Ptr", wd.g, "UInt", 0)
     if (wd.id = "mates")
-        wd.h := 34 + Min(60, Max(1, MtShown().list.Length)) * 22
+        wd.h := 46 + Min(60, Max(1, MtShown().list.Length)) * 28
     if (wd.id = "feed")
-        wd.h := 12 + Max(1, KfShown().Length) * 28
+        wd.h := 12 + Round(Max(1.0, KfSlots()) * 28)
     W := wd.w, H := wd.h
     if (wap < 1)
         HAnimXf(wd.g, W / 2, H / 2, sc, wap)
