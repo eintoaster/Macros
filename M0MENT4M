@@ -14631,14 +14631,14 @@ SPPageLive()
 ; terrain the floor is a guess from where you last stood and the marker looks faint and dashed).
 
 ; ===== build-dependent values: everything that can break when Roblox updates is in this section =====
-; Offsets read on 2026-12-09 for the Roblox build below. Anything marked MEASURED was measured in the game, not dumped.
+; Offsets read on 2026-12-17 for the Roblox build below. Anything marked MEASURED was measured in the game, not dumped.
 ; After a Roblox update the indicators stay off until this section is replaced with the new build's values.
-Global LiBuild := "version-70bb79661b974de9"
-Global LiOff := Map("FakeDataModel_Pointer", 162656136, "FakeDataModel_RealDataModel", 504
+Global LiBuild := "version-dd5930ab197f4590"
+Global LiOff := Map("FakeDataModel_Pointer", 164176976, "FakeDataModel_RealDataModel", 504
     , "Instance_NameContainer", 104, "Instance_Name", 0, "Instance_Parent", 96, "Instance_ChildrenStart", 112, "Instance_ChildrenEnd", 8
-    , "Instance_ClassDescriptor", 24, "Instance_ClassName", 8, "Player_LocalPlayer", 280, "Workspace_CurrentCamera", 1200
+    , "Instance_ClassDescriptor", 24, "Instance_ClassName", 8, "Player_LocalPlayer", 280, "Workspace_CurrentCamera", 1232
     , "GuiObject_Text", 2616, "Primitive_Size", 452, "BasePart_Primitive", 376, "BasePart_Transparency", 280, "Primitive_Position", 212, "Primitive_Rotation", 176
-    , "Camera_FieldOfView", 296, "Camera_Position", 228, "Camera_Rotation", 192, "Camera_ViewportSize", 708)  ; Camera_FieldOfView: dumper only candidate (296), not confirmed; LiFovRad rejects an implausible read
+    , "Camera_FieldOfView", 296, "Camera_Position", 228, "Camera_Rotation", 192, "Camera_ViewportSize", 708)  ; Camera_FieldOfView: confirmed this build, default 70 deg in radians
 Global LiGravity := 51.0        ; MEASURED in Evade, studs per second squared
 Global GrRange := 94          ; MEASURED by you: the farthest the Grapple Hook reaches, in studs
 Global LiRootH := 2.75          ; MEASURED in Evade: a root part stands this far above a flat floor top
