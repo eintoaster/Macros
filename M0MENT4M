@@ -14631,9 +14631,9 @@ SPPageLive()
 ; terrain the floor is a guess from where you last stood and the marker looks faint and dashed).
 
 ; ===== build-dependent values: everything that can break when Roblox updates is in this section =====
-; Offsets read on 2026-12-17 for the Roblox build below. Anything marked MEASURED was measured in the game, not dumped.
+; Offsets read on 2026-12-18 for the Roblox build below. Anything marked MEASURED was measured in the game, not dumped.
 ; After a Roblox update the indicators stay off until this section is replaced with the new build's values.
-Global LiBuild := "version-dd5930ab197f4590"
+Global LiBuild := "version-43c2aca1168645f1"
 Global LiOff := Map("FakeDataModel_Pointer", 164176976, "FakeDataModel_RealDataModel", 504
     , "Instance_NameContainer", 104, "Instance_Name", 0, "Instance_Parent", 96, "Instance_ChildrenStart", 112, "Instance_ChildrenEnd", 8
     , "Instance_ClassDescriptor", 24, "Instance_ClassName", 8, "Player_LocalPlayer", 280, "Workspace_CurrentCamera", 1232
