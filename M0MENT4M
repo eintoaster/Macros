@@ -4,7 +4,7 @@
 ; (c) 2026 yeko333 & Aimwhere_. All rights reserved.
 ; Do not edit, reupload, sell, or claim it as your own.
 ; Do not copy its code into other macros or feed it to AI tools to make one.
-#SingleInstance Force
+#SingleInstance Force    
 InstallKeybdHook(true, true)
 InstallMouseHook(true, true)
 #MaxThreads 255                    ; (the default of 10 can make a hotkey get ignored while many timers are running) i would not change ts 
