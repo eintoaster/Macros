@@ -18,7 +18,7 @@ for _d in ["configs", "tools", "companion"] {
     if (DirExist(AppBase "\" _d) && !DirExist(AppDir "\" _d))
         try DirMove(AppBase "\" _d, AppDir "\" _d)
 }
-Global DebugLogOn := false
+Global DebugLogOn := (FileExist(AppDir "\debug.on") || FileExist(AppBase "\debug.on")) ? true : false
 SetKeyDelay(-1, -1)
 SetWinDelay(-1)
 SetControlDelay(-1)
@@ -2540,8 +2540,21 @@ Watch() {
     r := 0
     ok := DllCall('SendMessageTimeoutW', 'Ptr', mainHwnd, 'UInt', 0, 'Ptr', 0, 'Ptr', 0, 'UInt', 0x2, 'UInt', 1000, 'Ptr*', &r)
     hung := ok ? 0 : hung + 1
+    if (FileExist(A_ScriptDir '\hk.debug'))
+        try FileAppend(A_TickCount ' watch ok=' ok ' hung=' hung ' hwnd=' mainHwnd Chr(10), A_ScriptDir '\hk.watch')
     if (hung >= 3) {
+        try {
+            lf := A_ScriptDir '\..\configs\hang.log'
+            if (FileExist(lf) && FileGetSize(lf) > 50000)
+                FileDelete(lf)
+            FileAppend(FormatTime(, 'yyyy-MM-dd HH:mm:ss') '  the main script stopped responding; the hotkey helper closed itself' Chr(10), lf)
+        }
         ExitApp
+    }
+    if (fired > 0 && FileExist(A_ScriptDir '\hk.debug')) {
+        f := FileOpen(A_ScriptDir '\hk.count', 'w')
+        f.Write(fired)
+        f.Close()
     }
 }
 Jump() {
@@ -2650,9 +2663,16 @@ HkHelperStart()
     HkHelperOK := false
 }
 
-; (no log in the release)
+; a short note in configs\hang.log (always on, kept small)
 HangNote(msg)
 {
+    try {
+        DirCreate(AppDir "\configs")
+        lf := AppDir "\configs\hang.log"
+        if (FileExist(lf) && FileGetSize(lf) > 50000)
+            FileDelete(lf)
+        FileAppend(FormatTime(, "yyyy-MM-dd HH:mm:ss") "  " msg "`n", lf)
+    }
 }
 
 HkHelperStop(*)
@@ -14628,10 +14648,10 @@ SPPageLive()
 ; terrain the floor is a guess from where you last stood and the marker looks faint and dashed).
 
 ; ===== build-dependent values: everything that can break when Roblox updates is in this section =====
-; Offsets read on 2026-12-19 for the Roblox build below. Anything marked MEASURED was measured in the game, not dumped.
+; Offsets read on 2026-12-20 for the Roblox build below. Anything marked MEASURED was measured in the game, not dumped.
 ; After a Roblox update the indicators stay off until this section is replaced with the new build's values.
 Global LiBuild := "version-c1f9d027352b4852"
-Global LiOff := Map("FakeDataModel_Pointer", 155243088, "FakeDataModel_RealDataModel", 504
+Global LiOff := Map("FakeDataModel_Pointer", 155243344, "FakeDataModel_RealDataModel", 504
     , "Instance_NameContainer", 104, "Instance_Name", 0, "Instance_Parent", 96, "Instance_ChildrenStart", 112, "Instance_ChildrenEnd", 8
     , "Instance_ClassDescriptor", 24, "Instance_ClassName", 8, "Player_LocalPlayer", 280, "Workspace_CurrentCamera", 1232
     , "GuiObject_Text", 2616, "Primitive_Size", 452, "BasePart_Primitive", 376, "BasePart_Transparency", 280, "Primitive_Position", 212, "Primitive_Rotation", 176
@@ -21575,6 +21595,7 @@ if (A_Args.Length >= 2)
 runf := A_ScriptDir '\fps.run'
 outf := A_ScriptDir '\fps.txt'
 csv := A_ScriptDir '\fps_0.csv'
+pmlog := A_ScriptDir '\pm.log'
 pmImage := (A_Args.Length >= 2) ? '' : 'PresentMon.exe'
 hdr := '', startedAt := 0, openErr := '', nread := 0, nrows := 0, nlines := 0
 pmPid := 0, fh := 0, rest := '', col := 0, q := [], total := 0.0, lastFrame := 0, restartAt := 0, status := 'Waiting for Roblox', lastWrite := 0
@@ -21590,7 +21611,9 @@ Tick() {
         StopPM()
     if (pmPid) {
         if (!ProcessExist(pmPid)) {
-            status := 'PresentMon stopped'
+            msg := ''
+            try msg := Trim(FileRead(pmlog))
+            status := 'PresentMon stopped' . (msg != '' ? ': ' . SubStr(StrReplace(msg, Chr(10), ' '), 1, 160) : '')
             pmPid := 0
         } else if (A_TickCount > restartAt) {
             StopPM()
@@ -21613,7 +21636,8 @@ StartPM() {
     global
     KillOldPM()
     csv := A_ScriptDir '\fps_' A_TickCount '.csv'
-    cmd := A_ComSpec ' /c "' pmCmd ' --process_name RobloxPlayerBeta.exe --process_name Windows10Universal.exe --output_stdout --no_console_stats --v1_metrics --session_name M0MENT4M --stop_existing_session > "' csv '" 2> nul"'
+    try FileDelete(pmlog)
+    cmd := A_ComSpec ' /c "' pmCmd ' --process_name RobloxPlayerBeta.exe --process_name Windows10Universal.exe --output_stdout --no_console_stats --v1_metrics --session_name M0MENT4M --stop_existing_session > "' csv '" 2> "' pmlog '""'
     pid := 0
     try {
         Run(cmd, A_ScriptDir, 'Hide', &pid)
