@@ -18,7 +18,7 @@ for _d in ["configs", "tools", "companion"] {
     if (DirExist(AppBase "\" _d) && !DirExist(AppDir "\" _d))
         try DirMove(AppBase "\" _d, AppDir "\" _d)
 }
-Global DebugLogOn := (FileExist(AppDir "\debug.on") || FileExist(AppBase "\debug.on")) ? true : false
+Global DebugLogOn := false
 SetKeyDelay(-1, -1)
 SetWinDelay(-1)
 SetControlDelay(-1)
@@ -2540,21 +2540,8 @@ Watch() {
     r := 0
     ok := DllCall('SendMessageTimeoutW', 'Ptr', mainHwnd, 'UInt', 0, 'Ptr', 0, 'Ptr', 0, 'UInt', 0x2, 'UInt', 1000, 'Ptr*', &r)
     hung := ok ? 0 : hung + 1
-    if (FileExist(A_ScriptDir '\hk.debug'))
-        try FileAppend(A_TickCount ' watch ok=' ok ' hung=' hung ' hwnd=' mainHwnd Chr(10), A_ScriptDir '\hk.watch')
     if (hung >= 3) {
-        try {
-            lf := A_ScriptDir '\..\configs\hang.log'
-            if (FileExist(lf) && FileGetSize(lf) > 50000)
-                FileDelete(lf)
-            FileAppend(FormatTime(, 'yyyy-MM-dd HH:mm:ss') '  the main script stopped responding; the hotkey helper closed itself' Chr(10), lf)
-        }
         ExitApp
-    }
-    if (fired > 0 && FileExist(A_ScriptDir '\hk.debug')) {
-        f := FileOpen(A_ScriptDir '\hk.count', 'w')
-        f.Write(fired)
-        f.Close()
     }
 }
 Jump() {
@@ -2663,16 +2650,9 @@ HkHelperStart()
     HkHelperOK := false
 }
 
-; a short note in configs\hang.log (always on, kept small)
+; (no log in the release)
 HangNote(msg)
 {
-    try {
-        DirCreate(AppDir "\configs")
-        lf := AppDir "\configs\hang.log"
-        if (FileExist(lf) && FileGetSize(lf) > 50000)
-            FileDelete(lf)
-        FileAppend(FormatTime(, "yyyy-MM-dd HH:mm:ss") "  " msg "`n", lf)
-    }
 }
 
 HkHelperStop(*)
@@ -19812,6 +19792,18 @@ TkArt["superstar"] := [
     ["loop", 0xFF8A4FE0, 5, [32, 23.9, 34.9, 30.9, 41.4, 34, 34.9, 36.9, 32, 44.1, 29.1, 36.9, 22.6, 34, 29.1, 30.9]],
     ["poly", 0xFFE9CCFF, [32, 23.9, 34.9, 30.9, 41.4, 34, 34.9, 36.9, 32, 44.1, 29.1, 36.9, 22.6, 34, 29.1, 30.9]]
 ]
+TkArt["shootstar"] := [
+    ["poly", 0xFF7C8CF5, [-47, -40, -14, -32, 14, -16, -6, 14, -22, -6]],
+    ["poly", 0xFFF3B4E4, [-42, -35, -14, -27, 10, -12, 0, 2, -20, -14]],
+    ["line", 0xFFFFFFFF, 4, [-30, -27, -4, -10]],
+    ["loop", 0xFF6F7BF0, 10, [18.4, -22.5, 23.7, -2.3, 43.7, 3.7, 26.1, 15.0, 26.6, 35.9, 10.4, 22.7, -9.3, 29.5, -1.7, 10.1, -14.4, -6.6, 6.5, -5.4]],
+    ["poly", 0xFFFFD24A, [18.4, -22.5, 23.7, -2.3, 43.7, 3.7, 26.1, 15.0, 26.6, 35.9, 10.4, 22.7, -9.3, 29.5, -1.7, 10.1, -14.4, -6.6, 6.5, -5.4]],
+    ["poly", 0xFFFFF3B8, [16.0, -8.7, 18.9, 2.3, 29.8, 5.6, 20.2, 11.8, 20.5, 23.3, 11.6, 16.0, 0.8, 19.8, 4.9, 9.1, -2.0, 0.0, 9.4, 0.7]],
+    ["loop", 0xFF6F7BF0, 5, [-18.4, 26.1, -16.9, 32.0, -11.1, 33.7, -16.2, 37.0, -16.1, 43.1, -20.8, 39.3, -26.5, 41.3, -24.3, 35.6, -27.9, 30.8, -21.9, 31.1]],
+    ["poly", 0xFFFFE88A, [-18.4, 26.1, -16.9, 32.0, -11.1, 33.7, -16.2, 37.0, -16.1, 43.1, -20.8, 39.3, -26.5, 41.3, -24.3, 35.6, -27.9, 30.8, -21.9, 31.1]],
+    ["loop", 0xFF6F7BF0, 5, [40.2, -41.9, 41.4, -37.3, 45.9, -36.0, 42.0, -33.4, 42.1, -28.7, 38.4, -31.7, 34.0, -30.1, 35.7, -34.5, 32.8, -38.3, 37.5, -38.0]],
+    ["poly", 0xFFFFE88A, [40.2, -41.9, 41.4, -37.3, 45.9, -36.0, 42.0, -33.4, 42.1, -28.7, 38.4, -31.7, 34.0, -30.1, 35.7, -34.5, 32.8, -38.3, 37.5, -38.0]]
+]
 TkArt["cookie"] := [
     ["line", 0xFF7A3F17, 27, [-27, 2, 27, 2]],
     ["line", 0xFF7A3F17, 28, [-2, 16, -15, 35]],
@@ -19942,13 +19934,13 @@ TkArt["note"] := [
 
 ; the color of the glow, rings and card of each kind, and how the kinds are told apart: the collectibles by their own name
 ; (they all have a USB shape inside), the tickets, which are all called Visual, by the words inside them, in this order
-Global TkTint := Map("photo", [124, 200, 242], "superstar", [196, 130, 255], "note", [240, 215, 160], "milk", [190, 220, 250], "cd", [185, 166, 251], "point", [53, 207, 211], "star", [110, 185, 255], "cookie", [233, 150, 75], "elf", [235, 85, 85], "token", [255, 201, 63], "usb", [127, 155, 245], "xp", [169, 136, 255], "ticket", [255, 194, 74])
-Global TkNameOf := Map("photo", "Photograph", "superstar", "Super star", "note", "Note", "milk", "Milk", "cd", "CD", "point", "Point", "star", "Star", "cookie", "Cookie", "elf", "Elf", "token", "Token", "usb", "USB", "xp", "XP", "ticket", "Ticket")
-Global TkOrder := ["star", "superstar", "cookie", "milk", "ticket", "elf", "token", "point", "xp", "usb", "cd", "note", "photo"]
+Global TkTint := Map("shootstar", [255, 222, 110], "photo", [124, 200, 242], "superstar", [196, 130, 255], "note", [240, 215, 160], "milk", [190, 220, 250], "cd", [185, 166, 251], "point", [53, 207, 211], "star", [110, 185, 255], "cookie", [233, 150, 75], "elf", [235, 85, 85], "token", [255, 201, 63], "usb", [127, 155, 245], "xp", [169, 136, 255], "ticket", [255, 194, 74])
+Global TkNameOf := Map("shootstar", "Shooting star", "photo", "Photograph", "superstar", "Super star", "note", "Note", "milk", "Milk", "cd", "CD", "point", "Point", "star", "Star", "cookie", "Cookie", "elf", "Elf", "token", "Token", "usb", "USB", "xp", "XP", "ticket", "Ticket")
+Global TkOrder := ["star", "superstar", "shootstar", "cookie", "milk", "ticket", "elf", "token", "point", "xp", "usb", "cd", "note", "photo"]
 Global TkOwn := Map("Token", "token", "Experience", "xp", "Point", "point", "USB", "usb", "CD", "cd", "Note", "note", "Photograph", "photo")
 Global TkSkip := Map("LoadoutItemGeneric", 1)          ; dropped gear (a defibrillator, for example), not a pickup to count
-Global TkWords := [["superstar", "circlegradient2"], ["cookie", "ginger"], ["cookie", "cookie"], ["milk", "milk"], ["star", "star"]]
-Global TkGroup := Map("photo", "showcol", "superstar", "showtix", "note", "showcol", "milk", "showtix", "cd", "showcol", "point", "showcol", "star", "showtix", "cookie", "showtix", "ticket", "showtix", "elf", "showelf", "token", "showcol", "usb", "showcol", "xp", "showcol")
+Global TkWords := [["shootstar", "circlegradient2"], ["cookie", "ginger"], ["cookie", "cookie"], ["milk", "milk"], ["star", "star"], ["superstar", "DarkFog"]]          ; (the super star has no name of its own inside: it is the one with this effect that is none of the others; the shooting star has a beam as its trail)
+Global TkGroup := Map("shootstar", "showtix", "photo", "showcol", "superstar", "showtix", "note", "showcol", "milk", "showtix", "cd", "showcol", "point", "showcol", "star", "showtix", "cookie", "showtix", "ticket", "showtix", "elf", "showelf", "token", "showcol", "usb", "showcol", "xp", "showcol")
 Global TkKinds := Map(), TkSeen := Map(), TkBmps := Map()
 
 ; The kind of a pickup, from its own name or else the names inside it. What it was told from is logged once per name,
@@ -19957,7 +19949,7 @@ TkKind(inst)
 {
     global TkKinds, TkSeen, TkOwn
     hit := TkKinds.Get(inst, 0)
-    if (hit && A_TickCount - hit.at < 5000)
+    if (hit && A_TickCount - hit.at < (hit.kind = "ticket" ? 700 : 5000))          ; (an unknown one may still be loading: looked at again soon)
         return hit.kind
     if (TkKinds.Count > 300)
         TkKinds.Clear()
@@ -20385,11 +20377,16 @@ WHudDrawTickets(W, H)
         NLText("TICKETS", 44 + NLTextW(txt, f) + 8, 3, SPCol("Muted"), NLFontSm, 70, 36, 0, 1)
     if (TkCfg["dist"] && d.dist != "")
         NLText(Round(d.dist) " studs", W - 92, 0, SPCol("Text2"), NLFontSm, 80, 38, 2, 1)
-    x := 12, gap := Min(33, (W - 18) / Max(1, d.kinds.Count))
+    x := 12, many := d.kinds.Count, fit := many > 8 ? 7 : 8, gap := Min(33, (W - 18) / Max(1, Min(8, many))), drawn := 0
     for kind in TkOrder {
         n := d.kinds.Get(kind, 0)
         if (!n)
             continue
+        if (drawn = fit) {                     ; more kinds than fit: how many are left out
+            NLText("+" (many - fit), x, H - 26, SPCol("Muted"), NLFontSm, 28, 20, 0, 1)
+            break
+        }
+        drawn++
         TkIcon(kind, x + 8, H - 16, 16)
         NLText(String(n), x + 18, H - 26, SPCol("Text2"), NLFontSm, 18, 20, 0, 1)
         x += gap
@@ -20444,7 +20441,7 @@ NLPageTickets(x, y)
 SPTips["t_tk_on"] := "Shows how many winter-event tickets are nearby and how far the closest one is."
 SPTips["p_tk_show"] := "Tick what you want to see. The list stays open until you click outside it."
 SPTips["t_tk_all"] := "Turns the next four on, or off when they are all on."
-SPTips["t_tk_tix"] := "The event tickets: stars, super stars, cookies, milk and the like."
+SPTips["t_tk_tix"] := "The event tickets: stars, super stars, shooting stars, cookies, milk and the like."
 SPTips["t_tk_elf"] := "The Elf that runs around the map."
 SPTips["t_tk_col"] := "The other pickups: tokens, points, XP, USB sticks, CDs, notes and photographs."
 SPTips["t_tk_label"] := "Shows the word TICKETS next to the count."
@@ -21626,7 +21623,6 @@ if (A_Args.Length >= 2)
 runf := A_ScriptDir '\fps.run'
 outf := A_ScriptDir '\fps.txt'
 csv := A_ScriptDir '\fps_0.csv'
-pmlog := A_ScriptDir '\pm.log'
 pmImage := (A_Args.Length >= 2) ? '' : 'PresentMon.exe'
 hdr := '', startedAt := 0, openErr := '', nread := 0, nrows := 0, nlines := 0
 pmPid := 0, fh := 0, rest := '', col := 0, q := [], total := 0.0, lastFrame := 0, restartAt := 0, status := 'Waiting for Roblox', lastWrite := 0
@@ -21642,9 +21638,7 @@ Tick() {
         StopPM()
     if (pmPid) {
         if (!ProcessExist(pmPid)) {
-            msg := ''
-            try msg := Trim(FileRead(pmlog))
-            status := 'PresentMon stopped' . (msg != '' ? ': ' . SubStr(StrReplace(msg, Chr(10), ' '), 1, 160) : '')
+            status := 'PresentMon stopped'
             pmPid := 0
         } else if (A_TickCount > restartAt) {
             StopPM()
@@ -21667,8 +21661,7 @@ StartPM() {
     global
     KillOldPM()
     csv := A_ScriptDir '\fps_' A_TickCount '.csv'
-    try FileDelete(pmlog)
-    cmd := A_ComSpec ' /c "' pmCmd ' --process_name RobloxPlayerBeta.exe --process_name Windows10Universal.exe --output_stdout --no_console_stats --v1_metrics --session_name M0MENT4M --stop_existing_session > "' csv '" 2> "' pmlog '""'
+    cmd := A_ComSpec ' /c "' pmCmd ' --process_name RobloxPlayerBeta.exe --process_name Windows10Universal.exe --output_stdout --no_console_stats --v1_metrics --session_name M0MENT4M --stop_existing_session > "' csv '" 2> nul"'
     pid := 0
     try {
         Run(cmd, A_ScriptDir, 'Hide', &pid)
