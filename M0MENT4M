@@ -4,7 +4,7 @@
 ; (c) 2026 yeko333 & Aimwhere_. All rights reserved.
 ; Do not edit, reupload, sell, or claim it as your own.
 ; Do not copy its code into other macros or feed it to AI tools to make one.
-#SingleInstance Force    
+#SingleInstance Force
 InstallKeybdHook(true, true)
 InstallMouseHook(true, true)
 #MaxThreads 255                    ; (the default of 10 can make a hotkey get ignored while many timers are running) i would not change ts 
@@ -15066,7 +15066,7 @@ SPPageLive()
 ; Offsets read on 2026-12-21 for the Roblox build below. Anything marked MEASURED was measured in the game, not dumped.
 ; After a Roblox update the indicators stay off until this section is replaced with the new build's values.
 Global LiBuild := "version-c1f9d027352b4852"
-Global LiOff := Map("FakeDataModel_Pointer", 155243088, "FakeDataModel_RealDataModel", 504
+Global LiOff := Map("FakeDataModel_Pointer", 155243344, "FakeDataModel_RealDataModel", 504
     , "Instance_NameContainer", 104, "Instance_Name", 0, "Instance_Parent", 96, "Instance_ChildrenStart", 112, "Instance_ChildrenEnd", 8
     , "Instance_ClassDescriptor", 24, "Instance_ClassName", 8, "Player_LocalPlayer", 280, "Workspace_CurrentCamera", 1232
     , "GuiObject_Text", 2616, "Primitive_Size", 452, "BasePart_Primitive", 376, "BasePart_Transparency", 280, "Primitive_Position", 212, "Primitive_Rotation", 176
