@@ -48,7 +48,7 @@ for _d in ["configs", "tools", "companion"] {
     if (DirExist(AppBase "\" _d) && !DirExist(AppDir "\" _d))
         try DirMove(AppBase "\" _d, AppDir "\" _d)
 }
-Global DebugLogOn := (FileExist(AppDir "\debug.on") || FileExist(AppBase "\debug.on")) ? true : false
+Global DebugLogOn := false
 SetKeyDelay(-1, -1)
 SetWinDelay(-1)
 SetControlDelay(-1)
@@ -94,7 +94,6 @@ BhopHeld := false
 StrafeKey := ""
 isStrafeActive := false
 Global IsEDashStrafe := false
-Global BhopAirOn := false                                     ; (Bhop FPS boost, see BhopAirSet)
 StrafeDistance := 20
 StrafeDelay := 6
 StrafeTicks := 15
@@ -809,6 +808,7 @@ ConfigText() {
         feed: IndCfgToObj("feed", KfCfg, KfSpec, KfColSpec),
         vitals: IndCfgToObj("vitals", VtCfg, VtSpec, VtColSpec),
         tickets: IndCfgToObj("tickets", TkCfg, TkSpec, TkColSpec),
+        objectives: IndCfgToObj("objectives", OjCfg, OjSpec, OjColSpec),
         subtabs: NLSubObj(),
         hud_style: {border: HudBorderIdx, grad: HudGradIdx, compact: HudCompact ? 1 : 0, keys: HudShowKeys ? 1 : 0, style: HudStyleIdx},
         macros: {
@@ -836,7 +836,6 @@ ConfigText() {
             watermark_x: WMX,
             watermark_y: WMY,
             edash_strafe: IsEDashStrafe ? 1 : 0,
-            bhop_air: BhopAirOn ? 1 : 0,
             companion_char: CompChar,
             companion_style: CompStyle,
             companion_on: CompOn ? 1 : 0,
@@ -1057,7 +1056,7 @@ LoadConfigInner() {
     global BtnSlideKey, BtnBhopKey, BtnStrafeKey, BtnComboKey, BtnCSpamKey, BtnClickKey, BtnSpinbotKey
     global currentSlideKey, currentBhopKey, currentStrafeKey, currentComboKey, currentCSpamKey, currentClickKey, currentSpinbotKey
     global ShowSidebarIndicators, ShowStatusNotifs, IndicatorHud, ChkSidebarIndicators, ChkStatusNotifs
-    global HudOpacity, HudPosition, HudPosDDL, HudOpacitySlider, LblHudOpacity, PHudOn, IsEDashStrafe, BhopAirOn, CompChar, CompStyle, CompOn, CompScale, CompFollow, CompBubbleOn, CompReactOn, FpsShowStats, HudBorderIdx, HudGradIdx, HudCompact, HudShowKeys, HudStyleIdx, VigSoundIdx, VigSoundFile, VigVol, VigSoundSel, SPLogoIdx, VigStyle, VigGrad, VigIntensity, VigTint, VigPillOn, VigSound, VigAnim, VigAnimSpd, VigMinShow, VigVol, PillAlways, CompScale, CompFollow, CompBubbleOn, CompReactOn, CompCustom, CompX, CompY, CompPeekOn, CompPeekPos, CompPeekSticker, CompPetOn, WMOn, WMCustom, WMX, WMY, WMLook, WMFps, PillLook, NotifLook, LAOn, LAStyle, LagKFIdx
+    global HudOpacity, HudPosition, HudPosDDL, HudOpacitySlider, LblHudOpacity, PHudOn, IsEDashStrafe, CompChar, CompStyle, CompOn, CompScale, CompFollow, CompBubbleOn, CompReactOn, FpsShowStats, HudBorderIdx, HudGradIdx, HudCompact, HudShowKeys, HudStyleIdx, VigSoundIdx, VigSoundFile, VigVol, VigSoundSel, SPLogoIdx, VigStyle, VigGrad, VigIntensity, VigTint, VigPillOn, VigSound, VigAnim, VigAnimSpd, VigMinShow, VigVol, PillAlways, CompScale, CompFollow, CompBubbleOn, CompReactOn, CompCustom, CompX, CompY, CompPeekOn, CompPeekPos, CompPeekSticker, CompPetOn, WMOn, WMCustom, WMX, WMY, WMLook, WMFps, PillLook, NotifLook, LAOn, LAStyle, LagKFIdx
     global VigMulti, BurstSyncSound, BurstSyncPill
     
     configName := ConfigDDL.Text
@@ -1129,7 +1128,6 @@ LoadConfigInner() {
     ShowStatusNotifs := config.macros.HasOwnProp("status_hud") ? config.macros.status_hud : true
     ; the small performance HUD is part of a config too: on in the config means it comes on when you load it
     IsEDashStrafe := config.macros.HasOwnProp("edash_strafe") ? (config.macros.edash_strafe ? true : false) : false
-    BhopAirOn := config.macros.HasOwnProp("bhop_air") ? (config.macros.bhop_air ? true : false) : false
     PHudOn := config.macros.HasOwnProp("perf_hud") ? (config.macros.perf_hud ? true : false) : false
     WMOn := config.macros.HasOwnProp("watermark") ? (config.macros.watermark ? true : false) : false
     LAOn := config.macros.HasOwnProp("lag_announcer") ? (config.macros.lag_announcer ? true : false) : false
@@ -1163,6 +1161,8 @@ LoadConfigInner() {
     KfCfgLoad(config)
     VtCfgLoad(config)
     TkCfgLoad(config)
+    OjCfgLoad(config)
+    IndMemFromConfig()
     NLSubLoad(config)
     SPLogoIdx := config.HasOwnProp("logo_grad") ? Max(1, Min(10, Integer(config.logo_grad))) : 1
     ShakeOn := false, ShakeStyle := 1, ShakeAmt := 40, ShakeWhere := 1, ShakeLen := 400, ShakeSyncLen := false
@@ -1451,7 +1451,7 @@ ResetDefaults(*) {
     global currentReloadKey, currentMinimizeKey, currentMacroLockKey, currentExitKey
     global isSpinbotRunning
     global IsLagPrecisionChecked, IsLagBurstChecked, LagBurstCount, LagBurstGap, IsLagHoldChecked, IsLagVignetteChecked, VignetteThickness
-    global ShowSidebarIndicators, ShowStatusNotifs, HudPosition, HudOpacity, IndicatorHud, PHudOn, IsEDashStrafe, BhopAirOn, CompChar, CompStyle, CompOn, FpsShowStats, HudBorderIdx, HudGradIdx, HudCompact, HudShowKeys, HudStyleIdx, VigSoundIdx, VigSoundFile, VigVol, VigSoundSel, SPLogoIdx, VigStyle, VigGrad, VigIntensity, VigTint, VigPillOn, VigSound, VigAnim, VigAnimSpd, VigMinShow, VigVol, PillAlways, CompScale, CompFollow, CompBubbleOn, CompReactOn, CompCustom, CompX, CompY, CompPeekOn, CompPeekPos, CompPeekSticker, CompPetOn, WMOn, WMCustom, WMX, WMY, WMLook, WMFps, PillLook, NotifLook, LAOn, LAStyle, LagKFIdx
+    global ShowSidebarIndicators, ShowStatusNotifs, HudPosition, HudOpacity, IndicatorHud, PHudOn, IsEDashStrafe, CompChar, CompStyle, CompOn, FpsShowStats, HudBorderIdx, HudGradIdx, HudCompact, HudShowKeys, HudStyleIdx, VigSoundIdx, VigSoundFile, VigVol, VigSoundSel, SPLogoIdx, VigStyle, VigGrad, VigIntensity, VigTint, VigPillOn, VigSound, VigAnim, VigAnimSpd, VigMinShow, VigVol, PillAlways, CompScale, CompFollow, CompBubbleOn, CompReactOn, CompCustom, CompX, CompY, CompPeekOn, CompPeekPos, CompPeekSticker, CompPetOn, WMOn, WMCustom, WMX, WMY, WMLook, WMFps, PillLook, NotifLook, LAOn, LAStyle, LagKFIdx
     global VigMulti, BurstSyncSound, BurstSyncPill
     
     IsSlideChecked := false
@@ -1501,7 +1501,6 @@ ResetDefaults(*) {
     WMOn := false, WMCustom := false, WMX := 0, WMY := 12, WMLook := 1, WMFps := false, PillLook := 1, NotifLook := 1, LAOn := false, LAStyle := 1
     try WMHide()
     IsEDashStrafe := false
-    BhopAirOn := false
     WHudResetStyles()
     LiCfgReset()
     AtlCfgReset()
@@ -1513,6 +1512,7 @@ ResetDefaults(*) {
     KfCfgReset()
     VtCfgReset()
     TkCfgReset()
+    OjCfgReset()
     HudBorderIdx := 3, HudGradIdx := 1, HudCompact := false, HudShowKeys := false, HudStyleIdx := 1
     VigSoundIdx := 1, VigSoundFile := "", VigMulti := [], BurstSyncSound := false, BurstSyncPill := true
     SPLogoIdx := 1
@@ -2727,22 +2727,9 @@ Watch() {
     r := 0
     ok := DllCall('SendMessageTimeoutW', 'Ptr', mainHwnd, 'UInt', 0, 'Ptr', 0, 'Ptr', 0, 'UInt', 0x2, 'UInt', 1000, 'Ptr*', &r)
     hung := ok ? 0 : hung + 1
-    if (FileExist(A_ScriptDir '\hk.debug'))
-        try FileAppend(A_TickCount ' watch ok=' ok ' hung=' hung ' hwnd=' mainHwnd Chr(10), A_ScriptDir '\hk.watch')
     if (hung >= 3) {
         ResumeFrozen()
-        try {
-            lf := A_ScriptDir '\..\configs\hang.log'
-            if (FileExist(lf) && FileGetSize(lf) > 50000)
-                FileDelete(lf)
-            FileAppend(FormatTime(, 'yyyy-MM-dd HH:mm:ss') '  the main script stopped responding; the hotkey helper closed itself' Chr(10), lf)
-        }
         ExitApp
-    }
-    if (fired > 0 && FileExist(A_ScriptDir '\hk.debug')) {
-        f := FileOpen(A_ScriptDir '\hk.count', 'w')
-        f.Write(fired)
-        f.Close()
     }
 }
 Jump() {
@@ -2751,15 +2738,6 @@ Jump() {
         JumpStop()
         if (jumpAt && A_TickCount - jumpAt <= 2500)
             SetTimer(Jump, 15)
-        return
-    }
-    ; high in the air a press cannot jump: the main script writes until when (offset 212), and no key is sent until then.
-    ; Each simulated key press costs the game FPS, so only the presses around landing are left, at their old timing.
-    su := pView ? NumGet(pView, 212, 'UInt') : 0
-    if (su && (d := Mod(su - (A_TickCount & 0xFFFFFFFF) + 4294967296, 4294967296)) > 0 && d < 1000) {
-        if (spaceDown)
-            DllCall('keybd_event', 'UChar', 0x20, 'UChar', 0x39, 'UInt', 2, 'UPtr', 0), spaceDown := false
-        NumPut('UInt', Mod(NumGet(pView, 208, 'UInt') + 1, 4294967296), pView, 208)
         return
     }
     spaceDown := !spaceDown
@@ -2865,13 +2843,6 @@ HkHelperStart()
 ; a short note in configs\hang.log (always on, kept small)
 HangNote(msg)
 {
-    try {
-        DirCreate(AppDir "\configs")
-        lf := AppDir "\configs\hang.log"
-        if (FileExist(lf) && FileGetSize(lf) > 50000)
-            FileDelete(lf)
-        FileAppend(FormatTime(, "yyyy-MM-dd HH:mm:ss") "  " msg "`n", lf)
-    }
 }
 
 HkHelperStop(*)
@@ -3646,7 +3617,7 @@ UltraSpam()                                   ; (a thin wrapper: times the real 
 
 UltraSpamRun()
 {
-    global isBhopRunning, BhopHoldKey, BhopHeld, BBhopPhase, isBBhopRunning, LiPeriod, BhopAirOn
+    global isBhopRunning, BhopHoldKey, BhopHeld, BBhopPhase, isBBhopRunning, LiPeriod
     static isSpaceDown := false
     bb := (BBhopPhase = 2)                                    ; (Backwards Bhop uses the same jumping)
     if (!(isBhopRunning || bb) || (!IsBhopChecked && !bb) || !GameActiveFast() || (BhopHeld && !GetKeyState(BhopHoldKey, "P"))) {
@@ -3667,21 +3638,10 @@ UltraSpamRun()
             BBhopOwnW(false)
             UpdateSidebarIndicators()
         }
-        if (LiPeriod && LiOnlyBhop())                         ; (the air skip's loop: off at once, not one pass later)
-            LiSync()
         return
     }
 
-    if (BhopAirOn && !LiPeriod)                               ; (the air skip reads the height in the landing loop)
-        LiSync()
     if (HkJump("bhop", true)) {
-        if (isSpaceDown) {
-            DllCall("keybd_event", "UChar", 0x20, "UChar", 0x39, "UInt", 2, "UPtr", 0) ; Space UP
-            isSpaceDown := false
-        }
-        return
-    }
-    if (BhopAirSkip()) {                                      ; (high in the air: no press until shortly before landing, as in the helper)
         if (isSpaceDown) {
             DllCall("keybd_event", "UChar", 0x20, "UChar", 0x39, "UInt", 2, "UPtr", 0) ; Space UP
             isSpaceDown := false
@@ -3698,14 +3658,6 @@ UltraSpamRun()
 }
 
 ; E-Dash autostrafer: the strafer does not hold W any more; it only spams jump, strafes with the mouse and holds Ctrl.
-ToggleBhopAir(*)
-{
-    global BhopAirOn, HkView
-    BhopAirOn := !BhopAirOn
-    if (!BhopAirOn && HkView)
-        NumPut("UInt", 0, HkView, 212)                        ; (off: the helper presses again at once, the loop stops on its next pass)
-}
-
 ToggleEDashStrafe(*)
 {
     global IsEDashStrafe, isStrafeActive
@@ -4594,6 +4546,7 @@ ApplyDesignPreset(*)
 
 ; "Change the colours too": on (the default), a theme or a design also sets every colour (menu, HUD, widgets...); off keeps the colours as they are.
 Global ColorsFollow := true
+Global IndMemGate := 0                  ; reading the game: 0 not asked yet, 1 on, 2 turned down. Asked again every launch; a loaded config with indicators on opens it (IndMemFromConfig)
 ToggleColorsFollow(*)
 {
     global ColorsFollow
@@ -6509,9 +6462,9 @@ NLRenderFat()
     ; sub tabs (right of the logo)
     if (CurrentTab = 4 || CurrentTab = 3 || CurrentTab = 7 || CurrentTab = 9) {
         names := (CurrentTab = 3) ? ["Lagswitch", "Freeze effect", "Pill", "Auto lag"] : (CurrentTab = 7) ? ["Overview", "HUD styles"] : (CurrentTab = 9) ? IndSubsShort : ["Colors", "Overlay"]
-        sx := (CurrentTab = 9) ? 190 : 230
+        sx := (CurrentTab = 9) ? 178 : 230
         for i, nm in names {
-            step := (CurrentTab = 9) ? Ceil(NLTextW(nm, NLFontSm)) + 12 : 84
+            step := (CurrentTab = 9) ? Ceil(NLTextW(nm, NLFontSm)) + 8 : 84
             uw := Min(56, step - 12)
             st := NLLerp("sub" i, (NLSubTab = i) ? 1 : 0, 0.05)
             NLRR(sx + (step - uw) / 2, 30, uw, 2, 0, NLAccent(Round(255 * st)))
@@ -6582,7 +6535,6 @@ NLPageMacro(x, y)
     NLToggleRow("t_behind", "Slide turn camera", IsSlideBehindChecked, ToggleSlideBehindBox)
     NLSliderRow("s_turn", "Turn amount", 200, 4000, SlideTurnAmount, NLSetTurn)
     NLToggleRow("t_hold", "Bhop hold", IsBhopHoldChecked, ToggleBhopHoldBox)
-    NLToggleRow("t_bhopair", "Bhop FPS boost", BhopAirOn, ToggleBhopAir)
     NLToggleRow("t_edstrafe", "E-Dash autostrafer", IsEDashStrafe, ToggleEDashStrafe)
     NLSliderRow("s_cs", "Crouch speed", 10, 200, CSpamSpeed, NLSetCSpam)
     NLSliderRow("s_ck", "Clicker speed", 1, 200, ClickSpeed, NLSetClick)
@@ -8193,6 +8145,8 @@ SPRender()
         }
     }
     NLAddHit("theme", tcx - 14, tcy - 14, 28, 28, SPToggleTheme)
+    if (CurrentTab = 9 && IndMemGate = 1)
+        SPDrawMemPill(tcx - 26)
     mh := NLLerp("min", (NLHoverId = "min") ? 1 : 0, 0.2)
     ch := NLLerp("close", (NLHoverId = "close") ? 1 : 0, 0.2)
     NLText(Chr(0x2013), NLW - 76, 24, SPMix("Text2", "Text", mh), NLFontUI, 24, 24, 1, 1)
@@ -8792,7 +8746,6 @@ SPPageMacro()
     SPToggleRow("t_behind", "Slide turn camera", IsSlideBehindChecked, ToggleSlideBehindBox)
     SPSliderRow("s_turn", "Turn amount", 200, 4000, SlideTurnAmount, NLSetTurn)
     SPToggleRow("t_hold", "Bhop hold", IsBhopHoldChecked, ToggleBhopHoldBox)
-    SPToggleRow("t_bhopair", "Bhop FPS boost", BhopAirOn, ToggleBhopAir, true)
     SPToggleRow("t_edstrafe", "E-Dash autostrafer", IsEDashStrafe, ToggleEDashStrafe, true)
     SPSliderRow("s_cs", "Crouch speed", 10, 200, CSpamSpeed, NLSetCSpam)
     SPSliderRow("s_ck", "Clicker speed", 1, 200, ClickSpeed, NLSetClick)
@@ -14952,9 +14905,112 @@ SPWidgetPreview(id)
     SPY += ch + 10
 }
 
+; ----- the memory gate -----
+; Everything that reads Roblox's memory (the Indicators) stays closed until you say yes here.
+; 0 = not asked yet, 1 = on, 2 = turned down. Not saved: every launch starts closed, and the only other way open is loading a config that has indicators switched on.
+Global IndRiskText := "The Indicators read Roblox's memory from outside the game. It is read-only: nothing is written to the game and nothing is injected. "
+    . "Use it at your own risk."
+
+; a config that comes with indicators switched on is the user's own answer to the question
+IndMemFromConfig()
+{
+    global IndMemGate, LiCfg
+    if (LiCfg["on"] || GrWanted() || IndWanted())
+        IndMemGate := 1
+}
+
+IndMemOn(*)
+{
+    global IndMemGate
+    IndMemGate := 1
+    LiSync()
+    NLRequest()
+}
+
+IndMemOff(*)
+{
+    global IndMemGate
+    IndMemGate := 2
+    LiMemDetach()
+    NLRequest()
+}
+
+; a notice card in the menu's own style, with an amber edge, and the two answers
+SPRiskNotice()
+{
+    global SPX, SPY, SPW, NLFontB, NLFontSm, NLHoverId, NLActive, NLDown, IndMemGate, IndRiskText
+    h := 236
+    SPSection("Game memory")
+    if (SPOff(h)) {
+        SPY += h + 10
+        return
+    }
+    SPCard("", h)
+    NLRR(SPX, SPY + 14, 4, h - 28, 2, NLC(255, 184, 64))
+    NLDisc(SPX + 34, SPY + 36, 15, NLC(255, 184, 64, 46))
+    NLText("!", SPX + 19, SPY + 21, NLC(255, 184, 64), NLFontB, 30, 30, 1, 1)
+    NLText("Use at your own risk", SPX + 62, SPY + 20, SPCol("Text"), NLFontB, SPW - 80, 30, 0, 1)
+    NLText(IndRiskText, SPX + 24, SPY + 64, SPCol("Text2"), NLFontSm, SPW - 48, 100, 0, 0, true)
+    bw := (SPW - 24 * 2 - 12) / 2, by := SPY + h - 58
+    for i, b in [["ind_gate_on", "Enable", IndMemOn], ["ind_gate_off", "Keep it off", IndMemKeep]] {
+        bx := SPX + 24 + (i - 1) * (bw + 12)
+        hv := NLLerp(b[1] "h", (NLHoverId = b[1]) ? 1 : 0, 0.2)
+        pressed := (NLDown && IsObject(NLActive) && NLActive.id = b[1]) ? 1 : 0
+        if (i = 1) {
+            NLRR(bx, by, bw, 36, 10, NLAccent(Round(200 + 55 * Max(hv, pressed))))
+            NLText(b[2], bx, by, NLWhite(), NLFontSm, bw, 36, 1, 1)
+        } else {
+            NLRR(bx, by, bw, 36, 10, SPMix("Pill", "Active", Min(1, hv + pressed * 0.6)))
+            NLRRLine(bx, by, bw, 36, 10, SPCol("Border"))
+            NLText(b[2], bx, by, hv > 0.5 ? SPCol("Text") : SPCol("Text2"), NLFontSm, bw, 36, 1, 1)
+        }
+        SPHit(b[1], bx, by, bw, 36, b[3])
+    }
+    SPY += h + 10
+}
+
+; the Indicators page's "reading is on" pill in the title bar: click it to turn reading off
+SPDrawMemPill(rx)
+{
+    global NLFontSm, NLHoverId
+    txt := "Memory on"
+    w := Ceil(NLTextW(txt, NLFontSm)) + 44, h := 26, x := rx - w, y := 24
+    hv := NLLerp("mempill", (NLHoverId = "mempill") ? 1 : 0, 0.2)
+    NLRR(x, y, w, h, 13, SPMix("Pill", "Active", hv))
+    NLRRLine(x, y, w, h, 13, NLAccent(Round(90 + 120 * hv)))
+    NLDisc(x + 17, y + h / 2, 4, NLAccent())
+    NLText(txt, x + 29, y, SPMix("Text2", "Text", hv), NLFontSm, w - 34, h, 0, 1)
+    NLAddHit("mempill", x, y, w, h, IndMemOff)
+}
+
+; "Keep it off" leaves the page: with reading closed there is nothing to show on it
+IndMemKeep(*)
+{
+    global IndMemGate
+    IndMemGate := 2
+    NLGoTab(1)
+}
+
+NLRiskNotice(x, y)
+{
+    global NLFontUI, IndMemGate, IndRiskText
+    bw := NLBoxW() * 2 + 8
+    NLGroup("Use at your own risk", x, y, bw, 250)
+    NLPara(IndRiskText, x + 12, y + 34, bw - 24, 120, NLC(255, 184, 64))
+    NLCy := y + 176
+    NLButtonRow("ind_gate_on", "Enable", IndMemOn)
+    NLButtonRow("ind_gate_off", "Keep it off", IndMemKeep)
+}
+
 SPPageIndicators()
 {
-    global NLSubTab
+    global NLSubTab, IndMemGate, SPSkin
+    if (IndMemGate != 1) {
+        SPRiskNotice()
+        return
+    }
+    if (SPSkin = "hw" || SPSkin = "wt")                       ; (the other skins have the pill in the title bar)
+        SPToggleRow("t_ind_mem", "Read the game's memory (use at your own risk)", true, IndMemOff, true)
     switch NLSubTab {
         case 2:
             SPSection("Grapple indicator")
@@ -14980,6 +15036,9 @@ SPPageIndicators()
         case 9:
             SPSection("Tickets indicator")
             SPRowsTickets()
+        case 10:
+            SPSection("Objectives indicator")
+            SPRowsObjectives()
         default:
             SPSection("Landing indicator")
             SPRowsLanding()
@@ -15013,11 +15072,6 @@ Global LiOff := Map("FakeDataModel_Pointer", 155243088, "FakeDataModel_RealDataM
     , "GuiObject_Text", 2616, "Primitive_Size", 452, "BasePart_Primitive", 376, "BasePart_Transparency", 280, "Primitive_Position", 212, "Primitive_Rotation", 176
     , "Camera_FieldOfView", 296, "Camera_Position", 228, "Camera_Rotation", 192, "Camera_ViewportSize", 708)  ; Camera_FieldOfView: FILL, dumper lost it this build (no 70deg default seen), 296 kept as placeholder
 Global LiGravity := 51.0        ; MEASURED in Evade, studs per second squared
-; Bhop FPS boost (BhopAirOn, Macros > Options, off by default): high in the air a Space press cannot jump, so the hotkey helper
-; (and the fallback) send none until shortly before the character comes back down: about three in five presses fewer. While the
-; bhop jumps, the landing loop reads the character's height every 16 ms for this, also with the landing marker and every widget
-; off. Each simulated key press measurably costs the game FPS (bhop test, 2026-12-20: about 60 key events a second gave
-; 103-114 FPS, none gave 140-148). The presses around landing keep their old timing. Off: a press every 16 ms the whole time.
 Global GrRange := 94          ; MEASURED by you: the farthest the Grapple Hook reaches, in studs
 Global LiRootH := 2.75          ; MEASURED in Evade: a root part stands this far above a flat floor top
 Global LiChildStride := 16, LiStrLenOff := 0x10, LiStrInline := 15        ; layout of a children entry and of a string, learned on this build
@@ -15457,7 +15511,12 @@ LiMemDetach()
 ; True when attached to the running Roblox and its build is the one the offsets were taken from.
 LiMemAttach()
 {
-    global LiProc, LiPid, LiBase, LiImg, LiMemErr, LiBuild, LiOff
+    global LiProc, LiPid, LiBase, LiImg, LiMemErr, LiBuild, LiOff, IndMemGate
+    if (IndMemGate != 1) {                     ; (closed until it is switched on in the Indicators tab)
+        LiMemDetach()
+        LiMemErr := "reading the game is off, switch it on in the Indicators tab"
+        return false
+    }
     if (LiProc) {                              ; (checked first: searching all processes takes about 15 ms, this almost nothing)
         code := 0
         if (DllCall("GetExitCodeProcess", "Ptr", LiProc, "UInt*", &code, "Int") && code = 259)
@@ -16101,41 +16160,6 @@ LiPredict(est, now, minH)
 
 ; The vertical speed collapses on landing: over the last two sample intervals it falls under 0.6 of the speed over the 200 ms before, by at least
 ; 12 studs/s, and the next sample confirms it. Returns the landing {x, y, z, at} once, otherwise 0.
-; Until when (A_TickCount, offset 212 of the hotkey mailbox) the character is too high in the air for a press to jump: 150 ms
-; before its path is back at the height of its last ground contact (the lowest point of the last second), never later than
-; 3 studs above that height (a higher floor ahead), nor later than 150 ms before the landing prediction. Only a clean jump arc
-; counts (close fit to Evade's gravity, fresh sample, not on the ground); anything else writes 0 and the presses go on as before.
-; The time is absolute, so a slow pass of the loop cannot stretch it.
-BhopAirSet(est, pred)
-{
-    global HkView, LiS, LiGravity, BhopAirOn
-    if (!HkView)
-        return
-    ms := 0
-    if (BhopAirOn && IsObject(est) && est.fit >= 0.75 && est.age < 80 && !LiGrounded(LiNow())) {
-        base := est.nw.y
-        for smp in LiS
-            base := Min(base, smp.y)
-        g := LiGravity, vy := est.vy, h := est.nw.y - base
-        if (h > 0.5) {
-            t := (vy + Sqrt(vy * vy + 2 * g * h)) / g - 0.15          ; (seconds after the sample)
-            d3 := vy * vy + 2 * g * (h - 3.0)
-            t := Min(t, d3 >= 0 ? (vy + Sqrt(d3)) / g : vy / g)       ; (a low jump that never gets 3 studs up: only while it rises)
-            ms := t * 1000 - est.age
-            if (IsObject(pred) && pred.tt > 0)
-                ms := Min(ms, pred.tt * 1000 - 150)
-        }
-    }
-    NumPut("UInt", ms >= 20 ? (A_TickCount + Integer(Min(ms, 600))) & 0xFFFFFFFF : 0, HkView, 212)
-}
-
-BhopAirSkip()
-{
-    global HkView
-    su := HkView ? NumGet(HkView, 212, "UInt") : 0
-    return su && (d := Mod(su - (A_TickCount & 0xFFFFFFFF) + 4294967296, 4294967296)) > 0 && d < 1000
-}
-
 LiDetectLanding(now)
 {
     global LiS, LiLand, LiCool, LiGravity
@@ -16652,22 +16676,12 @@ LiSetPeriod(ms)
     }
 }
 
-LiRatePeriod() => Max(LiOnlyBhop() ? 16 : 8, isAppMinimized ? 0 : 33, Ceil(LiCost * 3 / 4) * 4)
-
-; The bhop's air skip needs the character's height, so the landing loop also runs while the bhop jumps.
-BhopAirWanted()
-{
-    global BhopAirOn, isBhopRunning, BBhopPhase
-    return BhopAirOn && (isBhopRunning || BBhopPhase = 2)
-}
-
-; Only the bhop wants the loop: it reads the height and nothing is drawn or logged.
-LiOnlyBhop() => !LiCfg["on"] && !LiPrevAt && !GrWanted() && !IndWanted() && !AtlCfg["on"]
+LiRatePeriod() => Max(8, isAppMinimized ? 0 : 33, Ceil(LiCost * 3 / 4) * 4)
 
 LiSync()
 {
     global LiCfg, LiPrevAt, LiPeriod, LiFall, MkPeriod
-    if (LiCfg["on"] || LiPrevAt || GrWanted() || IndWanted() || AtlCfg["on"] || BhopAirWanted()) {
+    if (LiCfg["on"] || LiPrevAt || GrWanted() || IndWanted() || AtlCfg["on"]) {
         if (!LiPeriod)
             LiSetPeriod(LiRatePeriod())
         if (!MkPeriod)
@@ -16688,6 +16702,7 @@ LiSync()
         LiLayerHide(GrLn)
         LiLayerHide(MtLn)
         LiLayerHide(TkLn)
+        LiLayerHide(OjLn)
         LiMemDetach()
         LiHistReset()
         LiSay("Off.")
@@ -16785,7 +16800,7 @@ LiStep()
         LiStepPreview(now)
         return
     }
-    if (!LiCfg["on"] && !GrWanted() && !IndWanted() && !BhopAirWanted()) {
+    if (!LiCfg["on"] && !GrWanted() && !IndWanted()) {
         LiSync()
         return
     }
@@ -16829,10 +16844,6 @@ LiStep()
     pushed := LiPush(now, p)
     ev := pushed ? LiDetectLanding(now) : 0
     est := LiEstimate(now)
-    if (!LiCfg["on"] && !GrWanted() && !IndWanted()) {      ; (only the bhop: the air skip gets the height, nothing else runs)
-        BhopAirSet(est, 0)
-        return
-    }
     pred := 0, unk := false
     if (est) {
         falling := est.raw < -LiFallV && est.vy < -LiFallV
@@ -16848,7 +16859,6 @@ LiStep()
         if (pushed && est.fit < 0.35 && est.age < 120 && Abs(est.raw) < 30)
             LiLearnFloor(est.nw.x, est.nw.y - LiRootH, est.nw.z)
     }
-    BhopAirSet(est, pred)
     if (pred) {
         if (!IsObject(LiFall))
             LiFall := {id: ++LiFalls, t0: now, tFirst: pred.tt, preds: [], gone: 0, arm: false, shownAt: 0}
@@ -17100,7 +17110,14 @@ SPRowsLanding()
 
 NLPageIndicators(x, y)
 {
-    global NLSubTab
+    global NLSubTab, IndMemGate
+    if (IndMemGate != 1) {
+        NLRiskNotice(x, y)
+        return
+    }
+    NLGroup("Game memory", x, y, NLBoxW() * 2 + 8, 56)
+    NLToggleRow("t_ind_mem", "Read the game's memory (at your own risk)", true, IndMemOff)
+    y += 64
     switch NLSubTab {
         case 2: NLPageGrapple(x, y)
         case 3: NLPageSpeed(x, y)
@@ -17110,6 +17127,7 @@ NLPageIndicators(x, y)
         case 7: NLPageFeed(x, y)
         case 8: NLPageVitals(x, y)
         case 9: NLPageTickets(x, y)
+        case 10: NLPageObjectives(x, y)
         default: NLPageLanding(x, y)
     }
 }
@@ -17157,6 +17175,7 @@ LiShutdown(*)
     LiLayerFree(GrLn, true)
     LiLayerFree(MtLn, true)
     LiLayerFree(TkLn, true)
+    LiLayerFree(OjLn, true)
     if (LiG)
         DllCall(Gp_GdipDeleteGraphics, "Ptr", LiG)
     if (LiBmp)
@@ -17820,8 +17839,8 @@ SPTips["t_gr_reduce"] := "Turns off pulses and moving dashes."
 SPTips["b_gr_prev"] := "Shows the line for a few seconds."
 
 ; indicators: the Speed, Round and Teammates sub tabs. All display only. The speed widget is one of the macro's own draggable widgets (WH["speed"]).
-Global IndSubs := ["Landing", "Grapple", "Speed", "Round", "Teammates", "Special round", "Kill feed", "Health", "Tickets"]
-Global IndSubsShort := ["Landing", "Grapple", "Speed", "Round", "Team", "Special", "Feed", "Health", "Tickets"]
+Global IndSubs := ["Landing", "Grapple", "Speed", "Round", "Teammates", "Special round", "Kill feed", "Health", "Tickets", "Objectives"]
+Global IndSubsShort := ["Landing", "Grapple", "Speed", "Round", "Team", "Special", "Feed", "Health", "Tickets", "Goals"]
 
 ; ----- speed -----
 ; Horizontal speed (or total speed) from the same position samples the landing indicator reads: the newest sample against the oldest one within 120 ms.
@@ -18257,10 +18276,10 @@ SpApplyStyle() => IndApplySize("speed")
 SpRedraw() => IndRedraw("speed")
 
 ; ----- shared by the three widgets: size, place, toggle, preview, draw loop, config -----
-Global IndIds := ["speed", "round", "mates", "special", "feed", "vitals", "tickets"]
+Global IndIds := ["speed", "round", "mates", "special", "feed", "vitals", "tickets", "objectives"]
 Global IndPrev := Map(), IndPlaceAt := Map(), IndRenderAt := Map(), IndPollAt := Map()
 ; where each widget sits by default: [across the window, down the window, extra pixels across, extra pixels down]
-Global IndAnchors := Map("speed", [0.5, 1.0, 0, -150], "round", [0.5, 0.0, 0, 110], "mates", [0.0, 0.0, 24, 220], "special", [0.5, 0.0, 0, 170], "feed", [1.0, 0.0, -24, 260], "vitals", [0.0, 1.0, 24, -170], "tickets", [1.0, 0.0, -24, 110])
+Global IndAnchors := Map("speed", [0.5, 1.0, 0, -150], "round", [0.5, 0.0, 0, 110], "mates", [0.0, 0.0, 24, 220], "special", [0.5, 0.0, 0, 170], "feed", [1.0, 0.0, -24, 260], "vitals", [0.0, 1.0, 24, -170], "tickets", [1.0, 0.0, -24, 110], "objectives", [1.0, 0.0, -24, 186])
 
 IndPreviewing(id) => IndPrev.Get(id, 0) > A_TickCount
 
@@ -18292,6 +18311,7 @@ IndSize(id)
         case "special": return SrSizes[SrCfg["style"]]
         case "feed": return [300, 40]
         case "tickets": return [246, 66]
+        case "objectives": return [246, 66]
     }
     return [252, 74]
 }
@@ -18524,6 +18544,7 @@ IndTick(now, bg := false)
             case "feed": KfPoll(now), IsObject(wd.gui) && IndSetVisible(wd, KfWant())
             case "vitals": VtPoll(now), IsObject(wd.gui) && IndSetVisible(wd, VtWant())
             case "tickets": TkPoll(now)
+            case "objectives": OjPoll(now)
         }
         LiProfAdd(id " reading", t1)
         if (IsObject(wd.gui) && !LagFxBusy() && DllCall("IsWindowVisible", "Ptr", wd.gui.Hwnd) && now - IndRenderAt.Get(id, 0) >= IndRenderGap(id)) {
@@ -18551,29 +18572,34 @@ MkTick()                                   ; (a thin wrapper: times the real fun
 
 MkTickRun()
 {
-    global IndLive, MkPeriod, MkTotal, MkRuns, MkCost, WH, MtCfg, TkCfg, MtLn, TkLn
+    global IndLive, MkPeriod, MkTotal, MkRuns, MkCost, WH, MtCfg, TkCfg, MtLn, TkLn, TkList, OjCfg, OjList, OjLn
     Critical
     if (!MkPeriod)
         return
     mt := IndLive && (WH["mates"].on || IndPreviewing("mates")) && MtCfg["pointer"]
     tk := IndLive && (WH["tickets"].on || IndPreviewing("tickets")) && TkCfg["pointer"]
-    if (mt || tk) {
+    oj := IndLive && (WH["objectives"].on || IndPreviewing("objectives")) && OjCfg["pointer"]
+    if (mt || tk || oj) {
         hwnd := LiGameWnd()
         if (!hwnd || DllCall("GetForegroundWindow", "Ptr") != hwnd)
-            mt := false, tk := false
+            mt := false, tk := false, oj := false
     }
     if (!mt)
         LiLayerHide(MtLn)
     if (!tk)
         LiLayerHide(TkLn)
+    if (!oj)
+        LiLayerHide(OjLn)
     want := 100
-    if (mt || tk) {
+    if (mt || tk || oj) {
         t0 := LiNow()
         try {
             if (mt)
                 MtMarker(t0)
             if (tk)
-                TkMarker(t0)
+                TkMarker(t0, TkList, TkLn, TkCfg, "M0MENT4M tickets", TkColor)
+            if (oj)
+                TkMarker(t0, OjList, OjLn, OjCfg, "M0MENT4M objectives", OjColor)
             took := LiNow() - t0
             MkTotal += took, MkRuns++
             MkCost := MkCost * 0.9 + took * 0.1
@@ -18616,6 +18642,7 @@ IndRenderGap(id)
         case "vitals": return VtMoving() ? 20 : 250
         case "special": return A_TickCount - SrShownAt < 500 ? 33 : 250
         case "tickets": return 300
+        case "objectives": return 300
     }
     return 100
 }
@@ -20848,18 +20875,18 @@ TkPoll(now)
 
 ; the picture of every tracked ticket at its own on-screen spot, with a card for its name and distance;
 ; at the edge of the screen with an arrow pointing to it for the ones off screen
-TkMarker(now)
+TkMarker(now, list, ln, cfg, title, colorOf)
 {
-    global TkList, TkLn, TkCfg, TkNameOf, NLG, NLAlphaPage, LiCfg
-    any := TkList.Length > 0
+    global TkNameOf, NLG, NLAlphaPage, LiCfg
+    any := list.Length > 0
     cl := any ? LiClient() : 0
     cam := cl ? LiReadCam() : 0
     if (!cl || !IsObject(cam)) {
-        LiLayerHide(TkLn)
+        LiLayerHide(ln)
         return
     }
     marks := [], x0 := cl.w, y0 := cl.h, x1 := 0, y1 := 0
-    for e in TkList {
+    for e in list {
         if (e.kind = "elf" && (p := LiPrimPos(e.prim, e.pos)))        ; it moves, so its place is read again for every frame
             e.pos := p
         s := LiToScreen(cam, cl, e.pos[1], e.pos[2] + 2, e.pos[3])
@@ -20873,31 +20900,31 @@ TkMarker(now)
             edge := ang
         }
         info := []
-        if (TkCfg["names"])
-            info.Push(TkNameOf[e.kind])
-        if (TkCfg["mdist"] && e.dist != "")
+        if (cfg["names"])
+            info.Push(e.HasOwnProp("name") ? e.name : TkNameOf[e.kind])
+        if (cfg["mdist"] && e.dist != "")
             info.Push(Round(e.dist) " studs")
         marks.Push({x: Round(sx), y: Round(sy), edge: edge, info: info, kind: e.kind})
         x0 := Min(x0, sx - 140), y0 := Min(y0, sy - 50), x1 := Max(x1, sx + 140), y1 := Max(y1, sy + 50)
     }
     x0 := Max(0, Floor(x0)), y0 := Max(0, Floor(y0)), x1 := Min(cl.w, Ceil(x1)), y1 := Min(cl.h, Ceil(y1))
     if (!marks.Length || x1 - x0 < 8 || y1 - y0 < 8) {
-        LiLayerHide(TkLn)
+        LiLayerHide(ln)
         return
     }
     pulse := LiCfg["reduce"] ? -1 : Mod(now / 1400, 1.0)
-    LiLayerFit(TkLn, cl, "M0MENT4M tickets")
+    LiLayerFit(ln, cl, title)
     pc := A_IsCritical
     Critical
     prevG := NLG, prevA := NLAlphaPage
     try {
-        NLG := TkLn.g
+        NLG := ln.g
         NLAlphaPage := 1.0
-        LiLayerClear(TkLn, x0, y0, x1, y1)
+        LiLayerClear(ln, x0, y0, x1, y1)
         for mk in marks {
             DllCall(Gp_GdipResetWorldTransform, "Ptr", NLG)
             DllCall(Gp_GdipTranslateWorldTransform, "Ptr", NLG, "Float", mk.x, "Float", mk.y, "Int", 0)
-            c := TkColor(mk.kind)
+            c := colorOf(mk.kind)
             LiGlow(c, 36, 120)
             TkBeacon(c, mk.edge = "" ? pulse : -1, mk.edge)
             TkIcon(mk.kind, 0, 0, 36)
@@ -20911,7 +20938,7 @@ TkMarker(now)
         NLAlphaPage := prevA
         Critical(pc ? "On" : "Off")
     }
-    LiLayerPresent(TkLn, cl, x0, y0, x1, y1)
+    LiLayerPresent(ln, cl, x0, y0, x1, y1)
 }
 
 ; the beacon at the origin: a pulsing ring (pulse 0 .. 1, or -1 for none), and an arrow outside the picture toward ang when off screen
@@ -21045,6 +21072,193 @@ NLPageTickets(x, y)
     NLRowsHudStyle(WH["tickets"], TkBorderSel, TkGradSel, "tk")
 }
 
+; ----- objectives -----
+; The things a map asks you to use (Telephone, Bus, ...): the children of Workspace.Map.Parts.Objectives, the same folder on every map.
+; Nothing seen in the dumps says whether one is already used up, so every one in the folder is shown.
+Global OjCfg := Map()
+Global OjSpec := [["label", 1, 0, 1], ["dist", 1, 0, 1], ["pointer", 1, 0, 1], ["names", 1, 0, 1], ["mdist", 1, 0, 1], ["cmode", 1, 1, 3], ["opacity", 100, 10, 100]]
+Global OjColSpec := [["caccent", "FFC94A"]]
+Global OjColModes := ["Gold", "Custom color", "Follow the theme"]
+Global OjState := {count: 0, rows: []}, OjAt := 0
+Global OjList := [], OjLn := LiLayerNew()
+IndDefaults(OjCfg, OjSpec, OjColSpec)
+Global OjModeSel := IndSelC(OjCfg, "cmode", OjColModes, "objectives")
+
+; a gold diamond around a four-point sparkle, with two small ones across its corners
+TkArt["objective"] := [
+    ["poly", 0xE61E1A2E, [0, -44, 44, 0, 0, 44, -44, 0]],
+    ["loop", 0xFFFFC94A, 7, [0, -43, 43, 0, 0, 43, -43, 0]],
+    ["poly", 0xFFFFFFFF, [0, -30, 6, -8, 24, 0, 6, 8, 0, 30, -6, 8, -24, 0, -6, -8]],
+    ["loop", 0xFF1E1A2E, 6, [-24, -39, -20, -28, -9, -24, -20, -20, -24, -9, -28, -20, -39, -24, -28, -28]],
+    ["poly", 0xFFFFE7A8, [-24, -39, -20, -28, -9, -24, -20, -20, -24, -9, -28, -20, -39, -24, -28, -28]],
+    ["loop", 0xFF1E1A2E, 6, [24, 9, 28, 20, 39, 24, 28, 28, 24, 39, 20, 28, 9, 24, 20, 20]],
+    ["poly", 0xFFFFE7A8, [24, 9, 28, 20, 39, 24, 28, 28, 24, 39, 20, 28, 9, 24, 20, 20]]
+]
+
+OjCfgLoad(config)
+{
+    global OjCfg, OjSpec, OjColSpec
+    on := IndCfgFromObj(OjCfg, OjSpec, OjColSpec, config, "objectives")
+    IndApplySize("objectives")
+    WHudSet("objectives", on)
+    LiSync()
+}
+
+OjCfgReset()
+{
+    global OjCfg, OjSpec, OjColSpec
+    IndDefaults(OjCfg, OjSpec, OjColSpec)
+    IndApplySize("objectives")
+    WHudSet("objectives", false)
+    LiSync()
+}
+
+OjColor(kind)
+{
+    global OjCfg, AccentColor
+    return OjCfg["cmode"] = 2 ? LiHex(OjCfg["caccent"]) : OjCfg["cmode"] = 3 ? LiHex(AccentColor) : [255, 201, 74]
+}
+
+; the icon in the chosen color: the gold parts of the picture are swapped, one picture kept per color
+OjArtKey()
+{
+    global TkArt
+    c := OjColor("")
+    key := "objective_" Format("{:02X}{:02X}{:02X}", c[1], c[2], c[3])
+    if (!TkArt.Has(key)) {
+        main := 0xFF000000 | (c[1] << 16) | (c[2] << 8) | c[3]
+        light := 0xFF000000 | (((c[1] + 255) // 2) << 16) | (((c[2] + 255) // 2) << 8) | ((c[3] + 255) // 2)
+        ops := []
+        for op in TkArt["objective"] {
+            o := op.Clone()
+            o[2] := o[2] = 0xFFFFC94A ? main : o[2] = 0xFFFFE7A8 ? light : o[2]
+            ops.Push(o)
+        }
+        TkArt[key] := ops
+    }
+    return key
+}
+
+OjPoll(now)
+{
+    global OjState, OjList, OjAt, LiWS, LiPrim
+    if (now - OjAt < 250)
+        return
+    OjAt := now
+    folder := LiWS ? LiChild(LiWS, "Map") : 0
+    folder := folder ? LiChild(folder, "Parts") : 0
+    folder := folder ? LiChild(folder, "Objectives") : 0
+    pos := LiPrim ? LiReadPos() : 0
+    list := [], rows := [], byName := Map()
+    if (folder) {
+        for k in LiKids(folder) {
+            cls := LiClassOf(k)
+            if (cls != "Model" && !TkIsPart(cls))
+                continue
+            root := LiChild(k, "RootPart")
+            p := TkPos(root ? root : k)
+            if (!p)
+                continue
+            name := StrReplace(RegExReplace(LiNameOf(k), "([a-z])([A-Z])", "$1 $2"), "_", " ")
+            dist := pos ? Sqrt((p[1] - pos[1]) ** 2 + (p[2] - pos[2]) ** 2 + (p[3] - pos[3]) ** 2) : ""
+            list.Push({pos: p, kind: OjArtKey(), name: name, dist: dist})
+            if (!byName.Has(name))
+                byName[name] := {name: name, n: 0, dist: dist}
+            row := byName[name]
+            row.n++
+            if (dist != "" && (row.dist = "" || dist < row.dist))
+                row.dist := dist
+        }
+    }
+    for name, row in byName {                                   ; nearest first
+        at := 1
+        while (at <= rows.Length && !(row.dist != "" && row.dist < rows[at].dist))
+            at++
+        rows.InsertAt(at, row)
+    }
+    OjList := list
+    OjState := {count: list.Length, rows: rows}
+}
+
+; what the widget lists: one row per kind of objective
+OjShown()
+{
+    global OjState
+    if (!IndPreviewing("objectives"))
+        return OjState
+    return {count: 3, rows: [{name: "Lever", n: 2, dist: 20 + Mod(A_TickCount, 3000) / 50}, {name: "Saferoom Door", n: 1, dist: 84}]}
+}
+
+WHudDrawObjectives(W, H)
+{
+    global OjCfg, OjState, NLAlphaPage
+    prev := NLAlphaPage
+    NLAlphaPage := prev * OjCfg["opacity"] / 100
+    d := OjShown()
+    c := OjColor("")
+    tint := NLC(c[1], c[2], c[3])
+    TkIcon(OjArtKey(), 24, 20, 28)
+    txt := String(d.count)
+    f := IndFont(20)
+    NLText(txt, 44, 0, tint, f, 50, 38, 0, 1)
+    if (OjCfg["label"])
+        NLText("OBJECTIVES", 44 + NLTextW(txt, f) + 8, 3, tint, NLFontSm, 90, 36, 0, 1)
+    if (!d.rows.Length)
+        NLText("none on this map", 14, H - 26, SPCol("Muted"), NLFontSm, W - 28, 20, 0, 1)
+    fit := d.rows.Length > 10 ? 9 : d.rows.Length
+    for i, row in d.rows {
+        y := 40 + (i - 1) * 18
+        if (i > fit) {
+            NLText("+" (d.rows.Length - fit) " more", 14, y, SPCol("Muted"), NLFontSm, W - 28, 18, 0, 1)
+            break
+        }
+        NLText(row.name (row.n > 1 ? "  x" row.n : ""), 14, y, SPCol("Text2"), NLFontSm, W - 100, 18, 0, 1)
+        if (OjCfg["dist"] && row.dist != "")
+            NLText(Round(row.dist) " studs", W - 92, y, tint, NLFontSm, 80, 18, 2, 1)
+    }
+    NLAlphaPage := prev
+}
+
+SPRowsObjectives()
+{
+    global OjCfg, OjModeSel, WH, OjBorderSel, OjGradSel
+    SPToggleRow("t_oj_on", "Objectives indicator", WH["objectives"].on, IndToggle.Bind("objectives"), true)
+    SPToggleRow("t_oj_ptr", "ESP on objectives", OjCfg["pointer"], IndFlip.Bind(OjCfg, "pointer", "objectives"), true)
+    SPToggleRow("t_oj_names", "Names on the icons", OjCfg["names"], IndFlip.Bind(OjCfg, "names", "objectives"), true)
+    SPToggleRow("t_oj_mdist", "Studs on the icons", OjCfg["mdist"], IndFlip.Bind(OjCfg, "mdist", "objectives"), true)
+    SPToggleRow("t_oj_dist", "Distance in the list", OjCfg["dist"], IndFlip.Bind(OjCfg, "dist", "objectives"), true)
+    SPDropRow("p_oj_cmode", "Colors", OjModeSel)
+    SPSwatchRow("c_oj_accent", "Custom color", OjCfg["caccent"], IndPick.Bind(OjCfg, "caccent", "Pick Objective Color", "objectives"))
+    SPSliderRow("s_oj_op", "Opacity (%)", 10, 100, OjCfg["opacity"], IndSet.Bind(OjCfg, "opacity", "objectives"))
+    SPRowsHudStyle(WH["objectives"], OjBorderSel, OjGradSel, "oj")
+    SPButtonRow("b_oj_place", "Back to the default place", "Reset", IndResetPlace.Bind("objectives"))
+    SPButtonRow("b_oj_prev", "Show it for a moment", "Preview", IndPreview.Bind("objectives"))
+    SPParaCard("Marks the map's objectives (telephone, bus and so on) with their name and distance.", 48)
+}
+
+NLPageObjectives(x, y)
+{
+    global OjCfg, OjModeSel, WH, OjBorderSel, OjGradSel
+    bw := NLBoxW(), rx := x + bw + 8
+    NLGroup("Objectives indicator", x, y, bw, 368)
+    NLToggleRow("t_oj_on", "Objectives indicator", WH["objectives"].on, IndToggle.Bind("objectives"))
+    NLToggleRow("t_oj_label", "Count label", OjCfg["label"], IndFlip.Bind(OjCfg, "label", "objectives"))
+    NLToggleRow("t_oj_ptr", "ESP on objectives", OjCfg["pointer"], IndFlip.Bind(OjCfg, "pointer", "objectives"))
+    NLToggleRow("t_oj_names", "Names on the icons", OjCfg["names"], IndFlip.Bind(OjCfg, "names", "objectives"))
+    NLToggleRow("t_oj_mdist", "Studs on the icons", OjCfg["mdist"], IndFlip.Bind(OjCfg, "mdist", "objectives"))
+    NLToggleRow("t_oj_dist", "Distance in list", OjCfg["dist"], IndFlip.Bind(OjCfg, "dist", "objectives"))
+    NLButtonRow("b_oj_place", "Default place", IndResetPlace.Bind("objectives"))
+    NLButtonRow("b_oj_prev", "Preview", IndPreview.Bind("objectives"))
+    NLGroup("Look", rx, y, bw, 300)
+    NLSelRowS("p_oj_cmode", "Colors", OjModeSel)
+    NLSwatchRow("c_oj_accent", "Custom", OjCfg["caccent"], IndPick.Bind(OjCfg, "caccent", "Pick Objective Color", "objectives"))
+    NLSliderRow("s_oj_op", "Opacity", 10, 100, OjCfg["opacity"], IndSet.Bind(OjCfg, "opacity", "objectives"))
+    NLRowsHudStyle(WH["objectives"], OjBorderSel, OjGradSel, "oj")
+}
+
+SPTips["t_oj_on"] := "Shows how many map objectives there are and how far the closest one is."
+SPTips["t_oj_ptr"] := "Puts an icon on each objective, with an arrow at the screen edge for the ones off screen."
+
 SPTips["t_tk_on"] := "Shows how many winter-event tickets are nearby and how far the closest one is."
 SPTips["p_tk_show"] := "Tick what you want to see. The list stays open until you click outside it."
 SPTips["t_tk_all"] := "Turns the next four on, or off when they are all on."
@@ -21075,6 +21289,7 @@ WH["feed"] := {id: "feed", bg: true, border: true, scale: 100, bstyle: 0, grad: 
 WH["vitals"] := {id: "vitals", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 250, h: 62, on: false, custom: false, x: 24, y: A_ScreenHeight - 260, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 WH["special"] := {id: "special", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 270, h: 46, on: false, custom: false, x: A_ScreenWidth // 2 - 135, y: 170, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 WH["tickets"] := {id: "tickets", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 246, h: 66, on: false, custom: false, x: A_ScreenWidth - 270, y: 110, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
+WH["objectives"] := {id: "objectives", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 246, h: 66, maxh: 48 + 10 * 18, on: false, custom: false, x: A_ScreenWidth - 270, y: 186, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 Global SrBorderSel := HStyleBorderSelC(WH["special"]), SrGradSel := HStyleGradSelC(WH["special"])
 Global KfBorderSel := HStyleBorderSelC(WH["feed"]), KfGradSel := HStyleGradSelC(WH["feed"])
 Global VtBorderSel := HStyleBorderSelC(WH["vitals"]), VtGradSel := HStyleGradSelC(WH["vitals"])
@@ -21082,6 +21297,7 @@ Global SpBorderSel := HStyleBorderSelC(WH["speed"]), SpGradSel := HStyleGradSelC
 Global RnBorderSel := HStyleBorderSelC(WH["round"]), RnGradSel := HStyleGradSelC(WH["round"])
 Global MtBorderSel := HStyleBorderSelC(WH["mates"]), MtGradSel := HStyleGradSelC(WH["mates"])
 Global TkBorderSel := HStyleBorderSelC(WH["tickets"]), TkGradSel := HStyleGradSelC(WH["tickets"])
+Global OjBorderSel := HStyleBorderSelC(WH["objectives"]), OjGradSel := HStyleGradSelC(WH["objectives"])
 Global WHDrag := 0
 Global WIds := ["keys", "mbtn", "mouse", "strafer", "fps"], WSelIdx := 1
 
@@ -21649,6 +21865,7 @@ WHudDrawFrame(wd, preview)
         case "feed": WHudDrawFeed(W, H)
         case "vitals": WHudDrawVitals(W, H)
         case "tickets": WHudDrawTickets(W, H)
+        case "objectives": WHudDrawObjectives(W, H)
     }
     SPKeyGradIdx := 0
 }
@@ -21669,6 +21886,8 @@ WHudRenderInner(wd)
         wd.h := 46 + Min(60, Max(1, MtShown().list.Length)) * 28
     if (wd.id = "feed")
         wd.h := 12 + Round(Max(1.0, KfSlots()) * 28)
+    if (wd.id = "objectives")
+        wd.h := Max(66, 48 + Min(10, OjShown().rows.Length) * 18)
     W := wd.w, H := wd.h
     if (wap < 1)
         HAnimXf(wd.g, W / 2, H / 2, sc, wap)
@@ -22242,7 +22461,7 @@ if (A_Args.Length >= 2)
 runf := A_ScriptDir '\fps.run'
 outf := A_ScriptDir '\fps.txt'
 csv := A_ScriptDir '\fps_0.csv'
-pmlog := A_ScriptDir '\pm.log'
+pmlog := 'nul'
 pmImage := (A_Args.Length >= 2) ? '' : 'PresentMon.exe'
 hdr := '', startedAt := 0, openErr := '', nread := 0, nrows := 0, nlines := 0
 pmPid := 0, fh := 0, rest := '', col := 0, q := [], total := 0.0, lastFrame := 0, restartAt := 0, status := 'Waiting for Roblox', lastWrite := 0
@@ -22259,7 +22478,6 @@ Tick() {
     if (pmPid) {
         if (!ProcessExist(pmPid)) {
             msg := ''
-            try msg := Trim(FileRead(pmlog))
             status := 'PresentMon stopped' . (msg != '' ? ': ' . SubStr(StrReplace(msg, Chr(10), ' '), 1, 160) : '')
             pmPid := 0
         } else if (A_TickCount > restartAt) {
@@ -22283,7 +22501,6 @@ StartPM() {
     global
     KillOldPM()
     csv := A_ScriptDir '\fps_' A_TickCount '.csv'
-    try FileDelete(pmlog)
     cmd := A_ComSpec ' /c "' pmCmd ' --process_name RobloxPlayerBeta.exe --process_name Windows10Universal.exe --output_stdout --no_console_stats --v1_metrics --session_name M0MENT4M --stop_existing_session > "' csv '" 2> "' pmlog '""'
     pid := 0
     try {
@@ -22615,17 +22832,17 @@ HWRender()
         HWTab(tb[1], tb[2], tb[3], 24 + (i - 1) * tw, 44, tw, 48)
     top := 106
     if (CurrentTab = 4 || CurrentTab = 9) {
-        names := (CurrentTab = 9) ? IndSubs : ["Appearance", "Overlay", "Performance", "Input monitor", "Waifus"]
+        names := (CurrentTab = 9) ? IndSubsShort : ["Appearance", "Overlay", "Performance", "Input monitor", "Waifus"]
         sx := 28
         for i, nm in names {
             st := NLLerp("sub" i, (NLSubTab = i) ? 1 : 0, 0.15)
             hv := NLLerp("subh" i, (NLHoverId = "sub" i) ? 1 : 0, 0.2)
-            sw := NLTextW(nm, NLFontSm) + 24
+            sw := NLTextW(nm, NLFontSm) + (CurrentTab = 9 ? 14 : 24)
             NLText(nm, sx, 100, SPMix("Text2", "Text", hv, Round(255 * (1 - st))), NLFontSm, sw, 28, 1, 1)
             NLText(nm, sx, 100, NLAccent(Round(255 * st)), NLFontSm, sw, 28, 1, 1)
             NLRR(sx + 6, 126, sw - 12, 2, 1, NLAccent(Round(255 * st)))
             NLAddHit("sub" i, sx, 100, sw, 30, NLSetSub.Bind(i))
-            sx += sw + 6
+            sx += sw + (CurrentTab = 9 ? 3 : 6)
         }
         NLLine(24, 129, NLW - 24, 129, SPCol("Border", 120))
         top := 142
@@ -22864,7 +23081,7 @@ WTRender()
     global NLG, NLW, NLH, NLAnimating, NLHits, NLHitsB, NLPageAnim, NLAlphaPage, CurrentTab, NLSubTab, NLHoverId, NLMemDC, NLWinK, NLWinDy
     NLSubFix()
     global NLFontUI, NLFontSm, NLFontLogo, NLFontIcon, SPX, SPY, SPW, SPVT, SPVB, SPScroll, SPScrollT, SPContentH, SPTipRect, NLDragVert, SPDD
-    global WTTop, WTBot, WTView, WTLastT, SPLogoSel, SPBgKey, IndSubs
+    global WTTop, WTBot, WTView, WTLastT, SPLogoSel, SPBgKey, IndSubs, IndSubsShort
     NLAnimating := false
     NLHitsB := []
     NLAlphaPage := 1.0
@@ -22948,18 +23165,18 @@ WTRender()
     }
     top := 142
     if (CurrentTab = 4 || CurrentTab = 9) {
-        names := (CurrentTab = 9) ? IndSubs : ["Appearance", "Overlay", "Performance", "Input monitor", "Waifus"]
+        names := (CurrentTab = 9) ? IndSubsShort : ["Appearance", "Overlay", "Performance", "Input monitor", "Waifus"]
         sx := 28
         for i, nm in names {
             st := NLLerp("sub" i, (NLSubTab = i) ? 1 : 0, 0.15)
             hv := NLLerp("subh" i, (NLHoverId = "sub" i) ? 1 : 0, 0.2)
-            sw := NLTextW(nm, NLFontSm) + 24
+            sw := NLTextW(nm, NLFontSm) + (CurrentTab = 9 ? 14 : 24)
             NLRR(sx, 140, sw, 26, 13, SPCol("Hover", Round(160 * hv)))
             NLRR(sx, 140, sw, 26, 13, NLAccent(Round(70 * st)))
             NLText(nm, sx, 140, SPMix("Text2", "Text", hv, Round(255 * (1 - st))), NLFontSm, sw, 26, 1, 1)
             NLText(nm, sx, 140, NLAccent(Round(255 * st)), NLFontSm, sw, 26, 1, 1)
             NLAddHit("sub" i, sx, 140, sw, 26, NLSetSub.Bind(i))
-            sx += sw + 6
+            sx += sw + (CurrentTab = 9 ? 3 : 6)
         }
         top := 176
     }
