@@ -73,6 +73,7 @@ Global CurrentTab := 1
 Global ShowSidebarIndicators := false
 Global ShowStatusNotifs := true
 Global HudOpacity := 220
+Global HudScale := 100                  ; size of the Macro HUD in percent (Misc > Overlay)
 Global HudPosition := "Top-Left"
 Global BlinkTimers := Map()
 Global AllTextControls := []
@@ -316,8 +317,8 @@ SetTimer(KeepHudOnTop, 1000)
 GetHudShowStr() {
     global HudPosition
     global HudCustom, HudCX, HudCY, HudH
-    hudW := 156
-    hudH := HudH
+    hudW := HudS(156)
+    hudH := HudS(HudH)
     if (HudCustom)
         return {x: HudCX, y: HudCY}
     sw := A_ScreenWidth
@@ -810,7 +811,7 @@ ConfigText() {
         tickets: IndCfgToObj("tickets", TkCfg, TkSpec, TkColSpec),
         objectives: IndCfgToObj("objectives", OjCfg, OjSpec, OjColSpec),
         subtabs: NLSubObj(),
-        hud_style: {border: HudBorderIdx, grad: HudGradIdx, compact: HudCompact ? 1 : 0, keys: HudShowKeys ? 1 : 0, style: HudStyleIdx},
+        hud_style: {border: HudBorderIdx, grad: HudGradIdx, compact: HudCompact ? 1 : 0, keys: HudShowKeys ? 1 : 0, style: HudStyleIdx, scale: HudScale},
         macros: {
             slide: IsSlideChecked,
             bhop: IsBhopChecked,
@@ -1056,7 +1057,7 @@ LoadConfigInner() {
     global BtnSlideKey, BtnBhopKey, BtnStrafeKey, BtnComboKey, BtnCSpamKey, BtnClickKey, BtnSpinbotKey
     global currentSlideKey, currentBhopKey, currentStrafeKey, currentComboKey, currentCSpamKey, currentClickKey, currentSpinbotKey
     global ShowSidebarIndicators, ShowStatusNotifs, IndicatorHud, ChkSidebarIndicators, ChkStatusNotifs
-    global HudOpacity, HudPosition, HudPosDDL, HudOpacitySlider, LblHudOpacity, PHudOn, IsEDashStrafe, CompChar, CompStyle, CompOn, CompScale, CompFollow, CompBubbleOn, CompReactOn, FpsShowStats, HudBorderIdx, HudGradIdx, HudCompact, HudShowKeys, HudStyleIdx, VigSoundIdx, VigSoundFile, VigVol, VigSoundSel, SPLogoIdx, VigStyle, VigGrad, VigIntensity, VigTint, VigPillOn, VigSound, VigAnim, VigAnimSpd, VigMinShow, VigVol, PillAlways, CompScale, CompFollow, CompBubbleOn, CompReactOn, CompCustom, CompX, CompY, CompPeekOn, CompPeekPos, CompPeekSticker, CompPetOn, WMOn, WMCustom, WMX, WMY, WMLook, WMFps, PillLook, NotifLook, LAOn, LAStyle, LagKFIdx
+    global HudOpacity, HudPosition, HudPosDDL, HudOpacitySlider, LblHudOpacity, PHudOn, IsEDashStrafe, CompChar, CompStyle, CompOn, CompScale, CompFollow, CompBubbleOn, CompReactOn, FpsShowStats, HudBorderIdx, HudGradIdx, HudCompact, HudShowKeys, HudStyleIdx, HudScale, VigSoundIdx, VigSoundFile, VigVol, VigSoundSel, SPLogoIdx, VigStyle, VigGrad, VigIntensity, VigTint, VigPillOn, VigSound, VigAnim, VigAnimSpd, VigMinShow, VigVol, PillAlways, CompScale, CompFollow, CompBubbleOn, CompReactOn, CompCustom, CompX, CompY, CompPeekOn, CompPeekPos, CompPeekSticker, CompPetOn, WMOn, WMCustom, WMX, WMY, WMLook, WMFps, PillLook, NotifLook, LAOn, LAStyle, LagKFIdx
     global VigMulti, BurstSyncSound, BurstSyncPill
     
     configName := ConfigDDL.Text
@@ -1252,8 +1253,9 @@ LoadConfigInner() {
         HudCompact := hs.HasOwnProp("compact") ? (hs.compact ? true : false) : false
         HudShowKeys := hs.HasOwnProp("keys") ? (hs.keys ? true : false) : false
         HudStyleIdx := hs.HasOwnProp("style") ? Max(1, Min(7, Integer(hs.style))) : 1
+        HudScale := hs.HasOwnProp("scale") ? Max(60, Min(200, Integer(hs.scale))) : 100
     } else
-        HudBorderIdx := 3, HudGradIdx := 1, HudCompact := false, HudShowKeys := false, HudStyleIdx := 1
+        HudBorderIdx := 3, HudGradIdx := 1, HudCompact := false, HudShowKeys := false, HudStyleIdx := 1, HudScale := 100
     HudRequest()
     PHudRequest()
     WHudRenderAll()
@@ -1451,7 +1453,7 @@ ResetDefaults(*) {
     global currentReloadKey, currentMinimizeKey, currentMacroLockKey, currentExitKey
     global isSpinbotRunning
     global IsLagPrecisionChecked, IsLagBurstChecked, LagBurstCount, LagBurstGap, IsLagHoldChecked, IsLagVignetteChecked, VignetteThickness
-    global ShowSidebarIndicators, ShowStatusNotifs, HudPosition, HudOpacity, IndicatorHud, PHudOn, IsEDashStrafe, CompChar, CompStyle, CompOn, FpsShowStats, HudBorderIdx, HudGradIdx, HudCompact, HudShowKeys, HudStyleIdx, VigSoundIdx, VigSoundFile, VigVol, VigSoundSel, SPLogoIdx, VigStyle, VigGrad, VigIntensity, VigTint, VigPillOn, VigSound, VigAnim, VigAnimSpd, VigMinShow, VigVol, PillAlways, CompScale, CompFollow, CompBubbleOn, CompReactOn, CompCustom, CompX, CompY, CompPeekOn, CompPeekPos, CompPeekSticker, CompPetOn, WMOn, WMCustom, WMX, WMY, WMLook, WMFps, PillLook, NotifLook, LAOn, LAStyle, LagKFIdx
+    global ShowSidebarIndicators, ShowStatusNotifs, HudPosition, HudOpacity, IndicatorHud, PHudOn, IsEDashStrafe, CompChar, CompStyle, CompOn, FpsShowStats, HudBorderIdx, HudGradIdx, HudCompact, HudShowKeys, HudStyleIdx, HudScale, VigSoundIdx, VigSoundFile, VigVol, VigSoundSel, SPLogoIdx, VigStyle, VigGrad, VigIntensity, VigTint, VigPillOn, VigSound, VigAnim, VigAnimSpd, VigMinShow, VigVol, PillAlways, CompScale, CompFollow, CompBubbleOn, CompReactOn, CompCustom, CompX, CompY, CompPeekOn, CompPeekPos, CompPeekSticker, CompPetOn, WMOn, WMCustom, WMX, WMY, WMLook, WMFps, PillLook, NotifLook, LAOn, LAStyle, LagKFIdx
     global VigMulti, BurstSyncSound, BurstSyncPill
     
     IsSlideChecked := false
@@ -1513,7 +1515,7 @@ ResetDefaults(*) {
     VtCfgReset()
     TkCfgReset()
     OjCfgReset()
-    HudBorderIdx := 3, HudGradIdx := 1, HudCompact := false, HudShowKeys := false, HudStyleIdx := 1
+    HudBorderIdx := 3, HudGradIdx := 1, HudCompact := false, HudShowKeys := false, HudStyleIdx := 1, HudScale := 100
     VigSoundIdx := 1, VigSoundFile := "", VigMulti := [], BurstSyncSound := false, BurstSyncPill := true
     SPLogoIdx := 1
     MenuBlurOn := false, MenuBlurDim := 30, MenuFxIdx := 1, MenuFxAmt := 50, MenuGlowOn := false
@@ -6660,15 +6662,16 @@ NLPageMisc(x, y)
     } else if (NLSubTab = 2) {
         NLGroup("Macro HUD", x, y, bw, 294 + dh)
         NLToggleRow("t_hud", "Macro HUD", ShowSidebarIndicators, ToggleSidebarIndicators)
-        NLToggleRow("t_stat", "Status popups", ShowStatusNotifs, ToggleStatusNotifs)
         NLSelRow("p_hudpos", "Position", HudPosDDL.Text, NLHudPosStep.Bind(-1), NLHudPosStep.Bind(1))
         NLSelRowS("p_hudstyle", "Style", HudStyleSel)
         NLSelRowS("p_hudborder", "Border", HudBorderSel)
         NLSelRowS("p_hudgrad", "Gradient", HudGradSel)
         NLToggleRow("t_hudcompact", "Compact (running only)", HudCompact, HudToggleCompact)
         NLToggleRow("t_hudkeys", "Show keybinds", HudShowKeys, HudToggleKeys)
+        NLSliderRow("s_hudsize", "Size", 60, 200, HudScale, HudSetScale)
         NLSliderRow("s_op", "Opacity", 10, 100, HudOpacitySlider.Value, NLSetOpacity)
-        NLGroup("Notification style", rx, y, bw, 230 + dh)
+        NLGroup("Notification style", rx, y, bw, 256 + dh)
+        NLToggleRow("t_stat", "Status popups", ShowStatusNotifs, ToggleStatusNotifs)
         NLRowsHudStyle(NotifStyle, NotifBorderSel, NotifGradSel, "nt")
     }
 }
@@ -9059,11 +9062,13 @@ SPPageMisc()
         SPSliderRow("s_mfxamt", "Effect amount", 10, 100, MenuFxAmt, SetMenuFxAmt)
         SPToggleRow("t_mglow", "Glow around the menu", MenuGlowOn, ToggleMenuGlow, true)
     } else if (NLSubTab = 2) {
-        SPSection("Overlay")
+        SPSection("Macro HUD")
         SPRowsOverlay()
-        SPParaCard("Macro HUD: shows which macros are on. Status popups: ON/OFF messages.", 48)
+        SPParaCard("Shows which macros are on. Drag it to move it.", 48)
         SPSection("Notification style")
+        SPToggleRow("t_stat", "Status popups", ShowStatusNotifs, ToggleStatusNotifs, true)
         SPRowsHudStyle(NotifStyle, NotifBorderSel, NotifGradSel, "nt")
+        SPParaCard("Status popups are the ON / OFF messages when a macro is switched.", 48)
     } else if (NLSubTab = 3) {
         SPPagePerf()
     } else if (NLSubTab = 4) {
@@ -9479,9 +9484,9 @@ HudRenderRD(states, labels)
     if (H != HudH) {
         HudH := H
         if (InStr(HudPosition, "Bottom") && !HudCustom && !HudMoving)
-            HudGui.Move(, A_ScreenHeight - 8 - H, HUDW, H)
+            HudGui.Move(, A_ScreenHeight - 8 - HudS(H), HudS(HUDW), HudS(H))
         else
-            HudGui.Move(, , HUDW, H)
+            HudGui.Move(, , HudS(HUDW), HudS(H))
     }
     prevG := NLG, prevA := NLAlphaPage
     NLG := HudG
@@ -9490,8 +9495,7 @@ HudRenderRD(states, labels)
     NLAlphaPage := base
     DllCall(Gp_GdipResetWorldTransform, "Ptr", HudG)
     DllCall(Gp_GdipGraphicsClear, "Ptr", HudG, "UInt", 0)
-    if (hap < 1)
-        HAnimXf(HudG, HUDW / 2, H / 2, 1.0, hap)
+    HudBaseXf(H, hap)
     ; header: a soft light runs over it while something just changed
     hw := RDChip(4, 4, Chr(0x2726), [["M0MENT4M", RDViolet()]], 22)
     if (HudStyleBorder(4, 4, hw, 22, 7))
@@ -9530,8 +9534,10 @@ HudRenderRD(states, labels)
             u := fl / 560, g := 7 * (1 - (1 - u) ** 3)
             NLRRLine(x - g, cy - g, w + 2 * g, 22 + 2 * g, 7 + g, on ? RDMix(acc, acc, 1, Round(210 * (1 - u))) : NLC(244, 112, 124, Round(110 * (1 - u))))
         }
-        if (pop != 1)
+        if (pop != 1) {
             DllCall(Gp_GdipResetWorldTransform, "Ptr", HudG)
+            HudBaseXf(H, hap)
+        }
     }
     if (ia > 0.01) {
         NLAlphaPage := base * ia
@@ -9540,7 +9546,7 @@ HudRenderRD(states, labels)
     DllCall(Gp_GdipResetWorldTransform, "Ptr", HudG)
     NLG := prevG, NLAlphaPage := prevA
     HudBusy := (hap < 1) || busy
-    sz := Buffer(8, 0), NumPut("Int", HUDW, sz, 0), NumPut("Int", H, sz, 4)
+    sz := Buffer(8, 0), NumPut("Int", HudS(HUDW), sz, 0), NumPut("Int", HudS(H), sz, 4)
     src := Buffer(8, 0)
     bf := Buffer(4, 0), NumPut("UChar", 255, bf, 2), NumPut("UChar", 1, bf, 3)
     DllCall("UpdateLayeredWindow", "Ptr", HudGui.Hwnd, "Ptr", 0, "Ptr", 0, "Ptr", sz, "Ptr", HudMemDC, "Ptr", src, "UInt", 0, "Ptr", bf, "UInt", 2)
@@ -9785,9 +9791,9 @@ HudRenderMC(states, labels)
     if (H != HudH) {
         HudH := H
         if (InStr(HudPosition, "Bottom") && !HudCustom && !HudMoving)
-            HudGui.Move(, A_ScreenHeight - 8 - H, HUDW, H)
+            HudGui.Move(, A_ScreenHeight - 8 - HudS(H), HudS(HUDW), HudS(H))
         else
-            HudGui.Move(, , HUDW, H)
+            HudGui.Move(, , HudS(HUDW), HudS(H))
     }
     prevG := NLG, prevA := NLAlphaPage
     NLG := HudG
@@ -9796,8 +9802,7 @@ HudRenderMC(states, labels)
     NLAlphaPage := base
     DllCall(Gp_GdipResetWorldTransform, "Ptr", HudG)
     DllCall(Gp_GdipGraphicsClear, "Ptr", HudG, "UInt", 0)
-    if (hap < 1)
-        HAnimXf(HudG, HUDW / 2, H / 2, 1.0, hap)
+    HudBaseXf(H, hap)
     bw := HUDW - 14, bx := 7
     MCBox(bx, 7, bw, Min(H - 14, bh - 6), 9)
     if (HudStyleBorder(bx, 7, bw, Min(H - 14, bh - 6), 9))
@@ -9832,7 +9837,7 @@ HudRenderMC(states, labels)
     DllCall(Gp_GdipResetWorldTransform, "Ptr", HudG)
     NLG := prevG, NLAlphaPage := prevA
     HudBusy := (hap < 1) || busy
-    sz := Buffer(8, 0), NumPut("Int", HUDW, sz, 0), NumPut("Int", H, sz, 4)
+    sz := Buffer(8, 0), NumPut("Int", HudS(HUDW), sz, 0), NumPut("Int", HudS(H), sz, 4)
     src := Buffer(8, 0)
     bf := Buffer(4, 0), NumPut("UChar", 255, bf, 2), NumPut("UChar", 1, bf, 3)
     DllCall("UpdateLayeredWindow", "Ptr", HudGui.Hwnd, "Ptr", 0, "Ptr", 0, "Ptr", sz, "Ptr", HudMemDC, "Ptr", src, "UInt", 0, "Ptr", bf, "UInt", 2)
@@ -9868,9 +9873,9 @@ HudRenderGS(states, labels)
     if (H != HudH) {
         HudH := H
         if (InStr(HudPosition, "Bottom") && !HudCustom && !HudMoving)
-            HudGui.Move(, A_ScreenHeight - 8 - H, HUDW, H)
+            HudGui.Move(, A_ScreenHeight - 8 - HudS(H), HudS(HUDW), HudS(H))
         else
-            HudGui.Move(, , HUDW, H)
+            HudGui.Move(, , HudS(HUDW), HudS(H))
     }
     prevG := NLG, prevA := NLAlphaPage
     NLG := HudG
@@ -9878,8 +9883,7 @@ HudRenderGS(states, labels)
     base := Max(0.2, HudOpacity / 255) * hap
     DllCall(Gp_GdipResetWorldTransform, "Ptr", HudG)
     DllCall(Gp_GdipGraphicsClear, "Ptr", HudG, "UInt", 0)
-    if (hap < 1)
-        HAnimXf(HudG, HUDW / 2, H / 2, 1.0, hap)
+    HudBaseXf(H, hap)
     global AccentColor
     white := [196, 196, 206], red := [240, 96, 96]
     gst := SPLogoStops(HudGradIdx)                                ; (running macros take the HUD gradient, Misc > Overlay;
@@ -9915,7 +9919,7 @@ HudRenderGS(states, labels)
     DllCall(Gp_GdipResetWorldTransform, "Ptr", HudG)
     NLG := prevG, NLAlphaPage := prevA
     HudBusy := (hap < 1) || busy
-    sz := Buffer(8, 0), NumPut("Int", HUDW, sz, 0), NumPut("Int", H, sz, 4)
+    sz := Buffer(8, 0), NumPut("Int", HudS(HUDW), sz, 0), NumPut("Int", HudS(H), sz, 4)
     src := Buffer(8, 0)
     bf := Buffer(4, 0), NumPut("UChar", 255, bf, 2), NumPut("UChar", 1, bf, 3)
     DllCall("UpdateLayeredWindow", "Ptr", HudGui.Hwnd, "Ptr", 0, "Ptr", 0, "Ptr", sz, "Ptr", HudMemDC, "Ptr", src, "UInt", 0, "Ptr", bf, "UInt", 2)
@@ -10085,9 +10089,9 @@ HudRenderSL(states, labels)
     if (H != HudH) {
         HudH := H
         if (InStr(HudPosition, "Bottom") && !HudCustom && !HudMoving)
-            HudGui.Move(, A_ScreenHeight - 8 - H, HUDW, H)
+            HudGui.Move(, A_ScreenHeight - 8 - HudS(H), HudS(HUDW), HudS(H))
         else
-            HudGui.Move(, , HUDW, H)
+            HudGui.Move(, , HudS(HUDW), HudS(H))
     }
     prevG := NLG, prevA := NLAlphaPage
     NLG := HudG
@@ -10096,8 +10100,7 @@ HudRenderSL(states, labels)
     NLAlphaPage := base
     DllCall(Gp_GdipResetWorldTransform, "Ptr", HudG)
     DllCall(Gp_GdipGraphicsClear, "Ptr", HudG, "UInt", 0)
-    if (hap < 1)
-        HAnimXf(HudG, HUDW / 2, H / 2, 1.0, hap)
+    HudBaseXf(H, hap)
     bw := HUDW - 14, bx := 7, boxH := Min(H - 14, bh - 6)
     SLBox(bx, 7, bw, boxH, 10)
     if (HudStyleBorder(bx, 7, bw, boxH, 10))
@@ -10144,7 +10147,7 @@ HudRenderSL(states, labels)
     DllCall(Gp_GdipResetWorldTransform, "Ptr", HudG)
     NLG := prevG, NLAlphaPage := prevA
     HudBusy := (hap < 1) || busy
-    sz := Buffer(8, 0), NumPut("Int", HUDW, sz, 0), NumPut("Int", H, sz, 4)
+    sz := Buffer(8, 0), NumPut("Int", HudS(HUDW), sz, 0), NumPut("Int", HudS(H), sz, 4)
     src := Buffer(8, 0)
     bf := Buffer(4, 0), NumPut("UChar", 255, bf, 2), NumPut("UChar", 1, bf, 3)
     DllCall("UpdateLayeredWindow", "Ptr", HudGui.Hwnd, "Ptr", 0, "Ptr", 0, "Ptr", sz, "Ptr", HudMemDC, "Ptr", src, "UInt", 0, "Ptr", bf, "UInt", 2)
@@ -12233,8 +12236,8 @@ HudDragTick()
     down := (DllCall("GetAsyncKeyState", "Int", 0x01, "Short") & 0x8000) ? true : false
     if (HudMoving) {
         if (down) {
-            x := Max(0, Min(A_ScreenWidth - HUDW, mx - HudDragOff.x))
-            y := Max(0, Min(A_ScreenHeight - HudH, my - HudDragOff.y))
+            x := Max(0, Min(A_ScreenWidth - HudS(HUDW), mx - HudDragOff.x))
+            y := Max(0, Min(A_ScreenHeight - HudS(HudH), my - HudDragOff.y))
             HudGui.Move(x, y)
             HudRequest()
         } else {
@@ -12254,6 +12257,40 @@ HudDragTick()
     wasDown := down
 }
 
+HudS(v)
+{
+    global HudScale
+    return Round(v * HudScale / 100)
+}
+
+; the base transform of every Macro HUD style: the size from Misc > Overlay, and the appear animation on top of it
+HudBaseXf(H, hap)
+{
+    global HudG, HUDW, HudScale
+    if (hap < 1)
+        HAnimXf(HudG, HUDW / 2, H / 2, HudScale / 100, hap)
+    else
+        DllCall(Gp_GdipScaleWorldTransform, "Ptr", HudG, "Float", HudScale / 100, "Float", HudScale / 100, "Int", 0)
+}
+
+HudSetScale(v)
+{
+    global HudScale, HudGui, HudCustom, HudVisible, HudH, HUDW
+    HudScale := Max(60, Min(200, v))
+    if (HudVisible && IsObject(HudGui)) {
+        w := HudS(HUDW), h := HudS(HudH)
+        if (HudCustom) {
+            HudGui.GetPos(&gx, &gy)
+            HudGui.Move(Max(0, Min(A_ScreenWidth - w, gx)), Max(0, Min(A_ScreenHeight - h, gy)), w, h)
+        } else {
+            pos := GetHudShowStr()
+            HudGui.Move(pos.x, pos.y, w, h)
+        }
+    }
+    SPSavePrefs()
+    HudRequest()
+}
+
 HudEnsure()
 {
     global HudGui, HudMemDC, HudBmp, HudG, HUDW, HUDMAXH
@@ -12264,8 +12301,8 @@ HudEnsure()
     HudMemDC := DllCall("CreateCompatibleDC", "Ptr", 0, "Ptr")
     bi := Buffer(40, 0)
     NumPut("int", 40, bi, 0)
-    NumPut("int", HUDW, bi, 4)
-    NumPut("int", -HUDMAXH, bi, 8)
+    NumPut("int", HUDW * 2, bi, 4)                              ; (room for the HUD at 200 %)
+    NumPut("int", -HUDMAXH * 2, bi, 8)
     NumPut("short", 1, bi, 12)
     NumPut("short", 32, bi, 14)
     pBits := 0
@@ -12369,7 +12406,7 @@ HudShowAt(x, y)
     HudEnsure()
     HudVisible := true
     HAnimStart("hud")
-    HudGui.Show("x" x " y" y " w" HUDW " h" HudH " NA")
+    HudGui.Show("x" x " y" y " w" HudS(HUDW) " h" HudS(HudH) " NA")
     HudRender()
     HudKickTimer()
     SetTimer(HudDragTick, 20)
@@ -12707,9 +12744,9 @@ HudRenderInner()
     if (H != HudH) {
         HudH := H
         if (InStr(HudPosition, "Bottom") && !HudCustom && !HudMoving)
-            HudGui.Move(, A_ScreenHeight - 8 - H, HUDW, H)
+            HudGui.Move(, A_ScreenHeight - 8 - HudS(H), HudS(HUDW), HudS(H))
         else
-            HudGui.Move(, , HUDW, H)
+            HudGui.Move(, , HudS(HUDW), HudS(H))
     }
     ; draw
     prevG := NLG, prevA := NLAlphaPage
@@ -12719,8 +12756,7 @@ HudRenderInner()
     NLAlphaPage := base
     DllCall(Gp_GdipResetWorldTransform, "Ptr", HudG)
     DllCall(Gp_GdipGraphicsClear, "Ptr", HudG, "UInt", 0)
-    if (hap < 1)
-        HAnimXf(HudG, HUDW / 2, H / 2, 1.0, hap)
+    HudBaseXf(H, hap)
     NLRR(1, 5, HUDW - 2, H - 6, 18, NLC(0, 0, 0, 45))
     NLRR(3, 3, HUDW - 6, H - 8, 16, SPCol("Card"))
     bs := HudMoving ? 4 : HudBorderIdx
@@ -12787,8 +12823,8 @@ HudRenderInner()
     NLAlphaPage := prevA
     HudBusy := busy
     sz := Buffer(8, 0)
-    NumPut("Int", HUDW, sz, 0)
-    NumPut("Int", H, sz, 4)
+    NumPut("Int", HudS(HUDW), sz, 0)
+    NumPut("Int", HudS(H), sz, 4)
     src := Buffer(8, 0)
     bf := Buffer(4, 0)
     NumPut("UChar", 255, bf, 2)
@@ -12854,9 +12890,9 @@ HudRenderSkeet(states, labels)
     if (H != HudH) {
         HudH := H
         if (InStr(HudPosition, "Bottom") && !HudCustom && !HudMoving)
-            HudGui.Move(, A_ScreenHeight - 8 - H, HUDW, H)
+            HudGui.Move(, A_ScreenHeight - 8 - HudS(H), HudS(HUDW), HudS(H))
         else
-            HudGui.Move(, , HUDW, H)
+            HudGui.Move(, , HudS(HUDW), HudS(H))
     }
     prevG := NLG, prevA := NLAlphaPage
     NLG := HudG
@@ -12866,8 +12902,7 @@ HudRenderSkeet(states, labels)
     a := Round(255 * base)
     DllCall(Gp_GdipResetWorldTransform, "Ptr", HudG)
     DllCall(Gp_GdipGraphicsClear, "Ptr", HudG, "UInt", 0)
-    if (hap < 1)
-        HAnimXf(HudG, HUDW / 2, H / 2, 1.0, hap)
+    HudBaseXf(H, hap)
     if (cnt > 0) {
         x := 8, y := 8
         SkOutline(x, y, cw, ch, NLC(18, 18, 18), 1)
@@ -12900,8 +12935,8 @@ HudRenderSkeet(states, labels)
     NLAlphaPage := prevA
     HudBusy := (hap < 1)
     sz := Buffer(8, 0)
-    NumPut("Int", HUDW, sz, 0)
-    NumPut("Int", H, sz, 4)
+    NumPut("Int", HudS(HUDW), sz, 0)
+    NumPut("Int", HudS(H), sz, 4)
     src := Buffer(8, 0)
     bf := Buffer(4, 0)
     NumPut("UChar", 255, bf, 2)
@@ -12932,9 +12967,9 @@ HudRenderNL(states, labels)
     if (H != HudH) {
         HudH := H
         if (InStr(HudPosition, "Bottom") && !HudCustom && !HudMoving)
-            HudGui.Move(, A_ScreenHeight - 8 - H, HUDW, H)
+            HudGui.Move(, A_ScreenHeight - 8 - HudS(H), HudS(HUDW), HudS(H))
         else
-            HudGui.Move(, , HUDW, H)
+            HudGui.Move(, , HudS(HUDW), HudS(H))
     }
     prevG := NLG, prevA := NLAlphaPage
     NLG := HudG
@@ -12943,8 +12978,7 @@ HudRenderNL(states, labels)
     NLAlphaPage := base
     DllCall(Gp_GdipResetWorldTransform, "Ptr", HudG)
     DllCall(Gp_GdipGraphicsClear, "Ptr", HudG, "UInt", 0)
-    if (hap < 1)
-        HAnimXf(HudG, HUDW / 2, H / 2, 1.0, hap)
+    HudBaseXf(H, hap)
     x := 3, y := 4
     blue := NLC(0, 130, 255)
     NLRR(x, y, bw, 25, 0, NLC(11, 11, 20, 200))                         ; the bar
@@ -12973,8 +13007,8 @@ HudRenderNL(states, labels)
     NLAlphaPage := prevA
     HudBusy := (hap < 1)
     sz := Buffer(8, 0)
-    NumPut("Int", HUDW, sz, 0)
-    NumPut("Int", H, sz, 4)
+    NumPut("Int", HudS(HUDW), sz, 0)
+    NumPut("Int", HudS(H), sz, 4)
     src := Buffer(8, 0)
     bf := Buffer(4, 0)
     NumPut("UChar", 255, bf, 2)
@@ -14857,13 +14891,13 @@ SPRowsOverlay()
 {
     global HudPosDDL, HudOpacitySlider
     SPToggleRow("t_hud", "Macro HUD", ShowSidebarIndicators, ToggleSidebarIndicators, true)
-    SPToggleRow("t_stat", "Status popups", ShowStatusNotifs, ToggleStatusNotifs, true)
     SPDropRow("p_hudpos", "Macro HUD position", HudPosDDL, UpdateHudPosition)
     SPDropRow("p_hudstyle", "Macro HUD style", HudStyleSel)
     SPDropRow("p_hudborder", "HUD border", HudBorderSel)
     SPDropRow("p_hudgrad", "HUD gradient", HudGradSel)
     SPToggleRow("t_hudcompact", "Compact HUD (running macros only)", HudCompact, HudToggleCompact, true)
     SPToggleRow("t_hudkeys", "Show keybinds on the HUD", HudShowKeys, HudToggleKeys, true)
+    SPSliderRow("s_hudsize", "Size (%)", 60, 200, HudScale, HudSetScale)
     SPSliderRow("s_op", "Opacity", 10, 100, HudOpacitySlider.Value, NLSetOpacity)
 }
 
@@ -17381,7 +17415,7 @@ GrCast(o, d, maxT)
 }
 
 ; ----- is the hook equipped, and what the game's own screen says (found by looking, written to the log) -----
-; The hook counts as equipped when something named like it is a child of your character or sits in the camera's tree (where a first-person view model lives).
+; The hook counts as equipped when something named like it is a child of your character or sits in the camera's tree (where a first-person view model lives: Camera > Viewmodel > Tool > Skin > Grapple1, five levels down since the 2026-12-21 Evade update).
 GrNames(root, depth, limit)
 {
     queue := [[root, 0]], out := [], at := 1
@@ -17409,7 +17443,7 @@ GrEquipState()
     names := LiChar ? GrNames(LiChar, 1, 60) : []
     cam := LiWS ? LiPtr(LiWS + LiOff["Workspace_CurrentCamera"]) : 0
     if (cam)
-        names.Push(GrNames(cam, 3, 160)*)
+        names.Push(GrNames(cam, 5, 320)*)
     if (!names.Length)
         return last := -1
     for nm in names {
@@ -18888,8 +18922,9 @@ RnDrawBar(W, H, d)
 ; Each row of the team's leaderboard has a "Downed" text, and the words are not what they say (watched against your own downed screen):
 ; DEAD while the player is down, DOWNED once they are back up, ALIVE when they were not down this round.
 Global MtCfg := Map()
-Global MtSpec := [["shownames", 1, 0, 1], ["nick", 1, 0, 1], ["dead", 0, 0, 1], ["dist", 1, 0, 1], ["pointer", 1, 0, 1], ["dotstyle", 1, 1, 4], ["opacity", 100, 10, 100]]
+Global MtSpec := [["banner", 1, 0, 1], ["nick", 1, 0, 1], ["dead", 0, 0, 1], ["dist", 1, 0, 1], ["pointer", 1, 0, 1], ["dotstyle", 1, 1, 4], ["opacity", 100, 10, 100]]
 Global MtColSpec := [["cdown", "F05F5F"], ["cdead", "9AA0B5"], ["calive", "5EE08C"]]
+Global MtDiedMs := 5000, MtBleedS := 60.0       ; seconds a downed player has before he is out
 Global MtMap := Map(), MtList := [], MtAt := 0, MtRows := Map(), MtNickLbl := Map(), MtAlive := 0, MtLn := LiLayerNew()
 IndDefaults(MtCfg, MtSpec, MtColSpec)
 Global MtDots := [["Dot", MtDotFill], ["Ring", MtDotRing], ["Dot in a ring", MtDotBoth], ["Diamond", MtDotDiamond]]
@@ -18913,15 +18948,18 @@ MtCfgReset()
     LiSync()
 }
 
-MtCfgColors() => {down: LiHex(MtCfg["cdown"]), dead: LiHex(MtCfg["cdead"]), alive: LiHex(MtCfg["calive"]), rev: [111, 195, 255]}
+MtCfgColors() => {down: LiHex(MtCfg["cdown"]), dead: LiHex(MtCfg["cdead"]), alive: LiHex(MtCfg["calive"]), rev: [111, 195, 255], carry: [255, 201, 74]}
 
 ; Every quarter second: who is on your team (the rows of the team leaderboard plus every character in Workspace/Players),
 ; and for each of them what their character shows.
-; Down: the leaderboard turned to DEAD in the last 90 s, or the character carries a marker (a BillboardGui) named after the player.
+; Down: the character carries the revive marker (a BillboardGui named after the player). The marker shows up about 3 s after the leaderboard
+; turns DEAD, so for 6 s after that the leaderboard alone counts. Once the marker was seen and is gone for 1.5 s without a revive, the player
+; is out for good (their body stays on the map until they go back to the menu, which is why the leaderboard alone is not enough).
 ; Revived: the leaderboard went from DEAD to DOWNED, or a force field appeared after being down. Out: still DEAD after that, or no character.
+; A player who goes from down to out gets a short "died" notice (MtDiedMs) and is then gone from the list: dead players are not listed.
 MtPoll(now)
 {
-    global MtMap, MtList, MtAt, MtRows, MtNickLbl, MtAlive, MtCfg, LiS, LiName, LiWS, LiOff
+    global MtMap, MtList, MtAt, MtRows, MtNickLbl, MtAlive, MtCfg, LiS, LiName, LiWS, LiOff, MtDiedMs, MtBleedS
     if (now - MtAt < 250)
         return
     MtAt := now
@@ -18962,10 +19000,12 @@ MtPoll(now)
         txt := StrUpper(Trim(GmText(member[2])))
         e := MtMap.Get(nm, 0)
         if (!e)
-            e := MtMap[nm] := {name: nm, nick: "", nickAt: 0, state: "alive", since: now, pos: 0, prim: 0, lastDown: 0, revivedAt: 0, lb: txt, lbAt: 0, dist: ""}
+            e := MtMap[nm] := {name: nm, nick: "", nickAt: 0, state: "alive", since: now, pos: 0, prim: 0, lastDown: 0, revivedAt: 0, lb: txt, lbAt: 0, dist: "", diedAt: 0, nickTry: 0, left: MtBleedS, tAt: now, movedAt: 0, dropAt: 0, prevPos: 0, carried: false}
         if (member[3] && now - e.nickAt > 5000) {
             nk := Trim(RegExReplace(GmText(member[3]), "<[^>]*>"))
-            e.nick := (nk = "" || nk = "ONLYTWENTYCHARACTERS") ? "" : nk, e.nickAt := now
+            if (nk != "" && nk != "ONLYTWENTYCHARACTERS")     ; (a row the game has not filled yet still holds this placeholder: keep what is known)
+                e.nick := nk
+            e.nickAt := now
         }
         if (txt != "" && txt != e.lb) {
             if (e.lb = "DEAD" && txt = "DOWNED")
@@ -18973,6 +19013,12 @@ MtPoll(now)
             e.lb := txt, e.lbAt := now
         }
         ch := byName.Get(nm, 0)
+        if (e.nick = "" && ch && now - e.nickTry > 5000) {    ; no name on the leaderboard row: the name over his head
+            e.nickTry := now
+            nt := MtNametag(ch)
+            if (nt != "")
+                e.nick := nt
+        }
         down := false, ff := false, hrp := 0
         for k in (ch ? LiKids(ch) : []) {
             kn := LiNameOf(k)
@@ -18987,8 +19033,9 @@ MtPoll(now)
             e.lastDown := now
         if (ff && !down && e.lastDown && now - e.lastDown < 20000 && e.revivedAt < e.lastDown)
             e.revivedAt := now
-        lbDown := e.lb = "DEAD" && e.lbAt && now - e.lbAt < 90000 && e.revivedAt < e.lbAt
-        if (down || (lbDown && ch))
+        lbDown := e.lb = "DEAD" && e.lbAt && ch && e.revivedAt < e.lbAt
+            && ((e.lastDown < e.lbAt && now - e.lbAt < 6000) || (e.lastDown >= e.lbAt && now - e.lastDown < 1500))
+        if (down || lbDown)
             st := "downed"
         else if (e.revivedAt && now - e.revivedAt < 6000)
             st := "revived"
@@ -18996,22 +19043,43 @@ MtPoll(now)
             st := "dead"
         else
             st := "alive"
-        if (st != e.state)
+        if (st != e.state) {
+            if (st = "dead" && e.state = "downed")
+                e.diedAt := now
+            if (st = "downed")
+                e.left := MtBleedS, e.movedAt := 0, e.dropAt := 0, e.prevPos := 0, e.carried := false
             e.state := st, e.since := now
+        }
         seen[nm] := 1
         if (st = "alive" || st = "revived")
             alive++
-        if (st = "downed" || st = "revived" || (st = "dead" && MtCfg["dead"])) {
+        if (st = "downed" || st = "revived" || (st = "dead" && e.diedAt && now - e.diedAt < MtDiedMs)) {
             at := 0
             prim := hrp ? LiPtr(hrp + LiOff["BasePart_Primitive"]) : 0
             b := prim ? LiRead(prim + LiOff["Primitive_Position"], 12) : 0
             if (b && Abs(NumGet(b, 0, "Float")) < 100000 && Abs(NumGet(b, 8, "Float")) < 100000)
                 at := [NumGet(b, 0, "Float"), NumGet(b, 4, "Float"), NumGet(b, 8, "Float")]
-            e.pos := at, e.prim := at ? prim : 0              ; (in one go: the markers may be drawn at any moment)
+            if (at || st != "dead")
+                e.pos := at, e.prim := at ? prim : 0          ; (in one go: the markers may be drawn at any moment; a body that is gone keeps its last place)
+            if (st = "downed") {                              ; the time he has left: it runs down, and stands still while he is carried
+                if (at && IsObject(e.prevPos) && now - e.since > 2500) {
+                    dy := at[2] - e.prevPos[2], dxz := Sqrt((at[1] - e.prevPos[1]) ** 2 + (at[3] - e.prevPos[3]) ** 2)
+                    if (dy < -1.2 && dxz < 1.0)                   ; straight down: he was dropped (a carrier who jumps falls sideways as well)
+                        e.movedAt := 0, e.dropAt := now
+                    else if (now - e.dropAt > 800 && (dxz > 0.8 || (e.carried && Abs(dy) > 0.5)))
+                        e.movedAt := now                          ; (a carried body travels with the carrier, and goes up and down with his jumps)
+                }
+                if (at)
+                    e.prevPos := at
+                e.carried := e.movedAt && now - e.movedAt < 900
+                if (!e.carried)
+                    e.left := Max(0.0, e.left - Min(5.0, (now - e.tAt) / 1000))
+            }
             n := LiS.Length
             e.dist := (at && n) ? Sqrt((at[1] - LiS[n].x) ** 2 + (at[2] - LiS[n].y) ** 2 + (at[3] - LiS[n].z) ** 2) : ""
             list.Push(e)
         }
+        e.tAt := now
     }
     for nm in MtMap.Clone() {
         if (!seen.Has(nm))
@@ -19019,6 +19087,40 @@ MtPoll(now)
     }
     MtAlive := alive
     MtList := MtSort(list)
+}
+
+; seconds left before a downed player is out (the preview has no timer of its own: it counts down from when it was made)
+MtLeft(e, now) => e.HasOwnProp("left") ? e.left : Max(0.0, MtBleedS - (now - e.since) / 1000)
+
+MtClock(left) => Format("{}:{:02}", Ceil(left) // 60, Mod(Ceil(left), 60))
+
+; the display name floating over a character: PlayerInfo (BillboardGui) > ... > Nametag (TextLabel), at most three levels down
+MtNametag(ch)
+{
+    pi := LiFind(ch, "PlayerInfo")
+    if (!pi)
+        return ""
+    for k1 in LiKids(pi) {
+        for k in [k1] {
+            if (LiNameOf(k) = "Nametag")
+                return MtNametagText(k)
+        }
+        for k2 in LiKids(k1) {
+            if (LiNameOf(k2) = "Nametag")
+                return MtNametagText(k2)
+            for k3 in LiKids(k2) {
+                if (LiNameOf(k3) = "Nametag")
+                    return MtNametagText(k3)
+            }
+        }
+    }
+    return ""
+}
+
+MtNametagText(node)
+{
+    tx := Trim(RegExReplace(GmText(node), "<[^>]*>"))
+    return (tx = "Nametag" || tx = "ONLYTWENTYCHARACTERS") ? "" : tx
 }
 
 MtSort(list)
@@ -19049,25 +19151,11 @@ MtShown()
 ; a name, or only its initial (with a number when two players share one)
 MtShowName(e) => (MtCfg["nick"] && e.HasOwnProp("nick") && e.nick != "") ? e.nick : e.name
 
-MtLabel(e, list)
-{
-    global MtCfg
-    if (MtCfg["shownames"])
-        return MtShowName(e)
-    ini := StrUpper(SubStr(MtShowName(e), 1, 1)), n := 0, at := 0
-    for o in list {
-        if (StrUpper(SubStr(MtShowName(o), 1, 1)) = ini) {
-            n++
-            if (o == e)
-                at := n
-        }
-    }
-    return n > 1 ? ini at : ini
-}
+MtLabel(e, list) => MtShowName(e)
 
 WHudDrawMates(W, H)
 {
-    global MtCfg, NLAlphaPage, MtDots, LiCfg, NLStyle
+    global MtCfg, NLAlphaPage, MtDots, LiCfg, NLStyle, MtDiedMs, MtBleedS
     prev := NLAlphaPage
     NLAlphaPage := prev * MtCfg["opacity"] / 100
     d := MtShown()
@@ -19084,19 +19172,21 @@ WHudDrawMates(W, H)
     NLRR(14, 35, W - 28, 1, 0, SPCol("Border"))
     y := 42
     for e in d.list {
-        secs := Round((d.now - e.since) / 1000)
-        c := e.state = "downed" ? col.down : e.state = "revived" ? col.rev : col.dead
+        left := MtLeft(e, d.now)
+        carried := e.state = "downed" && e.HasOwnProp("carried") && e.carried
+        c := carried ? col.carry : e.state = "downed" ? col.down : e.state = "revived" ? col.rev : col.dead
         NLRR(10, y, W - 20, 24, r, NLC(c[1], c[2], c[3], 26))
         NLRR(10, y, 3, 24, r ? 1.5 : 0, NLC(c[1], c[2], c[3]))
         pl := (!LiCfg["reduce"] && e.state = "downed") ? 0.5 + 0.5 * Sin(A_TickCount / 1000 * 5) : 0.0
         MtDots[MtCfg["dotstyle"]][2].Call(24, y + 12, 7, c, pl)
         NLText(MtLabel(e, d.list), 36, y + 2, SPCol("Text"), NLFontSm, 106, 20, 0, 1)
-        tag := e.state = "downed" ? Format("{}:{:02}", secs // 60, Mod(secs, 60)) : e.state = "revived" ? "UP" : "OUT"
+        recent := e.HasOwnProp("diedAt") && e.diedAt && d.now - e.diedAt < MtDiedMs
+        tag := e.state = "downed" ? MtClock(left) : e.state = "revived" ? "UP" : recent ? "DIED" : "OUT"
         NLText(tag, W - 112, y + 2, NLC(c[1], c[2], c[3]), NLFontSm, 46, 20, 2, 1)
         if (MtCfg["dist"] && e.HasOwnProp("dist") && e.dist != "")
             NLText(Round(e.dist) " st", W - 64, y + 2, SPCol("Muted"), NLFontSm, 46, 20, 2, 1)
         if (e.state = "downed")
-            NLRR(16, y + 21, Max(2, (W - 32) * Max(0.0, 1 - secs / 60)), 2, r ? 1 : 0, NLC(c[1], c[2], c[3], 170))
+            NLRR(16, y + 21, Max(2, (W - 32) * Max(0.0, left / MtBleedS)), 2, r ? 1 : 0, NLC(c[1], c[2], c[3], 170))
         y += 28
     }
     if (!d.list.Length) {
@@ -19149,10 +19239,10 @@ MtDotDiamond(x, y, r, c, p)
 ; time down and distance; at the edge of the screen for those out of view, with an arrow pointing to them
 MtMarker(now)
 {
-    global MtList, MtLn, NLG, NLAlphaPage, LiCfg
+    global MtList, MtLn, NLG, NLAlphaPage, LiCfg, MtDiedMs, MtBleedS
     any := false
     for e in MtList {
-        if (e.state = "downed" && e.pos)
+        if (e.pos && (e.state = "downed" || (e.state = "dead" && e.diedAt && now - e.diedAt < MtDiedMs)))
             any := true
     }
     cl := any ? LiClient() : 0
@@ -19163,9 +19253,10 @@ MtMarker(now)
     }
     marks := [], x0 := cl.w, y0 := cl.h, x1 := 0, y1 := 0
     for e in MtList {
-        if (e.state != "downed" || !e.pos)
+        gone := e.state = "dead" && e.diedAt && now - e.diedAt < MtDiedMs
+        if ((e.state != "downed" && !gone) || !e.pos)
             continue
-        if (p := LiPrimPos(e.prim, e.pos))
+        if (!gone && (p := LiPrimPos(e.prim, e.pos)))
             e.pos := p
         s := LiToScreen(cam, cl, e.pos[1], e.pos[2] + 3, e.pos[3])
         if (!IsObject(s))
@@ -19177,9 +19268,9 @@ MtMarker(now)
             sx := cl.w / 2 + Cos(ang) * k, sy := cl.h / 2 + Sin(ang) * k
             edge := ang
         }
-        secs := Max(0, Round((now - e.since) / 1000))
-        marks.Push({x: sx, y: sy, edge: edge, name: MtLabel(e, MtList), secs: secs
-            , info: Format("{}:{:02}", secs // 60, Mod(secs, 60)) (e.dist != "" ? "   " Round(e.dist) " studs" : "")})
+        left := MtLeft(e, now), carried := !gone && e.carried
+        marks.Push({x: sx, y: sy, edge: edge, name: MtLabel(e, MtList), frac: left / MtBleedS, gone: gone, carried: carried
+            , info: (gone ? "died" : MtClock(left) (carried ? " carried" : "")) (e.dist != "" ? "   " Round(e.dist) " studs" : "")})
         x0 := Min(x0, sx - 260), y0 := Min(y0, sy - 60), x1 := Max(x1, sx + 260), y1 := Max(y1, sy + 60)
     }
     x0 := Max(0, Floor(x0)), y0 := Max(0, Floor(y0)), x1 := Min(cl.w, Ceil(x1)), y1 := Min(cl.h, Ceil(y1))
@@ -19197,12 +19288,20 @@ MtMarker(now)
         NLG := MtLn.g
         NLAlphaPage := 1.0
         LiLayerClear(MtLn, x0, y0, x1, y1)
+        dcol := MtCfgColors().dead
         for mk in marks {
             DllCall(Gp_GdipResetWorldTransform, "Ptr", NLG)
             DllCall(Gp_GdipTranslateWorldTransform, "Ptr", NLG, "Float", mk.x, "Float", mk.y, "Int", 0)
-            LiGlow(col, 40, 110)
-            MtBeacon(col, Max(0.0, 1 - mk.secs / 60), mk.edge = "" ? pulse : -1, mk.edge)
-            MtCard(col, mk.name, mk.info, mk.x > cl.w - 240)
+            if (mk.gone) {                                    ; (a short notice, no beacon: nothing to revive)
+                NLDisc(0, 0, 8, NLC(16, 17, 22, 215))
+                NLDisc(0, 0, 5, NLC(dcol[1], dcol[2], dcol[3], 245))
+                MtCard(dcol, mk.name, mk.info, mk.x > cl.w - 240)
+                continue
+            }
+            mc := mk.carried ? MtCfgColors().carry : col       ; (carried: the timer stands still, shown yellow)
+            LiGlow(mc, 40, 110)
+            MtBeacon(mc, Max(0.0, mk.frac), mk.edge = "" ? pulse : -1, mk.edge)
+            MtCard(mc, mk.name, mk.info, mk.x > cl.w - 240)
         }
         DllCall(Gp_GdipResetWorldTransform, "Ptr", NLG)
         DllCall(Gp_GdipResetClip, "Ptr", NLG)
@@ -19281,14 +19380,13 @@ SPRowsMates()
 {
     global MtCfg, MtDotSel, WH, MtBorderSel, MtGradSel
     SPToggleRow("t_tm_on", "Downed teammates", WH["mates"].on, IndToggle.Bind("mates"), true)
-    SPToggleRow("t_tm_names", "Show names (otherwise initials)", MtCfg["shownames"], IndFlip.Bind(MtCfg, "shownames", "mates"), true)
-    SPToggleRow("t_tm_nick", "Display names (otherwise usernames)", MtCfg["nick"], IndFlip.Bind(MtCfg, "nick", "mates"), true)
-    SPToggleRow("t_tm_dead", "List players who are out too", MtCfg["dead"], IndFlip.Bind(MtCfg, "dead", "mates"), true)
+    SPToggleRow("t_tm_banner", "Show the team banner", MtCfg["banner"], IndFlip.Bind(MtCfg, "banner", "mates"), true)
+    SPToggleRow("t_tm_nick", "Display names (otherwise real usernames)", MtCfg["nick"], IndFlip.Bind(MtCfg, "nick", "mates"), true)
     SPToggleRow("t_tm_dist", "Show the distance", MtCfg["dist"], IndFlip.Bind(MtCfg, "dist", "mates"), true)
     SPToggleRow("t_tm_ptr", "Mark every downed player", MtCfg["pointer"], IndFlip.Bind(MtCfg, "pointer", "mates"), true)
     SPDropRow("p_tm_dot", "Downed dot", MtDotSel)
     SPSwatchRow("c_tm_down", "Downed color", MtCfg["cdown"], IndPick.Bind(MtCfg, "cdown", "Pick Downed Color", "mates"))
-    SPSwatchRow("c_tm_dead", "Out color", MtCfg["cdead"], IndPick.Bind(MtCfg, "cdead", "Pick Out Color", "mates"))
+    SPSwatchRow("c_tm_dead", "Died color", MtCfg["cdead"], IndPick.Bind(MtCfg, "cdead", "Pick Died Color", "mates"))
     SPSwatchRow("c_tm_alive", "Alive color", MtCfg["calive"], IndPick.Bind(MtCfg, "calive", "Pick Alive Color", "mates"))
     SPSliderRow("s_tm_op", "Opacity (%)", 10, 100, MtCfg["opacity"], IndSet.Bind(MtCfg, "opacity", "mates"))
     SPRowsHudStyle(WH["mates"], MtBorderSel, MtGradSel, "tm")
@@ -19321,11 +19419,10 @@ NLPageMates(x, y)
 {
     global MtCfg, MtDotSel, WH, MtBorderSel, MtGradSel
     bw := NLBoxW(), rx := x + bw + 8
-    NLGroup("Downed teammates", x, y, bw, 352)
+    NLGroup("Downed teammates", x, y, bw, 326)
     NLToggleRow("t_tm_on", "Downed teammates", WH["mates"].on, IndToggle.Bind("mates"))
-    NLToggleRow("t_tm_names", "Show names", MtCfg["shownames"], IndFlip.Bind(MtCfg, "shownames", "mates"))
+    NLToggleRow("t_tm_banner", "Team banner", MtCfg["banner"], IndFlip.Bind(MtCfg, "banner", "mates"))
     NLToggleRow("t_tm_nick", "Display names", MtCfg["nick"], IndFlip.Bind(MtCfg, "nick", "mates"))
-    NLToggleRow("t_tm_dead", "List out players", MtCfg["dead"], IndFlip.Bind(MtCfg, "dead", "mates"))
     NLToggleRow("t_tm_dist", "Distance", MtCfg["dist"], IndFlip.Bind(MtCfg, "dist", "mates"))
     NLToggleRow("t_tm_ptr", "Mark the downed", MtCfg["pointer"], IndFlip.Bind(MtCfg, "pointer", "mates"))
     NLButtonRow("b_tm_place", "Default place", IndResetPlace.Bind("mates"))
@@ -19333,7 +19430,7 @@ NLPageMates(x, y)
     NLGroup("Look", rx, y, bw, 396)
     NLSelRowS("p_tm_dot", "Dot", MtDotSel)
     NLSwatchRow("c_tm_down", "Downed", MtCfg["cdown"], IndPick.Bind(MtCfg, "cdown", "Pick Downed Color", "mates"))
-    NLSwatchRow("c_tm_dead", "Out", MtCfg["cdead"], IndPick.Bind(MtCfg, "cdead", "Pick Out Color", "mates"))
+    NLSwatchRow("c_tm_dead", "Died", MtCfg["cdead"], IndPick.Bind(MtCfg, "cdead", "Pick Died Color", "mates"))
     NLSwatchRow("c_tm_alive", "Alive", MtCfg["calive"], IndPick.Bind(MtCfg, "calive", "Pick Alive Color", "mates"))
     NLSliderRow("s_tm_op", "Opacity", 10, 100, MtCfg["opacity"], IndSet.Bind(MtCfg, "opacity", "mates"))
     NLRowsHudStyle(WH["mates"], MtBorderSel, MtGradSel, "tm")
@@ -19350,10 +19447,10 @@ SPTips["c_rd_int"] := "Between rounds color (custom mode)."
 SPTips["s_rd_op"] := "Opacity."
 SPTips["b_rd_place"] := "Moves it back to the top middle."
 SPTips["b_rd_prev"] := "Shows it for a few seconds."
+SPTips["s_hudsize"] := "Makes the macro HUD bigger or smaller."
 SPTips["t_tm_on"] := "Shows your team and who is down."
-SPTips["t_tm_names"] := "Off: only first letters."
-SPTips["t_tm_nick"] := "On: display names. Off: usernames."
-SPTips["t_tm_dead"] := "Also shows dead players. Can be a few seconds late."
+SPTips["t_tm_banner"] := "The TEAM card. Off: it is hidden, the markers on the map stay."
+SPTips["t_tm_nick"] := "On: the display name (the nickname) of each player. Off: the real username."
 SPTips["t_tm_dist"] := "Shows distance in studs."
 SPTips["t_tm_ptr"] := "Marks downed players in the world, or an arrow if off screen."
 SPTips["p_tm_dot"] := "Mark shape."
@@ -21872,7 +21969,7 @@ WHudDrawFrame(wd, preview)
 
 WHudRenderInner(wd)
 {
-    global NLG, NLAlphaPage, HudOpacity, HudBorderIdx, HudGradIdx, WHDrag
+    global NLG, NLAlphaPage, HudOpacity, HudBorderIdx, HudGradIdx, WHDrag, MtCfg
     if (!IsObject(wd.gui))
         return
     prevG := NLG, prevA := NLAlphaPage
@@ -21893,7 +21990,8 @@ WHudRenderInner(wd)
         HAnimXf(wd.g, W / 2, H / 2, sc, wap)
     else
         DllCall(Gp_GdipScaleWorldTransform, "Ptr", wd.g, "Float", sc, "Float", sc, "Int", 0)
-    WHudDrawFrame(wd, false)
+    if (wd.id != "mates" || MtCfg["banner"] || IndPreviewing("mates"))     ; (teammates: the banner can be off while the markers stay)
+        WHudDrawFrame(wd, false)
     DllCall(Gp_GdipResetWorldTransform, "Ptr", wd.g)
     NLG := prevG
     NLAlphaPage := prevA
