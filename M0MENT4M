@@ -1,5 +1,5 @@
 #Requires AutoHotkey v2.0
-; M0MENT4M 2.5 for Evade, made by yeko333 & Aimwhere_
+; Destiny 2.5 for Evade, made by yeko333 & Aimwhere_
 ; Discord: https://discord.gg/r95ZjED2js
 ; (c) 2026 yeko333 & Aimwhere_. All rights reserved.
 ; Do not edit, reupload, sell, or claim it as your own.
@@ -40,9 +40,11 @@ GpFn(name)
     a := mod ? DllCall("GetProcAddress", "Ptr", mod, "AStr", name, "Ptr") : 0
     return a ? a : "gdiplus\" name             ; (not found: called by its name as before)
 }
-; the folder the macro keeps its files in: a folder called M0MENT4M (with configs, tools, companion inside) next to this script
+; the folder the macro keeps its files in: a folder called Destiny (with configs, tools, companion inside) next to this script
 Global AppBase := IsSet(M0MLoaderDir) ? M0MLoaderDir : A_ScriptDir
-Global AppDir := AppBase "\M0MENT4M"                ; everything the macro creates lives in this one folder next to the script
+Global AppDir := AppBase "\Destiny"                ; everything the macro creates lives in this one folder next to the script
+if (DirExist(AppBase "\M0MENT4M") && !DirExist(AppDir))      ; (the folder used to be called M0MENT4M: keep the configs, tools and logs)
+    try DirMove(AppBase "\M0MENT4M", AppDir)
 try DirCreate(AppDir)
 for _d in ["configs", "tools", "companion"] {         
     if (DirExist(AppBase "\" _d) && !DirExist(AppDir "\" _d))
@@ -127,7 +129,7 @@ Global IsSlideChecked := false
 Global IsSlideBehindChecked := false
 Global SlideTurnAmount := 1400
 Global SlideTurnedBehind := false
-Global CurrentDesign := "", StartDesign := "M0MENT4M", SPSkin := ""
+Global CurrentDesign := "", StartDesign := "Destiny", SPSkin := ""
 Global VigSoundIdx := 1, VigSoundFile := "", VigVol := 100, VigMulti := [], VigMultiLast := 0, BurstSyncSound := false, BurstSyncPill := true
 Global SPCust := Map(), SPDesignApplying := false
 Global CompOn := false, CompScale := 100, CompX := 0, CompY := 0, CompCustom := false, CompHair := 1, CompHat := true
@@ -166,7 +168,7 @@ Global CompLinesElf := ["I'll be watching over you.", "Please don't push yoursel
     , "Show those haters what you can do.", "Many thanks to Aimwhere for the design.", "My favourite nextbot is Scout, if you must know."
     , "Run that macro, gang.", "Imagine using Delta... how unfortunate.", "Stilts and Hermes Shoes are the best perks."
     , "Please use the lagswitch carefully.", "Yeko is the best.", "If you find any more bugs, please report them in the Discord."
-    , "Imagine using X-Mouse... truly.", "M0MENT4M is the best macro."]
+    , "Imagine using X-Mouse... truly.", "Destiny is the best macro."]
 Global CompLines := ["Nya~ good luck out there!", "Don't forget to drink some water, nya~", "You're doing great, nya!", "Boo! Did I scare you? Hehe!"
     , "Happy Halloween, nya~", "I'm keeping an eye on your macros.", "Take a little break soon, ok?", "Lagswitch on private servers only, remember!"
     , "Nya~ this pumpkin is so comfy.", "Magic is better with you around."
@@ -174,7 +176,7 @@ Global CompLines := ["Nya~ good luck out there!", "Don't forget to drink some wa
     , "Flex on those haters, nya~!", "Thanks Aimwhere for the design, nya!", "My fav nextbot is Scout, hehe!"
     , "Run that macro, gang! Nya~", "Imagine using Delta... boo!", "Stilts and Hermes Shoes are the best perks, nya!"
     , "Use the lagswitch carefully, ok? Nya~", "Yeko is the best, nya!", "Report any further bugs in the Discord, nya~"
-    , "Imagine using X-Mouse, hehe!", "M0MENT4M is the best macro, nya~!"]
+    , "Imagine using X-Mouse, hehe!", "Destiny is the best macro, nya~!"]
 
 Global CompHairSel := CompHairSelC()
 
@@ -259,16 +261,16 @@ SavedBBhopChecked := 0
 IsMacrosLocked := false
 
 ; gui build
-MainGui := Gui("+AlwaysOnTop -Caption +ToolWindow -Theme +Resize +MinSize480x860", "M0MENT4M")
+MainGui := Gui("+AlwaysOnTop -Caption +ToolWindow -Theme +Resize +MinSize480x860", "Destiny")
 MainGui.BackColor := "0x111111"
 
-TitleShadow := MainGui.Add("Text", "x8 y6 w280 h30 c0x000000 BackgroundTrans", "M0MENT4M")
+TitleShadow := MainGui.Add("Text", "x8 y6 w280 h30 c0x000000 BackgroundTrans", "Destiny")
 TitleShadow.SetFont("s18 Bold", "Arial Black")
 
-TitleGlow := MainGui.Add("Text", "x7 y5 w280 h30 c0x2A0A0A BackgroundTrans", "M0MENT4M")
+TitleGlow := MainGui.Add("Text", "x7 y5 w280 h30 c0x2A0A0A BackgroundTrans", "Destiny")
 TitleGlow.SetFont("s18 Bold", "Arial Black")
 
-TitleText := MainGui.Add("Text", "x6 y4 w280 h30 c0xD98484 BackgroundTrans", "M0MENT4M")
+TitleText := MainGui.Add("Text", "x6 y4 w280 h30 c0xD98484 BackgroundTrans", "Destiny")
 TitleText.SetFont("s18 Bold", "Arial Black")
 
 BtnMin := MainGui.Add("Text", "x396 y8 w34 h22 Center +0x200", "_")
@@ -533,7 +535,7 @@ ThemeApplyBtn := MainGui.Add("Text", "x264 y701 w120 h23 Center +0x200", "APPLY 
 ThemeApplyBtn.Opt("Background" BgColor " c0xD98484")
 ThemeApplyBtn.OnEvent("Click", ApplyThemePreset)
 
-DesignDDL := MainGui.Add("DropDownList", "x104 y730 w150", ["M0MENT4M","Fatality","Halloween","Radiance","Silentium","Winter"])
+DesignDDL := MainGui.Add("DropDownList", "x104 y730 w150", ["Destiny","Fatality","Halloween","Radiance","Silentium","Winter"])
 DesignDDL.Opt("Background000000")
 DesignDDL.Value := 1
 DesignApplyBtn := MainGui.Add("Text", "x264 y730 w120 h23 Center +0x200", "APPLY DESIGN")
@@ -660,7 +662,7 @@ PageControls[3].Push(p4a, p4b, FreezeEdit, ApplyBtn, TestBtn, p4c, BtnLagKey, Ch
 
 ; page 5: info
 p5a := MainGui.Add("Text", "x104 y95 w300 c0xD98484 BackgroundTrans", "SYSTEM INFO")
-p5b := MainGui.Add("Text", "x104 y120 w300 c0xD98484 BackgroundTrans", "Version: 2.5 M0MENT4M")
+p5b := MainGui.Add("Text", "x104 y120 w300 c0xD98484 BackgroundTrans", "Version: 2.5 Destiny")
 p5d := MainGui.Add("Text", "x104 y150 w300 h66 c0xD98484 BackgroundTrans", "Full movement macro for Evade. AutoHotkey v2. Report bugs in the Discord server.")
 p5patchHeader := MainGui.Add("Text", "x104 y228 w300 c0xD98484 BackgroundTrans", "── PATCH NOTES ──")
 p5patchHeader.SetFont("s9 Bold")
@@ -1343,7 +1345,7 @@ LoadConfigInner() {
     ApplyIconBgColor(config.colors.icon_bg)
     if (config.colors.HasOwnProp("panel_bg"))
         ApplyPanelColor(config.colors.panel_bg)
-    ApplyDesign(config.HasOwnProp("design") ? config.design : "M0MENT4M", false)
+    ApplyDesign(config.HasOwnProp("design") ? config.design : "Destiny", false)
     try DesignDDL.Choose(CurrentDesign)
     
     FreezeDuration := config.lagswitch.freeze_duration
@@ -1591,8 +1593,8 @@ ResetDefaults(*) {
     ApplyBgColor("000000")
     ApplyIconBgColor("000000")
     ApplyPanelColor("111111")
-    ApplyDesign("M0MENT4M")
-    try DesignDDL.Choose("M0MENT4M")
+    ApplyDesign("Destiny")
+    try DesignDDL.Choose("Destiny")
     
     FreezeDuration := 200
     UnregisterLagKey(currentLagKey)
@@ -2502,10 +2504,10 @@ ToggleMainGui(*)
     }
 }
 
-A_TrayMenu.Add("Show / Hide M0MENT4M", ToggleMainGui)
+A_TrayMenu.Add("Show / Hide Destiny", ToggleMainGui)
 A_TrayMenu.Add("Reload", ReloadAction)
 A_TrayMenu.Add("Exit", ExitWithAnimation)
-A_TrayMenu.Default := "Show / Hide M0MENT4M"
+A_TrayMenu.Default := "Show / Hide Destiny"
 A_TrayMenu.ClickCount := 1
 
 HSVtoHex(h) {
@@ -3144,7 +3146,7 @@ BindKey(&keyVar, &curVar, btn, unregFn, regFn)
         btn.Text := "NONE"
     }
     regFn()
-    if (CurrentDesign = "M0MENT4M" || CurrentDesign = "Halloween" || CurrentDesign = "Radiance" || CurrentDesign = "Silentium" || CurrentDesign = "Winter")
+    if (CurrentDesign = "Destiny" || CurrentDesign = "Halloween" || CurrentDesign = "Radiance" || CurrentDesign = "Silentium" || CurrentDesign = "Winter")
         SPToast(KeyBtnLabel(btn), 5000 + (btn.Hwnd & 0xFFF), "key", (Key = "Escape") ? "Bind cleared" : "Rebound to " FormatKeyName(Key))
 }
 
@@ -4482,7 +4484,7 @@ ResetDesignColors(*)
 
 ; design presets
 Global DesignPresets := Map(
-    "M0MENT4M", Map("layout", "nl", "style", "sp", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["10B981", "EEF0F3", "FFFFFF", "FFFFFF"]),
+    "Destiny", Map("layout", "nl", "style", "sp", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["10B981", "EEF0F3", "FFFFFF", "FFFFFF"]),
     "Fatality", Map("layout", "nl", "style", "fat", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["EB055A", "1C1437", "1F1942", "1C1437"]),
     "Halloween", Map("layout", "nl", "style", "sp", "skin", "hw", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["FF7A18", "0A0610", "1A0F24", "120A1C"]),
     "Radiance", Map("layout", "nl", "style", "sp", "skin", "rd", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["7C6CFF", "10122A", "161A3A", "12152F"]),
@@ -4563,7 +4565,7 @@ ApplyDesign(name, applyColors := true)
     global DesignPresets, CurrentDesign, MainGui, CurrentTab, DesignDDL, SPSkin, PanelColor
     global SPCust, SPDesignApplying
     if (!DesignPresets.Has(name))                             ; (an old config with a design that no longer exists)
-        name := "M0MENT4M"
+        name := "Destiny"
     d := DesignPresets[name]
     CurrentDesign := name
     if (applyColors) {
@@ -4632,7 +4634,7 @@ SLWindowFx()
     NLLineW(40, 1, NLW - 40, 1, NLAccent(110), 1.2)
 }
 
-; the Silentium logo: "m0ment4m" in a handwritten font, pink with a soft glow, and a little star; returns where it ends
+; the Silentium logo: "destiny" in a handwritten font, pink with a soft glow, and a little star; returns where it ends
 SLLogo(x, y)
 {
     global SPLogoIdx, NLG, NLFmt
@@ -4643,7 +4645,7 @@ SLLogo(x, y)
             f := NLMakeFont("Gabriola", 24, 1)
         fs := NLMakeFont("Segoe UI Symbol", 12, 0)
     }
-    txt := "m0ment4m"
+    txt := "destiny"
     w := NLTextW(txt, f)
     if (SPLogoIdx = 1) {                                      ; Accent Flow: the pink of the design
         for o in [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 2]]
@@ -4923,7 +4925,7 @@ ShowMenuStartup()
     FadeAlpha := 0
     reloaded := (EnvGet("M0M_RELOADED") = "1")
     EnvSet("M0M_RELOADED", "")
-    if (reloaded && StartDesign = "M0MENT4M")
+    if (reloaded && StartDesign = "Destiny")
         SetTimer(() => SPToast("Script reloaded", 7001, "on", "Everything is running again"), -900)
     SPLoadPrefs()
     NLAlphaWin := 0
@@ -4954,7 +4956,7 @@ IntroBegin()
     NLGdipInit()
     IntroFontBig := NLMakeFont("Segoe UI Black", 34, 0)
     IntroFontUser := NLMakeFont("Segoe UI", 22, 1)
-    g := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M intro")
+    g := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny intro")
     dc := 0, bmp := 0, gr := 0
     VigMakeSurface(IntroW, IntroH, &dc, &bmp, &gr)
     Intro := {g: g, dc: dc, bmp: bmp, gr: gr, user: A_UserName, text: "WELCOME", start: 0, skipAt: 0}
@@ -5144,7 +5146,7 @@ NLShow(x, y)
     NLX := x, NLY := y
     if (!NLInited) {
         NLGdipInit()
-        NLGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 -DPIScale", "M0MENT4M NL")
+        NLGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 -DPIScale", "Destiny NL")
         NLHwnd := NLGui.Hwnd
         NLCreateSurface()
         NLInited := true
@@ -6241,7 +6243,7 @@ FadeAwayAll()
     try LiShutdown()
 }
 
-Global ExitAnimBusy := false, ExitGui := "", ExitDC := 0, ExitBmp := 0, ExitG := 0, ExitCardText := "Closing M0MENT4M"
+Global ExitAnimBusy := false, ExitGui := "", ExitDC := 0, ExitBmp := 0, ExitG := 0, ExitCardText := "Closing Destiny"
 ExitWithAnimation(*)
 {
     global ExitAnimBusy
@@ -6259,12 +6261,12 @@ ExitWithAnimation(*)
     ExitAnimTick(true)
 }
 
-; a small card in the middle of the screen: "Closing M0MENT4M" with moving dots and a filling bar
+; a small card in the middle of the screen: "Closing Destiny" with moving dots and a filling bar
 ExitCardShow()
 {
     global ExitGui, ExitDC, ExitBmp, ExitG
     NLGdipInit()
-    ExitGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M closing")
+    ExitGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny closing")
     VigMakeSurface(300, 72, &ExitDC, &ExitBmp, &ExitG)
     ExitCardRender(0.0)
     ExitGui.Show("x" ((A_ScreenWidth - 300) // 2) " y" ((A_ScreenHeight - 72) // 2) " w300 h72 NA")
@@ -6460,7 +6462,7 @@ NLRenderFat()
         NLRR((A_Index - 1) * sw, 0, sw + 1, 3, 0, NLC(Round((70 + 165 * f) * br), Round((50 - 45 * f) * br), Round((240 - 150 * f) * br)))
     }
     ; logo
-    NLFatGlitch("M0MENT4M", 16, 8, NLFontTitle, 160, 30, 0, NLWhite())
+    NLFatGlitch("Destiny", 16, 8, NLFontTitle, 160, 30, 0, NLWhite())
     ; sub tabs (right of the logo)
     if (CurrentTab = 4 || CurrentTab = 3 || CurrentTab = 7 || CurrentTab = 9) {
         names := (CurrentTab = 3) ? ["Lagswitch", "Freeze effect", "Pill", "Auto lag"] : (CurrentTab = 7) ? ["Overview", "HUD styles"] : (CurrentTab = 9) ? IndSubsShort : ["Colors", "Overlay"]
@@ -6787,7 +6789,7 @@ NLPageConfig(x, y)
     NLPara("Saves all your settings, keybinds and design. Loading one applies it right away.", NLCx, NLCy, NLCw, 120, NLDim())
 }
 
-; m0ment4m design
+; destiny design
 Global SPX := 0, SPY := 0, SPW := 0, SPVT := 66, SPVB := 0
 
 SPPal(key)
@@ -8572,7 +8574,7 @@ SPDrawLogo(x, y)
 {
     global NLFontLogo, SPLogoIdx, NLHoverId, SPDD, NLAlphaPage, NLStyle
     global SPSkin
-    n := StrLen("M0MENT4M")
+    n := StrLen("Destiny")
     if (SPSkin = "sl" && NLStyle = "sp")
         cx := SLLogo(x - 2, y - 2)
     else
@@ -8589,7 +8591,7 @@ SPDrawLogo(x, y)
 SPLogoBody(x, y)
 {
     global NLFontLogo, SPLogoIdx
-    txt := "M0MENT4M"
+    txt := "Destiny"
     n := StrLen(txt)
     cx := x
     flame := (SPLogoIdx = 10)
@@ -9090,7 +9092,7 @@ CopyDiagnostics(*)
     global IsSlideChecked, IsBhopChecked, IsStrafeChecked, IsComboChecked, IsCSpamChecked, IsClickChecked, IsSpinbotChecked, IsBBhopChecked, BBhopKey, currentBBhopKey, BBhopRunMs, BBhopTurn, isBBhopRunning, ChkBBhop, BtnBBhopKey
     global TriggerKey, BhopKey, BhopHoldKey, StrafeKey, ComboKey, CSpamKey, ClickKey, SpinbotKey, LagKey
     global FreezeDuration, IsLagBurstChecked, LagBurstCount, LagBurstGap, IsLagHoldChecked, IsLagPrecisionChecked, VigStyle, ShakeOn, ShakeStyle
-    t := "M0MENT4M 2.5 diagnostics`n"
+    t := "Destiny 2.5 diagnostics`n"
     t .= "Config version: " ConfigVersion "`n"
     t .= "Time: " FormatTime(, "yyyy-MM-dd HH:mm") "`n"
     t .= "Windows: " A_OSVersion (A_Is64bitOS ? " 64-bit" : " 32-bit") "`n"
@@ -9163,7 +9165,7 @@ SPPageConfig()
     SPParaCard("Click a config to load it.", 48)
 }
 
-; m0ment4m design
+; destiny design
 ; the look of the cards (Misc > Overlay > Notification style); saved in the configs with the widget looks
 Global NotifStyle := {id: "notif", bg: true, border: true, scale: 100, bstyle: 0, grad: 0}
 Global TW := 560, TH := 460, TMemDC := 0, TBmp := 0, TG := 0, TGui := "", TList := [], TTimerOn := false
@@ -9217,7 +9219,7 @@ SPToastStart()
 {
     global TGui, TW, TH, TTimerOn, TMemDC, TBmp, TG
     if (!IsObject(TGui)) {
-        TGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M toasts")
+        TGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny toasts")
         TMemDC := DllCall("CreateCompatibleDC", "Ptr", 0, "Ptr")
         bi := Buffer(40, 0)
         NumPut("int", 40, bi, 0)
@@ -9497,7 +9499,7 @@ HudRenderRD(states, labels)
     DllCall(Gp_GdipGraphicsClear, "Ptr", HudG, "UInt", 0)
     HudBaseXf(H, hap)
     ; header: a soft light runs over it while something just changed
-    hw := RDChip(4, 4, Chr(0x2726), [["M0MENT4M", RDViolet()]], 22)
+    hw := RDChip(4, 4, Chr(0x2726), [["Destiny", RDViolet()]], 22)
     if (HudStyleBorder(4, 4, hw, 22, 7))
         busy := true
     last := 0
@@ -9599,7 +9601,7 @@ WMShow()
     global WMGui, WMDC, WMBmp, WMG, WMVisible, WMSurfW, WMH
     if (!IsObject(WMGui)) {
         NLGdipInit()
-        WMGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M watermark")
+        WMGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny watermark")
         dc := 0, bmp := 0, g := 0
         VigMakeSurface(WMSurfW, WMH, &dc, &bmp, &g)
         WMDC := dc, WMBmp := bmp, WMG := g
@@ -9631,7 +9633,7 @@ WMParts()
     on := 0
     for v in [isMacroRunning, isBhopRunning, isStrafeActive, isComboRunning, isCSpamRunning, isClickRunning, isSpinbotRunning, isBBhopRunning]
         on += v ? 1 : 0
-    chips := [[Chr(0x2726), [["M0MENT4M", RDViolet()]]], [Chr(0x263A), [[A_UserName, RDWhite()]]]]
+    chips := [[Chr(0x2726), [["Destiny", RDViolet()]]], [Chr(0x263A), [[A_UserName, RDWhite()]]]]
     if (FpsTimerOn && FpsNow > 0)
         chips.Push([Chr(0x2197), [[Round(FpsNow), RDWhite()], ["Fps", NLC(170, 174, 220)]]])
     chips.Push([Chr(0x26A1), [[on, on ? RDViolet() : RDWhite()], [on = 1 ? "macro on" : "macros on", NLC(170, 174, 220)]]])
@@ -9983,7 +9985,7 @@ WMRenderMC(&w)
     on := 0
     for v in [isMacroRunning, isBhopRunning, isStrafeActive, isComboRunning, isCSpamRunning, isClickRunning, isSpinbotRunning, isBBhopRunning]
         on += v ? 1 : 0
-    segs := [["", [["M0MENT4M", MCTextC()]]], [Chr(0x263A), [[A_UserName, MCValC()]]]]
+    segs := [["", [["Destiny", MCTextC()]]], [Chr(0x263A), [[A_UserName, MCValC()]]]]
     if (FpsTimerOn && FpsNow > 0)
         segs.Push([Chr(0x2197), [["fps", MCTextC()], [Round(FpsNow), MCValC()]]])
     segs.Push([Chr(0x26A1), [["on", MCTextC()], [on, MCValC()]]])
@@ -10052,9 +10054,9 @@ SLBrand(x, y, h)
 {
     global SLFontScript, SLFontStar
     ac := SLAccArr()
-    tw := NLTextW("m0ment4m", SLFontScript)
-    NLText("m0ment4m", x, y + 1, NLC(ac[1], ac[2], ac[3], 70), SLFontScript, tw + 12, h, 0, 1)
-    NLText("m0ment4m", x, y, NLC(Min(255, ac[1] + 30), Min(255, ac[2] + 30), Min(255, ac[3] + 30)), SLFontScript, tw + 12, h, 0, 1)
+    tw := NLTextW("destiny", SLFontScript)
+    NLText("destiny", x, y + 1, NLC(ac[1], ac[2], ac[3], 70), SLFontScript, tw + 12, h, 0, 1)
+    NLText("destiny", x, y, NLC(Min(255, ac[1] + 30), Min(255, ac[2] + 30), Min(255, ac[3] + 30)), SLFontScript, tw + 12, h, 0, 1)
     NLText(Chr(0x2605), x + tw - 2, y + h / 2 - 13, NLC(255, 235, 242, 230), SLFontStar, 12, 12, 1, 1)
     return tw + 10
 }
@@ -10107,7 +10109,7 @@ HudRenderSL(states, labels)
         busy := true
     DllCall(Gp_GdipSetClipRectI, "Ptr", HudG, "Int", bx, "Int", 7, "Int", bw, "Int", Max(1, Round(boxH)), "Int", 0)
     global SLFontScript
-    tw := NLTextW("m0ment4m", SLFontScript) + 10
+    tw := NLTextW("destiny", SLFontScript) + 10
     SLBrand(bx + (bw - tw) / 2, 8, 28)
     ac := SLAccArr()
     hw := (bw - 24) / 2                                       ; (a divider that fades out to both sides)
@@ -10169,7 +10171,7 @@ WMRenderSL(&w)
         segs.Push([Chr(0x2197), [[Round(FpsNow), val], ["fps", lab]]])
     segs.Push([Chr(0x26A1), [[on, on ? NLC(ac[1], ac[2], ac[3]) : val], ["on", lab]]])
     segs.Push([Chr(0x25F7), [[FormatTime(, "HH:mm"), val]]])
-    brandW := NLTextW("m0ment4m", SLFontScript) + 10
+    brandW := NLTextW("destiny", SLFontScript) + 10
     w := 16 + brandW + 6
     for sg in segs {
         w += 12 + 18
@@ -10255,7 +10257,7 @@ LAShow()
     LAAt := A_TickCount
     if (!IsObject(LAGui)) {
         NLGdipInit()
-        LAGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M announcer")
+        LAGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny announcer")
         dc := 0, bmp := 0, g := 0
         VigMakeSurface(LAW, LAH, &dc, &bmp, &g)
         LADC := dc, LABmp := bmp, LAG := g
@@ -10593,7 +10595,7 @@ KFStart(style)
     W := A_ScreenWidth, H := A_ScreenHeight, k := Min(W, H) / 1080
     if (!IsObject(KFGui)) {
         NLGdipInit()
-        KFGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M hit effect")
+        KFGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny hit effect")
         dc := 0, bmp := 0, g := 0
         VigMakeSurface(W, H, &dc, &bmp, &g)
         KFDC := dc, KFBmp := bmp, KFG := g
@@ -11264,7 +11266,7 @@ Ensure() {
     global mbGui, mfGui, dc, G
     if (IsObject(mfGui))
         return
-    mbGui := Gui('+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale', 'M0MENT4M blur')
+    mbGui := Gui('+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale', 'Destiny blur')
     mbGui.BackColor := '000000'
     mbGui.Show('Hide x0 y0 w' sw ' h' sh)
     DllCall('SetLayeredWindowAttributes', 'Ptr', mbGui.Hwnd, 'UInt', 0, 'UChar', 255, 'UInt', 2)
@@ -11275,7 +11277,7 @@ Ensure() {
     NumPut('Ptr', accent.Ptr, data, A_PtrSize)
     NumPut('UInt', 16, data, A_PtrSize * 2)
     DllCall('user32\SetWindowCompositionAttribute', 'Ptr', mbGui.Hwnd, 'Ptr', data)
-    mfGui := Gui('+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale', 'M0MENT4M menu effect')
+    mfGui := Gui('+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale', 'Destiny menu effect')
     dc := DllCall('CreateCompatibleDC', 'Ptr', 0, 'Ptr')
     bi := Buffer(40, 0)
     NumPut('int', 40, bi, 0)
@@ -11772,7 +11774,7 @@ ShakeBegin() {
     if (NumGet(pView, 24, 'Int') = 12)
         ShakeChannels()
     if (!IsObject(shkHost)) {
-        shkHost := Gui('+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale', 'M0MENT4M shake')
+        shkHost := Gui('+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale', 'Destiny shake')
         shkHost.Show('Hide x0 y0 w100 h100')
     }
     shkHost.Move(shkL, shkT, shkW, shkH)
@@ -12297,7 +12299,7 @@ HudEnsure()
     if (IsObject(HudGui))
         return
     NLGdipInit()
-    HudGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M hud")
+    HudGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny hud")
     HudMemDC := DllCall("CreateCompatibleDC", "Ptr", 0, "Ptr")
     bi := Buffer(40, 0)
     NumPut("int", 40, bi, 0)
@@ -13332,9 +13334,9 @@ VigEnsure()
     if (IsObject(VigGui))
         return
     NLGdipInit()
-    VigGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M freeze")
+    VigGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny freeze")
     VigMakeSurface(A_ScreenWidth, A_ScreenHeight, &VigDC, &VigBmp, &VigG)
-    VigPGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M freeze pill")
+    VigPGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny freeze pill")
     VigMakeSurface(400, 103, &VigPDC, &VigPBmp, &VigPG)
 }
 
@@ -14152,7 +14154,7 @@ PHudEnsure()
     if (IsObject(PHudGui))
         return
     NLGdipInit()
-    PHudGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M perf hud")
+    PHudGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny perf hud")
     VigMakeSurface(Ceil(PHUDW * 1.6), Ceil(PHUDH * 1.6), &PHudDC, &PHudBmp, &PHudG)
 }
 
@@ -15125,7 +15127,7 @@ Global LiS := [], LiGroundY := "", LiFall := 0, LiLand := 0, LiCool := 0, LiFlas
 Global LiFade := 0.0, LiFadeUp := true, LiLastT := 0, LiShown := false, LiGui := "", LiDC := 0, LiBmp := 0, LiG := 0, LiTopAt := 0
 Global LiPrevAt := 0, LiLogSince := 0, LiBusy := false
 Global LiLogOn := false
-; Performance log (only the logging copy, and only while M0MENT4M\configs\perf.on exists): every 10 s one line in the landing log with
+; Performance log (only the logging copy, and only while Destiny\configs\perf.on exists): every 10 s one line in the landing log with
 ; how often each timer, the raw mouse input and each widget redraw ran, their average and longest time, and the CPU use of this
 ; script, the hotkey helper, the effects helper and PresentMon. Switched off, it costs one check per call.
 PerfOn := LiLogOn && FileExist(AppDir "\configs\perf.on") ? true : false
@@ -16315,7 +16317,7 @@ LiEnsureWin()
         return
     NLGdipInit()
     old := LiDpiEnter()
-    LiGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M landing")
+    LiGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny landing")
     LiDpiLeave(old)
     VigMakeSurface(LiW, LiH, &LiDC, &LiBmp, &LiG)
     MCInitFonts()
@@ -16433,7 +16435,7 @@ LiPaintLine(st, m)
         LiLayerHide(LiLn)
         return
     }
-    LiLayerFit(LiLn, cl, "M0MENT4M landing line")
+    LiLayerFit(LiLn, cl, "Destiny landing line")
     pc := A_IsCritical
     Critical
     prevG := NLG, prevA := NLAlphaPage
@@ -17629,7 +17631,7 @@ GrPaint(st, cl, now)
         LiLayerHide(GrLn)
         return
     }
-    LiLayerFit(GrLn, cl, "M0MENT4M grapple")
+    LiLayerFit(GrLn, cl, "Destiny grapple")
     pc := A_IsCritical
     Critical
     prevG := NLG, prevA := NLAlphaPage
@@ -18631,9 +18633,9 @@ MkTickRun()
             if (mt)
                 MtMarker(t0)
             if (tk)
-                TkMarker(t0, TkList, TkLn, TkCfg, "M0MENT4M tickets", TkColor)
+                TkMarker(t0, TkList, TkLn, TkCfg, "Destiny tickets", TkColor)
             if (oj)
-                TkMarker(t0, OjList, OjLn, OjCfg, "M0MENT4M objectives", OjColor)
+                TkMarker(t0, OjList, OjLn, OjCfg, "Destiny objectives", OjColor)
             took := LiNow() - t0
             MkTotal += took, MkRuns++
             MkCost := MkCost * 0.9 + took * 0.1
@@ -19280,7 +19282,7 @@ MtMarker(now)
     }
     col := MtCfgColors().down
     pulse := LiCfg["reduce"] ? -1 : Mod(now / 1400, 1.0)
-    LiLayerFit(MtLn, cl, "M0MENT4M teammate")
+    LiLayerFit(MtLn, cl, "Destiny teammate")
     pc := A_IsCritical
     Critical
     prevG := NLG, prevA := NLAlphaPage
@@ -21499,7 +21501,7 @@ Global PillBorderSel := HStyleBorderSelC(PillStyle), PillGradSel := HStyleGradSe
 Global NotifBorderSel := HStyleBorderSelC(NotifStyle), NotifGradSel := HStyleGradSelC(NotifStyle)
 Global FpsBorderSel := HStyleBorderSelC(WH["fps"]), FpsGradSel := HStyleGradSelC(WH["fps"])
 
-; Style rows of one HUD (Misc > Performance in the M0MENT4M / Halloween designs)
+; Style rows of one HUD (Misc > Performance in the Destiny / Halloween designs)
 SPRowsHudStyle(obj, bsel, gsel, prefix)
 {
     SPToggleRow("t_" prefix "bg", "Background", obj.bg, HStyleToggle.Bind(obj, "bg"), true)
@@ -21755,7 +21757,7 @@ WHudEnsure(wd)
     if (IsObject(wd.gui))
         return
     NLGdipInit()
-    wd.gui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M widget " wd.id)
+    wd.gui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny widget " wd.id)
     dc := 0, bmp := 0, g := 0
     VigMakeSurface(Ceil(wd.w * 1.6), Ceil((wd.HasOwnProp("maxh") ? wd.maxh : wd.h) * 1.6), &dc, &bmp, &g)
     wd.dc := dc, wd.bmp := bmp, wd.g := g
@@ -22167,7 +22169,7 @@ ReloadAction(*)
     FadeAwayAll()
     try CompHide()
     ; a card in the middle of the screen says what is happening, then the script restarts
-    ExitCardText := "Reloading M0MENT4M"
+    ExitCardText := "Reloading Destiny"
     SetTimer(M0MReload, -2200)                        ; (safety)
     try ExitCardShow()
     SetTimer(ReloadAnimTick, 15)
@@ -22356,7 +22358,7 @@ FpsInstallBtn(*)
 FpsInstall()
 {
     global FpsVer, FpsURL, FpsSha
-    ans := MsgBox("Install the FPS counter?`n`nThis downloads PresentMon " FpsVer " (Intel's open-source frame-time tool, about 1 MB) from`ngithub.com/GameTechDev/PresentMon into the 'tools' folder next to the script and checks its checksum and Intel signature.`n`nIt reads frame times through Windows (nothing is injected into Roblox) and needs administrator permission once per session.", "M0MENT4M - FPS counter", "YesNo Iconi 262144")
+    ans := MsgBox("Install the FPS counter?`n`nThis downloads PresentMon " FpsVer " (Intel's open-source frame-time tool, about 1 MB) from`ngithub.com/GameTechDev/PresentMon into the 'tools' folder next to the script and checks its checksum and Intel signature.`n`nIt reads frame times through Windows (nothing is injected into Roblox) and needs administrator permission once per session.", "Destiny - FPS counter", "YesNo Iconi 262144")
     if (ans != "Yes")
         return false
     DirCreate(FpsDir())
@@ -22599,7 +22601,7 @@ StartPM() {
     global
     KillOldPM()
     csv := A_ScriptDir '\fps_' A_TickCount '.csv'
-    cmd := A_ComSpec ' /c "' pmCmd ' --process_name RobloxPlayerBeta.exe --process_name Windows10Universal.exe --output_stdout --no_console_stats --v1_metrics --session_name M0MENT4M --stop_existing_session > "' csv '" 2> "' pmlog '""'
+    cmd := A_ComSpec ' /c "' pmCmd ' --process_name RobloxPlayerBeta.exe --process_name Windows10Universal.exe --output_stdout --no_console_stats --v1_metrics --session_name Destiny --stop_existing_session > "' csv '" 2> "' pmlog '""'
     pid := 0
     try {
         Run(cmd, A_ScriptDir, 'Hide', &pid)
@@ -22615,7 +22617,7 @@ StartPM() {
 }
 StopPM() {
     global
-    try RunWait(pmCmd ' --session_name M0MENT4M --terminate_existing_session', A_ScriptDir, 'Hide')
+    try RunWait(pmCmd ' --session_name Destiny --terminate_existing_session', A_ScriptDir, 'Hide')
     if (pmPid) {
         try ProcessClose(pmPid)
     }
@@ -22909,7 +22911,7 @@ HWRender()
 
     ; title bar: pumpkin and name in the middle, window buttons on the right
     lw := 0
-    Loop Parse, "M0MENT4M"
+    Loop Parse, "Destiny"
         lw += NLTextW(A_LoopField, NLFontLogo) * 0.68 + 1.0
     lx := NLW / 2 - lw / 2 + 14
     HWPumpkin(lx - 22, 23, 11, fl)
@@ -23418,7 +23420,7 @@ CompOpenFolder(*)
 CompGetArt(*)
 {
     global CompArtBase, CompImgs, CompStyle
-    ans := MsgBox("Download the 2D artwork (2 pictures, about 0.5 MB) from`ngithub.com/eintoaster/m0ment4m-companion`ninto the 'companion' folder next to the script?", "M0MENT4M - companion artwork", "YesNo Iconi 262144")
+    ans := MsgBox("Download the 2D artwork (2 pictures, about 0.5 MB) from`ngithub.com/eintoaster/m0ment4m-companion`ninto the 'companion' folder next to the script?", "Destiny - companion artwork", "YesNo Iconi 262144")
     if (ans != "Yes")
         return
     DirCreate(AppDir "\companion")
@@ -23539,7 +23541,7 @@ CompShow(quiet := false)
     global CompGui, CompDC, CompBmp, CompG, CompThru, CompX, CompY, CompScale, CompW, CompH, CompCustom, CompNextChat, SPSkin, CompSurfW, CompSurfH, CompLastWho
     CompPrepare()
     if (!IsObject(CompGui)) {
-        CompGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "M0MENT4M companion")
+        CompGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny companion")
         dc := 0, bmp := 0, g := 0
         VigMakeSurface(CompW * 2, CompH * 2, &dc, &bmp, &g)
         CompDC := dc, CompBmp := bmp, CompG := g
@@ -24476,7 +24478,7 @@ CompPeekTick()
     }
     k := CompPeekK()
     if (!IsObject(CompPeekGui)) {
-        CompPeekGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x08000000 -DPIScale", "M0MENT4M peek")
+        CompPeekGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x08000000 -DPIScale", "Destiny peek")
         dc := 0, bmp := 0, g := 0
         VigMakeSurface(CompPeekW * 2, (CompPeekH + 220) * 2, &dc, &bmp, &g)      ; (room for 200 %, and for standing up on the menu)
         CompPeekDC := dc, CompPeekBmp := bmp, CompPeekG := g
@@ -24651,7 +24653,7 @@ CompPeekHands(cx, ey, who)
     }
 }
 
-; the "Stay M0MENT4M" sticker next to her head (pops in after she peeked up)
+; the "Stay Destiny" sticker next to her head (pops in after she peeked up)
 CompPeekStickerDraw(t)
 {
     global CompPeekShownAt, CompPeekG, SPLogoIdx
@@ -24664,7 +24666,7 @@ CompPeekStickerDraw(t)
     u := Min(1.0, a)
     s := 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2
     G := CompPeekG
-    txt := "Stay M0MENT4M"
+    txt := "Stay Destiny"
     tw := NLTextW(txt, font)
     bw := tw + 34, bh := 44
     sy := 150 + 3 * Sin(t * 2.2), rot := -9 + 1.5 * Sin(t * 1.7)
@@ -24689,7 +24691,7 @@ SPPageCompanion()
     SPToggleRow("t_comp", "Show the waifu", CompOn, CompToggle, true)
     SPToggleRow("t_comppeek", "Peek over the menu", CompPeekOn, CompPeekToggle, true)
     if (CompPeekOn)
-        SPToggleRow("t_comppeeksticker", "Stay M0MENT4M sticker", CompPeekSticker, CompPeekToggleSticker, true)
+        SPToggleRow("t_comppeeksticker", "Stay Destiny sticker", CompPeekSticker, CompPeekToggleSticker, true)
     SPToggleRow("t_comppet", "Allow petting (double-click her)", CompPetOn, CompTogglePet, true)
     SPSliderRow("s_compsize", "Size (%)", 60, 200, CompScale, CompSetScale)
     SPDropRow("p_compchar", "Character", CompCharSel)
