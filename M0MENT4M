@@ -5092,7 +5092,7 @@ IntroDrawInner(t, alpha, uEnd)
     sk := Max(0.0, Min(1.0, (t - 1100) / 400))
     if (sk > 0.01) {
         NLAlphaPage := sk
-        NLText("M 0 M E N T 4 M", 0, cy0 + ch - 36, SPCol("Muted"), NLFontSm, W, 24, 1, 1)
+        NLText("D E S T I N Y", 0, cy0 + ch - 36, SPCol("Muted"), NLFontSm, W, 24, 1, 1)
         NLAlphaPage := 1.0
     }
     NLG := prevG
