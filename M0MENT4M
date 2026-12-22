@@ -40,11 +40,20 @@ GpFn(name)
     a := mod ? DllCall("GetProcAddress", "Ptr", mod, "AStr", name, "Ptr") : 0
     return a ? a : "gdiplus\" name             ; (not found: called by its name as before)
 }
-; the folder the macro keeps its files in: a folder called Destiny (with configs, tools, companion inside) next to this script
+; the folder the macro keeps its files in: a folder called Destiny, and inside it Evade (with configs, tools, companion inside) next to this script
 Global AppBase := IsSet(M0MLoaderDir) ? M0MLoaderDir : A_ScriptDir
-Global AppDir := AppBase "\Destiny"                ; everything the macro creates lives in this one folder next to the script
-if (DirExist(AppBase "\M0MENT4M") && !DirExist(AppDir))      ; (the folder used to be called M0MENT4M: keep the configs, tools and logs)
-    try DirMove(AppBase "\M0MENT4M", AppDir)
+Global AppRoot := AppBase "\Destiny"                 ; Destiny\Evade holds the Evade macro's files (configs, tools, logs, companion)
+Global AppDir := AppRoot "\Evade"
+if (!DirExist(AppDir)) {                                  ; (older builds kept everything in Destiny\ or in M0MENT4M\ next to the script: move it into Destiny\Evade)
+    if (DirExist(AppRoot) && (DirExist(AppRoot "\configs") || DirExist(AppRoot "\tools") || FileExist(AppRoot "\slopes.txt"))) {
+        try DirMove(AppRoot, AppRoot "~old")
+        try DirCreate(AppRoot)
+        try DirMove(AppRoot "~old", AppDir)
+    } else if (DirExist(AppBase "\M0MENT4M")) {
+        try DirCreate(AppRoot)
+        try DirMove(AppBase "\M0MENT4M", AppDir)
+    }
+}
 try DirCreate(AppDir)
 for _d in ["configs", "tools", "companion"] {         
     if (DirExist(AppBase "\" _d) && !DirExist(AppDir "\" _d))
@@ -15127,7 +15136,7 @@ Global LiS := [], LiGroundY := "", LiFall := 0, LiLand := 0, LiCool := 0, LiFlas
 Global LiFade := 0.0, LiFadeUp := true, LiLastT := 0, LiShown := false, LiGui := "", LiDC := 0, LiBmp := 0, LiG := 0, LiTopAt := 0
 Global LiPrevAt := 0, LiLogSince := 0, LiBusy := false
 Global LiLogOn := false
-; Performance log (only the logging copy, and only while Destiny\configs\perf.on exists): every 10 s one line in the landing log with
+; Performance log (only the logging copy, and only while Destiny\Evade\configs\perf.on exists): every 10 s one line in the landing log with
 ; how often each timer, the raw mouse input and each widget redraw ran, their average and longest time, and the CPU use of this
 ; script, the hotkey helper, the effects helper and PresentMon. Switched off, it costs one check per call.
 PerfOn := LiLogOn && FileExist(AppDir "\configs\perf.on") ? true : false
