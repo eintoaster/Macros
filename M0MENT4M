@@ -544,7 +544,7 @@ ThemeApplyBtn := MainGui.Add("Text", "x264 y701 w120 h23 Center +0x200", "APPLY 
 ThemeApplyBtn.Opt("Background" BgColor " c0xD98484")
 ThemeApplyBtn.OnEvent("Click", ApplyThemePreset)
 
-DesignDDL := MainGui.Add("DropDownList", "x104 y730 w150", ["Destiny","Fatality","Halloween","Radiance","Silentium","Winter"])
+DesignDDL := MainGui.Add("DropDownList", "x104 y730 w150", ["Destiny","Fatality","Halloween","Radiance","Silentium","Winter","Skeet"])
 DesignDDL.Opt("Background000000")
 DesignDDL.Value := 1
 DesignApplyBtn := MainGui.Add("Text", "x264 y730 w120 h23 Center +0x200", "APPLY DESIGN")
@@ -3155,7 +3155,7 @@ BindKey(&keyVar, &curVar, btn, unregFn, regFn)
         btn.Text := "NONE"
     }
     regFn()
-    if (CurrentDesign = "Destiny" || CurrentDesign = "Halloween" || CurrentDesign = "Radiance" || CurrentDesign = "Silentium" || CurrentDesign = "Winter")
+    if (CurrentDesign = "Destiny" || CurrentDesign = "Halloween" || CurrentDesign = "Radiance" || CurrentDesign = "Silentium" || CurrentDesign = "Winter" || CurrentDesign = "Skeet")
         SPToast(KeyBtnLabel(btn), 5000 + (btn.Hwnd & 0xFFF), "key", (Key = "Escape") ? "Bind cleared" : "Rebound to " FormatKeyName(Key))
 }
 
@@ -4498,7 +4498,8 @@ Global DesignPresets := Map(
     "Halloween", Map("layout", "nl", "style", "sp", "skin", "hw", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["FF7A18", "0A0610", "1A0F24", "120A1C"]),
     "Radiance", Map("layout", "nl", "style", "sp", "skin", "rd", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["7C6CFF", "10122A", "161A3A", "12152F"]),
     "Silentium", Map("layout", "nl", "style", "sp", "skin", "sl", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["E8456F", "0E0E11", "16161B", "121216"]),
-    "Winter", Map("layout", "nl", "style", "sp", "skin", "wt", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["8FD3FF", "0B1426", "13203A", "0F1A30"])
+    "Winter", Map("layout", "nl", "style", "sp", "skin", "wt", "font", "Segoe UI", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 3, "borderColor", "", "colors", ["8FD3FF", "0B1426", "13203A", "0F1A30"]),
+    "Skeet", Map("layout", "nl", "style", "sp", "skin", "sk", "font", "Arial", "size", 9, "check", "tick", "borderPx", 1, "title", "small", "rainbowH", 2, "borderColor", "", "colors", ["7FB81D", "111111", "171717", "1E1E1E"])
 )
 
 CheckPairs()
@@ -6822,8 +6823,11 @@ SPPal(key)
     static W := Map("Win", [14, 22, 40], "Side", [10, 16, 30], "Card", [20, 32, 58], "Hover", [28, 44, 76]
         , "Border", [48, 72, 112], "Text", [236, 246, 255], "Text2", [176, 200, 232], "Muted", [120, 146, 186]
         , "Off", [44, 62, 96], "Track", [34, 52, 86], "Thumb", [220, 240, 255], "Pill", [22, 36, 64], "Active", [40, 74, 122])
+    static K := Map("Win", [17, 17, 17], "Side", [12, 12, 12], "Card", [28, 28, 28], "Hover", [43, 43, 43]
+        , "Border", [42, 42, 42], "Text", [208, 208, 208], "Text2", [189, 189, 189], "Muted", [138, 138, 138]
+        , "Off", [58, 58, 58], "Track", [35, 35, 35], "Thumb", [255, 255, 255], "Pill", [30, 30, 30], "Active", [43, 43, 43])
     global SPSkin, SPCust
-    base := (NLStyle = "sp" && SPSkin = "hw") ? H[key] : (NLStyle = "sp" && SPSkin = "rd") ? R[key] : (NLStyle = "sp" && SPSkin = "sl") ? S[key] : (NLStyle = "sp" && SPSkin = "wt") ? W[key] : (SPDark || NLStyle = "nl" ? D : L)[key]
+    base := (NLStyle = "sp" && SPSkin = "sk") ? K[key] : (NLStyle = "sp" && SPSkin = "hw") ? H[key] : (NLStyle = "sp" && SPSkin = "rd") ? R[key] : (NLStyle = "sp" && SPSkin = "sl") ? S[key] : (NLStyle = "sp" && SPSkin = "wt") ? W[key] : (SPDark || NLStyle = "nl" ? D : L)[key]
     if (SPCust.Count = 0)
         return base
     return SPCustPal(key, base)
@@ -7195,13 +7199,13 @@ SPOnWheel(wParam, lParam, msg, hwnd)
         NLRequest()
         return 0
     }
-    if (NLStyle = "sp" && SPSkin != "hw" && SPSkin != "wt" && NLMx >= 0 && NLMx < 224) {   ; mouse is over the sidebar: scroll the tab list
+    if (NLStyle = "sp" && SPSkin != "hw" && SPSkin != "wt" && SPSkin != "sk" && NLMx >= 0 && NLMx < 224) {   ; mouse is over the sidebar: scroll the tab list
         navMax := Max(0, SPNavH - (NLH - 70 - 100))
         SPNavScrollT := Max(0, Min(navMax, SPNavScrollT - delta / 120 * 50))
         NLRequest()
         return 0
     }
-    maxS := Max(0, SPContentH - ((SPSkin = "hw") ? HWView : (SPSkin = "wt") ? WTView : NLH - 14 - 76))
+    maxS := Max(0, SPContentH - ((SPSkin = "hw") ? HWView : (SPSkin = "wt") ? WTView : (SPSkin = "sk") ? SKView : NLH - 14 - 76))
     SPScrollT := Max(0, Min(maxS, SPScrollT - delta / 120 * 70))
     NLRequest()
     return 0
@@ -7367,15 +7371,16 @@ SPDrawTip()
     th := 22 + lines * 16
     r := SPTipRect[id]
     ty := r[2] + r[4] + 8
+    rad := SKOn() ? 0 : 12
     if (ty + th > NLH - 10)
         ty := r[2] - th - 8
     tx := Max(r[1], Min(NLW - tw - 16, NLMx - 24))
     ty += (1 - t) * 6
     NLAlphaPage := t
     NLRR(tx - 1, ty + 3, tw + 2, th, 13, NLC(0, 0, 0, 60))
-    NLRR(tx, ty, tw, th, 12, SPCol("Card"))
-    NLRR(tx, ty, tw, th, 12, SPCol("Hover", 150))
-    NLRRLine(tx, ty, tw, th, 12, SPCol("Border"))
+    NLRR(tx, ty, tw, th, rad, SPCol("Card"))
+    NLRR(tx, ty, tw, th, rad, SPCol("Hover", 150))
+    NLRRLine(tx, ty, tw, th, rad, SPCol("Border"))
     NLDisc(tx + 20, ty + 20, 8, NLAccent(45))
     NLText("i", tx + 12, ty + 12, NLAccent(), NLFontSm, 16, 16, 1, 1)
     NLText(txt, tx + 38, ty + 11, SPCol("Text2"), NLFontSm, tw - 52, th - 16, 0, 0, true)
@@ -7385,6 +7390,8 @@ SPDrawTip()
 ; widgets
 SPCard(hoverId, h, tid := "")
 {
+    if (SKOn())
+        return SKCard(hoverId, h, tid)
     global SPX, SPY, SPW, NLHoverId, SPTipRect
     if (tid = "")
         tid := hoverId
@@ -7400,6 +7407,8 @@ SPCard(hoverId, h, tid := "")
 
 SPSection(title)
 {
+    if (SKOn())
+        return SKSection(title)
     global SPX, SPY, NLFontB
     if (!SPOff(22))
         NLText(title, SPX + 4, SPY, SPCol("Text"), NLFontB, 300, 22, 0, 1)
@@ -7415,6 +7424,8 @@ SPOff(h)
 
 SPToggleRow(id, label, on, fn, generic := false)
 {
+    if (SKOn())
+        return SKToggleRow(id, label, on, fn, generic)
     global SPX, SPY, SPW, NLFontUI, SPSkin
     if (SPOff(48)) {
         SPY += 58
@@ -7438,6 +7449,8 @@ SPToggleRow(id, label, on, fn, generic := false)
 
 SPSliderRow(id, label, minv, maxv, val, setter, fmt := "")
 {
+    if (SKOn())
+        return SKSliderRow(id, label, minv, maxv, val, setter, fmt)
     global SPX, SPY, SPW, NLFontUI, NLFontSm, NLNum, NLDragSlider, SPSkin
     dragging := IsObject(NLDragSlider) && NLDragSlider.id = id
     if (!dragging && SPOff(66)) {
@@ -7471,6 +7484,8 @@ SPSliderRow(id, label, minv, maxv, val, setter, fmt := "")
 
 SPKeyRow(id, label, key, btnCtrl, starter)
 {
+    if (SKOn())
+        return SKKeyRow(id, label, key, btnCtrl, starter)
     global SPX, SPY, SPW, NLFontUI, NLFontSm, NLHoverId
     if (SPOff(48)) {
         SPY += 58
@@ -7489,6 +7504,8 @@ SPKeyRow(id, label, key, btnCtrl, starter)
 
 SPValueRow(id, label, text, fn)
 {
+    if (SKOn())
+        return SKValueRow(id, label, text, fn)
     global SPX, SPY, SPW, NLFontUI, NLFontSm
     if (SPOff(48)) {
         SPY += 58
@@ -7506,6 +7523,8 @@ SPValueRow(id, label, text, fn)
 
 SPDropRow(id, label, ddl, after := 0)
 {
+    if (SKOn())
+        return SKDropRow(id, label, ddl, after)
     global SPX, SPY, SPW, NLFontUI, NLFontSm, NLFontIcon, NLHoverId, SPDD
     if (SPOff(48) && !(IsObject(SPDD) && SPDD.id = id)) {
         SPY += 58
@@ -7927,6 +7946,8 @@ CpkDraw()
 
 SPSwatchRow(id, label, hex, fn)
 {
+    if (SKOn())
+        return SKSwatchRow(id, label, hex, fn)
     global SPX, SPY, SPW, NLFontUI
     if (SPOff(48)) {
         SPY += 58
@@ -7942,6 +7963,8 @@ SPSwatchRow(id, label, hex, fn)
 
 SPButtonRow(id, label, btn, fn)
 {
+    if (SKOn())
+        return SKButtonRow(id, label, btn, fn)
     global SPX, SPY, SPW, NLFontUI, NLFontSm, NLHoverId, NLActive, NLDown
     if (SPOff(48)) {
         SPY += 58
@@ -7961,6 +7984,8 @@ SPButtonRow(id, label, btn, fn)
 
 SPParaCard(text, h)
 {
+    if (SKOn())
+        return SKParaCard(text, h)
     global SPX, SPY, SPW, NLFontSm
     if (SPOff(h)) {
         SPY += h + 10
@@ -7981,6 +8006,10 @@ SPRender()
     }
     if (SPSkin = "wt") {
         WTRender()
+        return
+    }
+    if (SPSkin = "sk") {
+        SKRender()
         return
     }
     global NLG, NLW, NLH, NLAnimating, NLHits, NLHitsB, NLPageAnim, NLAlphaPage, CurrentTab, NLSubTab, NLHoverId
@@ -8318,7 +8347,7 @@ SPBrandPillTail()
 SPRenderLite()
 {
     global NLStyle, SPSkin, SPBgKey, SPHdrKey, SPHdrDue, SPPartialOK, NLWinK, NLWinDy, NLMemDC, NLG, NLW, NLH, NLHitsB, NLAlphaPage
-    if (NLStyle != "sp" || SPSkin = "hw" || SPSkin = "wt" || !SPPartialOK || SPBgKey = "" || NLWinK < 1 || NLWinDy != 0 || !SPHdrIdle())
+    if (NLStyle != "sp" || SPSkin = "hw" || SPSkin = "wt" || SPSkin = "sk" || !SPPartialOK || SPBgKey = "" || NLWinK < 1 || NLWinDy != 0 || !SPHdrIdle())
         return false
     if (SPBgSig() != SPBgKey)
         return false
@@ -9245,6 +9274,7 @@ SPToastStart()
         TGui.Show("x0 y" (A_ScreenHeight - TH - 40) " w" TW " h" TH " NA")
     } else
         TGui.Show("NA")
+    TGui.Move(SKOn() ? (A_ScreenWidth - TW) // 2 : 0, SKOn() ? Floor(A_ScreenHeight * 0.8) - TH + 6 : A_ScreenHeight - TH - 40)
     if (!TTimerOn) {
         TTimerOn := true
         SetTimer(SPToastTick, 16)
@@ -9299,7 +9329,12 @@ SPToastRenderInner()
     gi := ns.grad ? ns.grad : 1
     gst := SPLogoStops(gi)
     nbs := ns.bstyle ? ns.bstyle : 1
-    for i, it in TList {
+    shown := TList
+    if (SKOn() && NotifLook <= 1) {
+        SKToasts(now)
+        shown := []
+    }
+    for i, it in shown {
         target := (rdc || mcc) ? TH - 16 - 28 * sc - (i - 1) * 34 * sc : TH - 16 - chh * sc - (i - 1) * 68 * sc
         it.y += (target - it.y) * 0.3
         el := now - it.t0
@@ -18933,7 +18968,7 @@ RnDrawBar(W, H, d)
 ; Each row of the team's leaderboard has a "Downed" text, and the words are not what they say (watched against your own downed screen):
 ; DEAD while the player is down, DOWNED once they are back up, ALIVE when they were not down this round.
 Global MtCfg := Map()
-Global MtSpec := [["banner", 1, 0, 1], ["nick", 1, 0, 1], ["dead", 0, 0, 1], ["dist", 1, 0, 1], ["pointer", 1, 0, 1], ["dotstyle", 1, 1, 4], ["opacity", 100, 10, 100]]
+Global MtSpec := [["banner", 1, 0, 1], ["nick", 1, 0, 1], ["dead", 0, 0, 1], ["dist", 1, 0, 1], ["pointer", 1, 0, 1], ["dotstyle", 1, 1, 4], ["opacity", 100, 10, 100], ["avatar", 1, 0, 1]]
 Global MtColSpec := [["cdown", "F05F5F"], ["cdead", "9AA0B5"], ["calive", "5EE08C"]]
 Global MtDiedMs := 5000, MtBleedS := 60.0       ; seconds a downed player has before he is out
 Global MtMap := Map(), MtList := [], MtAt := 0, MtRows := Map(), MtNickLbl := Map(), MtAlive := 0, MtLn := LiLayerNew()
@@ -19160,7 +19195,17 @@ MtShown()
 }
 
 ; a name, or only its initial (with a number when two players share one)
-MtShowName(e) => (MtCfg["nick"] && e.HasOwnProp("nick") && e.nick != "") ? e.nick : e.name
+MtShowName(e)
+{
+    global MtCfg, MtAv
+    if (!MtCfg["nick"] || !e.HasOwnProp("nick"))              ; (the preview's made-up players have no nick: never looked up)
+        return e.name
+    MtAvatar(e.name)                                          ; Roblox's answer for a username carries the display name
+    a := MtAv.Get(e.name, 0)
+    if (a && a.disp != "")
+        return a.disp
+    return e.nick != "" ? e.nick : e.name                     ; until it is in: the name the game shows
+}
 
 MtLabel(e, list) => MtShowName(e)
 
@@ -19250,7 +19295,7 @@ MtDotDiamond(x, y, r, c, p)
 ; time down and distance; at the edge of the screen for those out of view, with an arrow pointing to them
 MtMarker(now)
 {
-    global MtList, MtLn, NLG, NLAlphaPage, LiCfg, MtDiedMs, MtBleedS
+    global MtList, MtLn, NLG, NLAlphaPage, LiCfg, MtDiedMs, MtBleedS, MtCfg
     any := false
     for e in MtList {
         if (e.pos && (e.state = "downed" || (e.state = "dead" && e.diedAt && now - e.diedAt < MtDiedMs)))
@@ -19280,7 +19325,7 @@ MtMarker(now)
             edge := ang
         }
         left := MtLeft(e, now), carried := !gone && e.carried
-        marks.Push({x: sx, y: sy, edge: edge, name: MtLabel(e, MtList), frac: left / MtBleedS, gone: gone, carried: carried
+        marks.Push({x: sx, y: sy, edge: edge, user: e.name, name: MtLabel(e, MtList), frac: left / MtBleedS, gone: gone, carried: carried
             , info: (gone ? "died" : MtClock(left) (carried ? " carried" : "")) (e.dist != "" ? "   " Round(e.dist) " studs" : "")})
         x0 := Min(x0, sx - 260), y0 := Min(y0, sy - 60), x1 := Max(x1, sx + 260), y1 := Max(y1, sy + 60)
     }
@@ -19311,7 +19356,7 @@ MtMarker(now)
             }
             mc := mk.carried ? MtCfgColors().carry : col       ; (carried: the timer stands still, shown yellow)
             LiGlow(mc, 40, 110)
-            MtBeacon(mc, Max(0.0, mk.frac), mk.edge = "" ? pulse : -1, mk.edge)
+            MtBeacon(mc, Max(0.0, mk.frac), mk.edge = "" ? pulse : -1, mk.edge, MtCfg["avatar"] ? MtAvatar(mk.user) : 0)
             MtCard(mc, mk.name, mk.info, mk.x > cl.w - 240)
         }
         DllCall(Gp_GdipResetWorldTransform, "Ptr", NLG)
@@ -19326,7 +19371,7 @@ MtMarker(now)
 
 ; the beacon at the origin: rings that grow and fade (pulse 0 .. 1, or -1 for none), a dark ring with the bleed-out left as a white arc,
 ; the filled core with a cross, and an arrow outside it toward ang when the player is off screen
-MtBeacon(c, left, pulse, ang)
+MtBeacon(c, left, pulse, ang, av := 0)
 {
     global NLG
     if (pulse >= 0) {
@@ -19347,10 +19392,94 @@ MtBeacon(c, left, pulse, ang)
     NLDisc(0, 0, 18, NLC(16, 17, 22, 215))
     DllCall(Gp_GdipDrawArc, "Ptr", NLG, "Ptr", NLPen(NLC(255, 255, 255, 235), 2.6, 1)
         , "Float", -15.5, "Float", -15.5, "Float", 31, "Float", 31, "Float", -90, "Float", Max(1.0, 360 * left))
+    if (av) {                                                  ; their headshot fills the core, rimmed in the state colour
+        NLDisc(0, 0, 13.5, NLC(c[1], c[2], c[3], 245))
+        DllCall(Gp_GdipSaveGraphics, "Ptr", NLG, "UInt*", &state := 0)
+        DllCall(Gp_GdipSetClipPath, "Ptr", NLG, "Ptr", NLPathK(-12, -12, 24, 24, 12), "Int", 1)
+        NLDisc(0, 0, 12, NLC(32, 33, 39))
+        DllCall(Gp_GdipDrawImageRectI, "Ptr", NLG, "Ptr", av, "Int", -13, "Int", -12, "Int", 26, "Int", 26)
+        DllCall(Gp_GdipRestoreGraphics, "Ptr", NLG, "UInt", state)
+        return
+    }
     NLDisc(0, 0, 11, NLC(c[1], c[2], c[3], 245))
     NLDisc(0, -3, 8, NLC(255, 255, 255, 34))
     NLRR(-1.6, -6, 3.2, 12, 1.2, NLC(255, 255, 255, 250))
     NLRR(-6, -1.6, 12, 3.2, 1.2, NLC(255, 255, 255, 250))
+}
+
+; Headshots come from Roblox's public web API (name -> user id -> thumbnail). Every request is asynchronous, so the
+; markers never wait on the network: MtAvatar gives 0 until the picture is in.
+Global MtAv := Map()
+
+MtAvatar(user)
+{
+    global MtAv
+    if !RegExMatch(user, "^\w{3,20}$")
+        return 0
+    a := MtAv.Get(user, 0)
+    if (!a)
+        a := MtAv[user] := {step: 0, req: 0, bmp: 0, at: 0, id: "", disp: ""}
+    if (a.bmp)
+        return a.bmp
+    if (a.step = 0 && A_TickCount - a.at > (a.at ? 30000 : 0))   ; (a failed one is tried again after 30 s)
+        MtAvSend(a, 1, "POST", "https://users.roblox.com/v1/usernames/users", '{"usernames":["' user '"],"excludeBannedUsers":false}')
+    return 0
+}
+
+MtAvSend(a, step, verb, url, body := "")
+{
+    a.at := A_TickCount
+    try {
+        req := ComObject("WinHttp.WinHttpRequest.5.1")
+        req.Open(verb, url, true)
+        req.SetTimeouts(5000, 5000, 5000, 8000)
+        if (body != "")
+            req.SetRequestHeader("Content-Type", "application/json")
+        req.Send(body)
+        a.req := req, a.step := step
+        SetTimer(MtAvTick, 100)
+    } catch
+        a.req := 0, a.step := 0
+}
+
+MtAvTick()
+{
+    global MtAv
+    busy := false
+    for user, a in MtAv {
+        if (!a.step)
+            continue
+        busy := true
+        try {
+            if (!a.req.WaitForResponse(0))
+                continue
+            if (a.req.Status != 200)
+                throw Error("http " a.req.Status)
+            if (a.step = 1) {
+                if !RegExMatch(a.req.ResponseText, '"id":\s*(\d+)', &m)
+                    throw Error("no such user")
+                a.id := m[1]
+                if RegExMatch(a.req.ResponseText, '"displayName":\s*"([^"]+)"', &d)
+                    a.disp := d[1]
+                MtAvSend(a, 2, "GET", "https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=" a.id "&size=150x150&format=Png&isCircular=false")
+            } else if (a.step = 2) {
+                if !RegExMatch(a.req.ResponseText, '"imageUrl":\s*"(https://[^"]+)"', &m)
+                    throw Error("not ready")
+                MtAvSend(a, 3, "GET", m[1])
+            } else {
+                body := a.req.ResponseBody                  ; (the picture stays in memory only: it is gone when the macro closes)
+                data := NumGet(ComObjValue(body) + 8 + A_PtrSize, "Ptr")
+                stream := DllCall("shlwapi\SHCreateMemStream", "Ptr", data, "UInt", body.MaxIndex() + 1, "Ptr")
+                bmp := 0
+                if (!stream || DllCall("gdiplus\GdipCreateBitmapFromStream", "Ptr", stream, "Ptr*", &bmp))
+                    throw Error("bad picture")                  ; (the stream is kept: GDI+ reads from it while the bitmap lives)
+                a.bmp := bmp, a.req := 0, a.step := 0
+            }
+        } catch
+            a.req := 0, a.step := 0
+    }
+    if (!busy)
+        SetTimer(MtAvTick, 0)
 }
 
 ; the name over the time down and distance, beside the beacon (on its left near the right edge of the screen)
@@ -19395,6 +19524,7 @@ SPRowsMates()
     SPToggleRow("t_tm_nick", "Display names (otherwise real usernames)", MtCfg["nick"], IndFlip.Bind(MtCfg, "nick", "mates"), true)
     SPToggleRow("t_tm_dist", "Show the distance", MtCfg["dist"], IndFlip.Bind(MtCfg, "dist", "mates"), true)
     SPToggleRow("t_tm_ptr", "Mark every downed player", MtCfg["pointer"], IndFlip.Bind(MtCfg, "pointer", "mates"), true)
+    SPToggleRow("t_tm_av", "Avatar pictures on the markers", MtCfg["avatar"], IndFlip.Bind(MtCfg, "avatar", "mates"), true)
     SPDropRow("p_tm_dot", "Downed dot", MtDotSel)
     SPSwatchRow("c_tm_down", "Downed color", MtCfg["cdown"], IndPick.Bind(MtCfg, "cdown", "Pick Downed Color", "mates"))
     SPSwatchRow("c_tm_dead", "Died color", MtCfg["cdead"], IndPick.Bind(MtCfg, "cdead", "Pick Died Color", "mates"))
@@ -19430,12 +19560,13 @@ NLPageMates(x, y)
 {
     global MtCfg, MtDotSel, WH, MtBorderSel, MtGradSel
     bw := NLBoxW(), rx := x + bw + 8
-    NLGroup("Downed teammates", x, y, bw, 326)
+    NLGroup("Downed teammates", x, y, bw, 358)
     NLToggleRow("t_tm_on", "Downed teammates", WH["mates"].on, IndToggle.Bind("mates"))
     NLToggleRow("t_tm_banner", "Team banner", MtCfg["banner"], IndFlip.Bind(MtCfg, "banner", "mates"))
     NLToggleRow("t_tm_nick", "Display names", MtCfg["nick"], IndFlip.Bind(MtCfg, "nick", "mates"))
     NLToggleRow("t_tm_dist", "Distance", MtCfg["dist"], IndFlip.Bind(MtCfg, "dist", "mates"))
     NLToggleRow("t_tm_ptr", "Mark the downed", MtCfg["pointer"], IndFlip.Bind(MtCfg, "pointer", "mates"))
+    NLToggleRow("t_tm_av", "Avatar pictures", MtCfg["avatar"], IndFlip.Bind(MtCfg, "avatar", "mates"))
     NLButtonRow("b_tm_place", "Default place", IndResetPlace.Bind("mates"))
     NLButtonRow("b_tm_prev", "Preview", IndPreview.Bind("mates"))
     NLGroup("Look", rx, y, bw, 396)
@@ -23025,6 +23156,611 @@ HWRender()
         NLAnimating := true
     NLHits := NLHitsB
     NLPresent()
+}
+
+; ----- skeet design: the skinchanger's menu (layered black frame, icon rail, group boxes, moving gradient) -----
+Global SKBox := Map(), SKNew := [], SKY0 := 0, SKRevealAt := 0, SKSeenFade := 0, SKSeenKey := "", SKRip := Map()
+Global SKView := 400, SKFontB := 0, SKFontSm := 0, SKFontT := 0, SKFontBig := 0
+
+SKOn()
+{
+    global SPSkin, NLStyle
+    return SPSkin = "sk" && NLStyle = "sp"
+}
+
+SKFonts()
+{
+    global SKFontB, SKFontSm, SKFontT, SKFontBig
+    if (SKFontB)
+        return
+    NLGdipInit()
+    SKFontB := NLMakeFont("Arial", 12, 1)
+    SKFontSm := NLMakeFont("Arial", 11, 1)
+    SKFontT := NLMakeFont("Arial", 22, 1)
+    SKFontBig := NLMakeFont("Arial", 32, 1)
+}
+
+SKC(v, a := 255) => NLC(v, v, v, a)
+SKMixV(v1, v2, t, a := 255) => SKC(Round(v1 + (v2 - v1) * t), a)
+SKGreenLo(a := 255) => NLAccent(a)
+
+SKStops()
+{
+    static st := [[31, 162, 201], [177, 63, 181], [183, 194, 31]]
+    return st
+}
+
+SKRainbow(x, y, w, h, tt := 0.0, alpha := 1.0)
+{
+    global NLG
+    br := SPGradBrush(x, y, w, 0, SKStops(), tt, alpha)
+    DllCall(Gp_GdipFillRectangle, "Ptr", NLG, "Ptr", br, "Float", x, "Float", y, "Float", w, "Float", h)
+    DllCall(Gp_GdipDeleteBrush, "Ptr", br)
+}
+
+; text with the gradient drifting through the letters and a black outline
+SKTitle(str, x, y, w, h, font, tt)
+{
+    global NLG, NLFmt
+    static rc := Buffer(16, 0)
+    for o in [[-1, 0], [1, 0], [0, -1], [0, 1]]
+        NLText(str, x + o[1], y + o[2], SKC(0), font, w + 8, h, 0, 1)
+    br := SPGradBrush(x, y, w, 0, SKStops(), tt, 1.0)
+    NumPut("Float", x, rc, 0), NumPut("Float", y, rc, 4), NumPut("Float", w + 8, rc, 8), NumPut("Float", h, rc, 12)
+    DllCall(Gp_GdipDrawString, "Ptr", NLG, "WStr", str, "Int", -1, "Ptr", font, "Ptr", rc, "Ptr", NLFmt, "Ptr", br)
+    DllCall(Gp_GdipDeleteBrush, "Ptr", br)
+}
+
+; filled box with a 1 px outline
+SKBoxed(x, y, w, h, fill, line)
+{
+    NLRR(x, y, w, h, 0, line)
+    NLRR(x + 1, y + 1, w - 2, h - 2, 0, fill)
+}
+
+SKFrame(x, y, w, h)
+{
+    NLRR(x, y, w, h, 0, SKC(0))
+    NLRR(x + 1, y + 1, w - 2, h - 2, 0, SKC(44))
+    NLRR(x + 5, y + 5, w - 10, h - 10, 0, SKC(58))
+    NLRR(x + 6, y + 6, w - 12, h - 12, 0, SKC(17))
+}
+
+; group box with its title cut into the top border
+SKGroup(title, x, y, w, h)
+{
+    global SKFontB
+    NLRR(x, y, w, h, 0, SKC(23))
+    NLRRLine(x - 1, y - 1, w + 2, h + 2, 0, SKC(42))
+    tw := Ceil(NLTextW(title, SKFontB))
+    NLRR(x + 10, y - 7, tw + 6, 9, 0, SKC(17))
+    NLRR(x + 10, y, tw + 6, 7, 0, SKC(23))
+    NLText(title, x + 12, y - 8, SKC(208), SKFontB, tw + 12, 16, 0, 1)
+}
+
+; a skeet push button: border lights up, a green bar grows from the middle of the left edge, ripple on press
+SKButton(id, x, y, w, h, label, fn, clip := true)
+{
+    global NLG, NLHoverId, NLDown, NLActive, NLMx, NLMy, NLAnimating, SKRip, SKFontB
+    hv := NLLerp(id "k", (NLHoverId = id) ? 1 : 0, 0.25)
+    pressed := NLDown && IsObject(NLActive) && NLActive.id = id
+    NLRR(x, y, w, h, 0, NLC(56, 56, 56))
+    if (hv > 0.01)
+        NLRR(x, y, w, h, 0, NLAccent(Round(190 * hv)))
+    NLRR(x + 1, y + 1, w - 2, h - 2, 0, pressed ? SKC(22) : SKMixV(30, 43, hv))
+    if (hv > 0.01)
+        NLRR(x, y + h / 2 * (1 - hv), 2, h * hv, 0, NLAccent())
+    if (pressed && (!SKRip.Has(id) || SKRip[id].done))
+        SKRip[id] := {t: A_TickCount, x: NLMx - x, y: NLMy - y, done: false}
+    if (SKRip.Has(id)) {
+        r := SKRip[id], el := A_TickCount - r.t
+        if (el < 420) {
+            k := 1 - (1 - el / 420) ** 3
+            DllCall(Gp_GdipSaveGraphics, "Ptr", NLG, "UInt*", &state := 0)
+            DllCall(Gp_GdipSetClipRectI, "Ptr", NLG, "Int", Ceil(x + 1), "Int", Ceil(y + 1), "Int", Floor(w - 2), "Int", Floor(h - 2), "Int", 1)
+            NLDisc(x + r.x, y + r.y, 6 + w * k, NLAccent(Round(80 * (1 - k))))
+            DllCall(Gp_GdipRestoreGraphics, "Ptr", NLG, "UInt", state)
+            NLAnimating := true
+        } else if (!pressed)
+            r.done := true
+    }
+    NLText(label, x, y + (pressed ? 1 : 0), SKMixV(189, 255, hv), SKFontB, w, h, 1, 1)
+    if (clip)
+        SPHit(id, x, y, w, h, fn)
+    else
+        NLAddHit(id, x, y, w, h, fn)
+}
+
+; ----- the rows the pages are made of -----
+SKSection(title)
+{
+    global SPY, SKNew, SKY0
+    if (SKNew.Length) {
+        s := SKNew[SKNew.Length]
+        s.h := Max(24, SPY + 6 - SKY0)
+        SPY := SKY0 + s.h + 16
+    }
+    SKY0 := SPY
+    SKNew.Push({title: title, y: SPY, h: 0})
+    SPY += 16
+}
+
+SKCard(hoverId, h, tid)
+{
+    global SPX, SPY, SPW, SPTipRect
+    if (tid = "")
+        tid := hoverId
+    if (tid != "") {
+        SPTipRect[tid] := [SPX, SPY, SPW, h]
+        SPHit("tip:" tid, SPX, SPY, SPW, h, 0)
+    }
+    SKBoxed(SPX, SPY, SPW, h, SKC(28), SKC(42))
+}
+
+SKTip(id, h)
+{
+    global SPX, SPY, SPW, SPTipRect
+    SPTipRect[id] := [SPX, SPY, SPW, h]
+    SPHit("tip:" id, SPX, SPY, SPW, h, 0)
+}
+
+SKCheck(x, y, t)
+{
+    SKBoxed(x, y, 10, 10, SKC(35), SKC(0))
+    if (t > 0.01) {
+        NLRR(x + 1, y + 1, 8, 8, 0, NLAccent(Round(255 * t)))
+        NLRR(x + 1, y + 5, 8, 4, 0, NLC(0, 0, 0, Round(60 * t)))
+    }
+}
+
+SKToggleRow(id, label, on, fn, generic)
+{
+    global SPX, SPY, SPW, NLHoverId, SKFontB
+    if (!SPOff(22)) {
+        t := NLLerp(id, on ? 1 : 0, 0.2)
+        hv := NLLerp(id "k", (NLHoverId = id) ? 1 : 0, 0.25)
+        SKTip(id, 20)
+        SKCheck(SPX, SPY + 5, t)
+        NLText(label, SPX + 20, SPY, SKMixV(189, 255, hv), SKFontB, SPW - 24, 20, 0, 1)
+        SPHit(id, SPX, SPY, SPW, 20, SPToggleAct.Bind(fn, label, on, generic))
+    }
+    SPY += 22
+}
+
+SKSliderRow(id, label, minv, maxv, val, setter, fmt)
+{
+    global SPX, SPY, SPW, NLNum, NLDragSlider, NLHoverId, SKFontB, SKFontSm
+    dragging := IsObject(NLDragSlider) && NLDragSlider.id = id
+    if (dragging || !SPOff(36)) {
+        if (dragging)
+            val := NLDragSlider.last
+        t := NLLerp(id, (Max(minv, Min(maxv, val)) - minv) / (maxv - minv), dragging ? 0.4 : 0.2)
+        SKTip(id, 34)
+        w := Min(SPW - 20, 300), x := SPX + 20
+        NLText(label, x, SPY, SKC(189), SKFontB, SPW - 90, 16, 0, 1)
+        typing := IsObject(NLNum) && NLNum.id = id
+        txt := typing ? NLNum.buf . (Mod(A_TickCount // 500, 2) = 0 ? "|" : "") : fmt ? fmt(val) : String(val)
+        NLText(txt, x + w - 90, SPY, typing ? NLAccent() : SKC(255), SKFontSm, 90, 16, 2, 1)
+        SPHit(id "n", x + w - 60, SPY, 60, 16, NLNumStart.Bind(id, minv, maxv, setter))
+        hv := NLLerp(id "k", (NLHoverId = id || dragging) ? 1 : 0, 0.25)
+        SKBoxed(x, SPY + 19, w, 8, SKMixV(35, 47, hv), SKC(0))
+        fw := Max(1, (w - 2) * t)
+        NLRR(x + 1, SPY + 20, fw, 6, 0, NLAccent())
+        NLRR(x + 1, SPY + 23, fw, 3, 0, NLC(0, 0, 0, 60))
+        SPHit(id, x - 4, SPY + 16, w + 8, 16, "slider", {id: id, min: minv, max: maxv, tx: x, tw: w, setter: setter, last: val})
+    }
+    SPY += 36
+}
+
+SKKeyRow(id, label, key, btnCtrl, starter)
+{
+    global SPX, SPY, SPW, NLHoverId, SKFontB
+    if (!SPOff(26)) {
+        listening := InStr(btnCtrl.Text, "Press") ? true : false
+        SKTip(id, 24)
+        NLText(label, SPX + 20, SPY, SKC(189), SKFontB, SPW - 130, 22, 0, 1)
+        SKButton(id, SPX + SPW - 108, SPY, 108, 22, listening ? "press a key" : (key = "" ? "NONE" : StrUpper(KeyNameCore(key))), starter)
+    }
+    SPY += 27
+}
+
+SKValueRow(id, label, text, fn)
+{
+    global SPX, SPY, SPW, NLHoverId, SKFontB
+    if (!SPOff(26)) {
+        SKTip(id, 24)
+        NLText(label, SPX + 20, SPY, SKC(189), SKFontB, SPW - 240, 22, 0, 1)
+        hv := NLLerp(id "k", (NLHoverId = id) ? 1 : 0, 0.25)
+        x := SPX + SPW - 220
+        SKBoxed(x, SPY, 220, 22, SKC(35), SKC(47))
+        if (hv > 0.01)
+            NLRRLine(x, SPY, 220, 22, 0, NLAccent(Round(200 * hv)))
+        NLText(text, x + 8, SPY, SKC(189), SKFontB, 204, 22, 0, 1)
+        SPHit(id, x, SPY, 220, 22, fn)
+    }
+    SPY += 28
+}
+
+SKDropRow(id, label, ddl, after)
+{
+    global SPX, SPY, SPW, NLHoverId, SPDD, SKFontB
+    mine := IsObject(SPDD) && SPDD.id = id
+    if (mine || !SPOff(42)) {
+        SKTip(id, 40)
+        w := Min(SPW - 20, 300), x := SPX + 20, by := SPY + 17
+        NLText(label, x, SPY, SKC(189), SKFontB, w, 16, 0, 1)
+        hv := NLLerp(id "k", (NLHoverId = id) ? 1 : 0, 0.25)
+        SKBoxed(x, by, w, 22, SKC(35), SKC(47))
+        if (hv > 0.01)
+            NLRRLine(x, by, w, 22, 0, NLAccent(Round(200 * hv)))
+        txt := ddl.Text
+        NLText(txt = "" ? "none yet" : txt, x + 8, by, SKC(txt = "" ? 110 : 150), SKFontB, w - 30, 22, 0, 1)
+        r := NLLerp(id "a", (mine && SPDD.open) ? 1 : 0, 0.3)
+        cx := x + w - 11, cy := by + 11, d := 2.5 * (1 - 2 * r)
+        NLLineW(cx - 4, cy - d, cx, cy + d, SKC(138), 1.4)
+        NLLineW(cx, cy + d, cx + 4, cy - d, SKC(138), 1.4)
+        if (mine)
+            SPDD.ax := x, SPDD.ay := by, SPDD.aw := w
+        SPHit(id, x, by, w, 22, SPOpenDD.Bind(id, ddl, after))
+    }
+    SPY += 44
+}
+
+SKDrawDD()
+{
+    global SPDD, NLG, NLW, NLH, NLHoverId, NLDragVert, SKFontB
+    if (!IsObject(SPDD))
+        return
+    d := SPDD
+    t := NLLerp("ddx", d.open ? 1 : 0, 0.3)
+    if (!d.open && t <= 0.02) {
+        SPDD := 0
+        return
+    }
+    n := d.items.Length, rowH := 20
+    ticks := HasMethod(d.ddl, "Toggle")
+    vis := Max(1, Min(n, 9))
+    full := vis * rowH + 2
+    h := Max(2, full * t)
+    x := d.ax, w := d.aw, y := d.ay + 23
+    if (y + full > NLH - 8 && d.ay - full - 2 > 30)
+        y := d.ay - 1 - h
+    maxS := Max(0, (n - vis) * rowH)
+    d.scroll := Max(0, Min(maxS, d.scroll))
+    SKBoxed(x, y, w, h, SKC(35), SKC(0))
+    DllCall(Gp_GdipSetClipRectI, "Ptr", NLG, "Int", Floor(x + 1), "Int", Floor(y + 1), "Int", Floor(w - 2), "Int", Max(0, Floor(h - 2)), "Int", 0)
+    Loop n {
+        i := A_Index
+        iy := y + 1 + (i - 1) * rowH - d.scroll
+        if (iy + rowH < y || iy > y + full)
+            continue
+        sel := ticks ? d.ddl.IsOn(i) : (d.ddl.Value = i)
+        hv := NLLerp("ddh" i, (NLHoverId = "ddi" i) ? 1 : 0, 0.3)
+        NLRR(x + 1, iy, w - 2, rowH, 0, SKMixV(35, 43, hv))
+        ink := sel ? NLAccent() : SKC(189)
+        if (d.id = "logo" || d.id = "p_hudgrad") {
+            Loop 6 {
+                c := SPLogoRGB(i, A_Index, 6)
+                NLRR(x + 8 + (A_Index - 1) * 6, iy + 5, 6, 10, 0, NLC(c[1], c[2], c[3]))
+            }
+            NLText(d.items[i], x + 52, iy, ink, SKFontB, w - 62, rowH, 0, 1)
+        } else if (ticks) {
+            SKCheck(x + 8, iy + 5, sel ? 1 : 0)
+            NLText(d.items[i], x + 24, iy, ink, SKFontB, w - 36, rowH, 0, 1)
+        } else
+            NLText(d.items[i], x + 8, iy, ink, SKFontB, w - 20, rowH, 0, 1)
+    }
+    DllCall(Gp_GdipResetClip, "Ptr", NLG)
+    thH := 0, tTop := y + 2, tH := full - 4
+    if (maxS > 0 && d.open) {
+        thH := Max(20, tH * vis / n)
+        NLRR(x + w - 5, tTop + (tH - thH) * (d.scroll / maxS), 3, thH, 0, SKC(110))
+    }
+    if (d.open) {
+        NLAddHit("ddbg", 0, 0, NLW, NLH, SPCloseDD)
+        Loop n {
+            iy := y + 1 + (A_Index - 1) * rowH - d.scroll
+            if (iy < y || iy + rowH > y + full)
+                continue
+            NLAddHit("ddi" A_Index, x, iy, w - (maxS > 0 ? 8 : 0), rowH, SPPickDD.Bind(A_Index))
+        }
+        if (maxS > 0)
+            NLAddHit("vs_dd", x + w - 10, y, 10, full, "vscroll", {kind: "dd", top: tTop, trackH: tH, thumbH: thH, max: maxS})
+    }
+}
+
+SKSwatchRow(id, label, hex, fn)
+{
+    global SPX, SPY, SPW, NLHoverId, SKFontB
+    if (!SPOff(22)) {
+        hv := NLLerp(id "k", (NLHoverId = id) ? 1 : 0, 0.25)
+        SKTip(id, 20)
+        NLText(label, SPX + 20, SPY, SKMixV(189, 255, hv), SKFontB, SPW - 70, 20, 0, 1)
+        SKBoxed(SPX + SPW - 30, SPY + 4, 30, 12, NLHexCol(hex), SKC(0))
+        SPHit(id, SPX, SPY, SPW, 20, fn)
+    }
+    SPY += 22
+}
+
+SKButtonRow(id, label, btn, fn)
+{
+    global SPX, SPY, SPW, SKFontB
+    if (!SPOff(26)) {
+        SKTip(id, 24)
+        NLText(label, SPX + 20, SPY, SKC(189), SKFontB, SPW - 130, 22, 0, 1)
+        SKButton(id, SPX + SPW - 100, SPY, 100, 22, btn, fn)
+    }
+    SPY += 28
+}
+
+SKParaCard(text, h)
+{
+    global SPX, SPY, SPW, SKFontSm
+    h := Max(16, h - 24)
+    if (!SPOff(h))
+        NLText(text, SPX + 20, SPY + 2, SKC(138), SKFontSm, SPW - 24, h, 0, 0, true)
+    SPY += h + 6
+}
+
+; ----- rail icons, drawn from rectangles like the skinchanger's -----
+SKShape(cx, cy, w, h, rot, col, circle := false)
+{
+    global NLG
+    if (circle) {
+        NLDisc(cx, cy, w / 2, col)
+        return
+    }
+    DllCall(Gp_GdipTranslateWorldTransform, "Ptr", NLG, "Float", cx, "Float", cy, "Int", 0)
+    DllCall(Gp_GdipRotateWorldTransform, "Ptr", NLG, "Float", rot, "Int", 0)
+    NLRR(-w / 2, -h / 2, w, h, 0, col)
+    DllCall(Gp_GdipRotateWorldTransform, "Ptr", NLG, "Float", -rot, "Int", 0)
+    DllCall(Gp_GdipTranslateWorldTransform, "Ptr", NLG, "Float", -cx, "Float", -cy, "Int", 0)
+}
+
+SKIcon(n, x, y, col, hole)
+{
+    switch n {
+        case 1:      ; macros: bolt
+            SKShape(x + 3, y - 6, 6, 15, 35, col), SKShape(x, y, 16, 5, 0, col), SKShape(x - 3, y + 6, 6, 15, 35, col)
+        case 2:      ; keybinds: keyboard
+            SKShape(x, y, 28, 18, 0, col)
+            Loop 4
+                SKShape(x - 9 + (A_Index - 1) * 6, y - 4, 3, 3, 0, hole), SKShape(x - 9 + (A_Index - 1) * 6, y + 1, 3, 3, 0, hole)
+            SKShape(x, y + 6, 14, 2, 0, hole)
+        case 3:      ; lagswitch: blast
+            SKShape(x, y, 10, 10, 0, col, true)
+            Loop 8 {
+                a := (A_Index - 1) * 0.785398
+                SKShape(x + Cos(a) * 11, y + Sin(a) * 11, (Mod(A_Index, 2) ? 7 : 5), 3, (A_Index - 1) * 45, col)
+            }
+        case 4:      ; misc: gear
+            Loop 4
+                SKShape(x, y, 24, 5, (A_Index - 1) * 45, col)
+            SKShape(x, y, 17, 17, 0, col, true)
+            SKShape(x, y, 7, 7, 0, hole, true)
+        case 9:      ; indicators: crosshair
+            SKShape(x, y, 18, 18, 0, col, true), SKShape(x, y, 12, 12, 0, hole, true)
+            SKShape(x, y - 10, 2, 8, 0, col), SKShape(x, y + 10, 2, 8, 0, col), SKShape(x - 10, y, 8, 2, 0, col), SKShape(x + 10, y, 8, 2, 0, col)
+            SKShape(x, y, 4, 4, 0, col, true)
+        case 7:      ; hotkeys: key
+            SKShape(x - 7, y, 13, 13, 0, col, true), SKShape(x - 7, y, 5, 5, 0, hole, true)
+            SKShape(x + 5, y, 16, 4, 0, col), SKShape(x + 7, y + 4, 3, 5, 0, col), SKShape(x + 12, y + 4, 3, 6, 0, col)
+        case 5:      ; info: person
+            SKShape(x, y - 7, 10, 10, 0, col, true), SKShape(x, y + 6, 18, 12, 0, col), SKShape(x, y + 1, 12, 4, 0, col)
+        case 6:      ; config: floppy
+            SKShape(x, y, 22, 22, 0, col), SKShape(x - 1, y - 6, 12, 8, 0, hole), SKShape(x, y + 5, 14, 9, 0, hole), SKShape(x + 2, y - 6, 3, 6, 0, col)
+    }
+}
+
+SKTick()
+{
+    global NLShown, GAME_EXE
+    if (NLShown && SKOn() && !WinActive(GAME_EXE))
+        NLRequest()
+}
+SetTimer(SKTick, 33)
+
+SKRender()
+{
+    global NLG, NLW, NLH, NLAnimating, NLHits, NLHitsB, NLPageAnim, NLAlphaPage, CurrentTab, NLSubTab, NLHoverId, NLDragVert
+    global SPX, SPY, SPW, SPVT, SPVB, SPScroll, SPScrollT, SPContentH, SPTipRect, SPDD, SPSavedAt, IndSubsShort, IndMemGate
+    global SKBox, SKNew, SKY0, SKView, SKRevealAt, SKSeenFade, SKSeenKey, SKFontB, SKFontSm, SKFontT, FadeTo, FadeStart
+    SKFonts()
+    NLSubFix()
+    NLAnimating := false
+    NLHitsB := []
+    NLAlphaPage := 1.0
+    DllCall(Gp_GdipGraphicsClear, "Ptr", NLG, "UInt", 0)
+    now := A_TickCount
+
+    NLPageAnim += (1.0 - NLPageAnim) * NLEase(0.08)
+    if (NLPageAnim > 0.985)
+        NLPageAnim := 1.0
+    else
+        NLAnimating := true
+    SPScroll += (SPScrollT - SPScroll) * NLEase(0.25)
+    if (Abs(SPScrollT - SPScroll) < 0.5)
+        SPScroll := SPScrollT
+    else
+        NLAnimating := true
+
+    ; group boxes fade in one after another when a page opens
+    key := CurrentTab "|" NLSubTab
+    if (key != SKSeenKey || (FadeTo = 255 && FadeStart != SKSeenFade))
+        SKRevealAt := now, SKSeenKey := key, SKSeenFade := FadeStart
+
+    SKFrame(0, 0, NLW, NLH)
+    NLRR(6, 8, 80, NLH - 14, 0, SKC(12))
+    NLRR(85, 8, 1, NLH - 14, 0, SKC(42))
+    SKRainbow(6, 6, NLW - 12, 2)
+    SKTitle("Destiny", 102, 12, Ceil(NLTextW("Destiny", SKFontT)), 26, SKFontT, -Mod(now, 5000) / 5000)
+
+    ; window buttons: - hides, x closes
+    for b in [["min", 0, [0], MinimizeApp], ["close", 0, [45, -45], NLQuit]] {
+        id := b[1]
+        bx := (id = "min") ? NLW - 86 : NLW - 52
+        hv := NLLerp(id "k", (NLHoverId = id) ? 1 : 0, 0.25)
+        hot := (id = "min") ? NLAccent(Round(255 * hv)) : NLC(217, 83, 79, Round(255 * hv))
+        SKBoxed(bx, 15, 30, 20, SKMixV(30, 43, hv), SKC(56))
+        NLRRLine(bx, 15, 30, 20, 0, hot)
+        for ang in b[3] {
+            SKShape(bx + 15, 25, 12, 2, ang, SKC(189))
+            SKShape(bx + 15, 25, 12, 2, ang, hot)
+        }
+        NLAddHit(id, bx, 15, 30, 20, b[4])
+    }
+    if (CurrentTab = 9 && IndMemGate = 1)
+    {
+        SKButton("mempill", NLW - 194, 15, 100, 20, "    Memory on", IndMemOff, false)
+        NLDisc(NLW - 182, 25, 3, NLAccent())
+    }
+
+    ; tab rail with the sliding marker
+    tabs := [[1, "Macros"], [2, "Keybinds"], [3, "Lagswitch"], [4, "Misc"], [9, "Indicators"], [7, "Hotkeys"], [5, "Info"], [6, "Config"]]
+    tabH := Min(66, (NLH - 62) // tabs.Length)
+    at := 1
+    for i, t in tabs
+        if (t[1] = CurrentTab)
+            at := i
+    my := NLLerp("skmark", 16 + (at - 1) * tabH, 0.3)
+    NLRR(6, my, 80, tabH, 0, SKC(17))
+    NLRR(6, my, 80, 1, 0, SKC(42))
+    NLRR(6, my + tabH - 1, 80, 1, 0, SKC(42))
+    for i, t in tabs {
+        id := "tab" t[1], ty := 16 + (i - 1) * tabH
+        s := NLLerp(id, (CurrentTab = t[1]) ? 1 : 0, 0.25)
+        hv := NLLerp(id "h", (NLHoverId = id) ? 1 : 0, 0.25)
+        g := 120 + 69 * hv
+        ink := NLC(Round(g), Round(g), Round(g))
+        SKIcon(t[1], 46, ty + tabH / 2 - 8, ink, SKC(12))
+        NLText(t[2], 6, ty + tabH - 19, ink, SKFontSm, 80, 16, 1, 1)
+        if (s > 0.01) {
+            SKIcon(t[1], 46, ty + tabH / 2 - 8, NLAccent(Round(255 * s)), SKC(17, Round(255 * s)))
+            NLText(t[2], 6, ty + tabH - 19, NLAccent(Round(255 * s)), SKFontSm, 80, 16, 1, 1)
+        }
+        NLAddHit(id, 6, ty, 80, tabH, NLGoTab.Bind(t[1]))
+    }
+
+    lx := 102, lw := NLW - 118
+    top := 46
+    if (CurrentTab = 4 || CurrentTab = 9) {
+        names := (CurrentTab = 9) ? IndSubsShort : ["Appearance", "Overlay", "Performance", "Input", "Waifus"]
+        cw := (lw - (names.Length - 1) * 4) / names.Length
+        for i, nm in names {
+            sx := lx + (i - 1) * (cw + 4)
+            SKButton("sub" i, sx, 42, cw, 20, nm, NLSetSub.Bind(i), false)
+            s := NLLerp("sub" i, (NLSubTab = i) ? 1 : 0, 0.25)
+            NLRR(sx + 1, 59, cw - 2, 2, 0, NLAccent(Round(255 * s)))
+        }
+        top := 74
+    }
+
+    ; left column: the page, scrolling
+    SPVT := top - 9, SPVB := NLH - 14
+    SKView := SPVB - SPVT - 12
+    DllCall(Gp_GdipSetClipRectI, "Ptr", NLG, "Int", lx - 2, "Int", SPVT, "Int", lw + 4, "Int", SPVB - SPVT, "Int", 0)
+    first := top - SPScroll
+    boxes := SKBox.Get(key, [])
+    for s in boxes
+        SKGroup(s.title, lx, first + s.y, lw, s.h)
+    NLAlphaPage := NLPageAnim
+    SPX := lx + 12, SPW := lw - 26
+    SPY := first
+    SPTipRect := Map()
+    SKNew := []
+    switch CurrentTab {
+        case 1: SPPageMacro()
+        case 2: SPPageBinds()
+        case 3: SPPageLag()
+        case 4: SPPageMisc()
+        case 5: SPPageInfo()
+        case 6: SPPageConfig()
+        case 7: SPPageSysKeys()
+        case 9: SPPageIndicators()
+    }
+    if (SKNew.Length) {
+        s := SKNew[SKNew.Length]
+        s.h := Max(24, SPY + 6 - SKY0)
+        SPY := SKY0 + s.h
+    }
+    NLAlphaPage := 1.0
+    SPContentH := SPY - first + 8
+    ; the boxes are drawn under the rows, from the sizes the last frame measured
+    same := boxes.Length = SKNew.Length
+    for i, s in SKNew {
+        s.y -= first
+        if (same && (Abs(boxes[i].y - s.y) > 0.5 || Abs(boxes[i].h - s.h) > 0.5 || boxes[i].title != s.title))
+            same := false
+    }
+    if (!same) {
+        SKBox[key] := SKNew
+        NLRequest()
+        NLAnimating := true
+    }
+    ; reveal covers
+    for i, s in SKBox.Get(key, []) {
+        k := (now - SKRevealAt - 70 * (i - 1)) / 320
+        if (k < 1) {
+            NLRR(lx - 2, first + s.y - 9, lw + 4, s.h + 11, 0, SKC(17, Round(255 * (1 - Max(0, k)))))
+            NLAnimating := true
+        }
+    }
+    DllCall(Gp_GdipResetClip, "Ptr", NLG)
+    if (SPContentH > SKView) {
+        maxS := SPContentH - SKView
+        thh := Max(30, SKView * SKView / SPContentH)
+        ty := top + (SKView - thh) * (SPScroll / maxS)
+        hot := (NLHoverId = "vs_page" || (IsObject(NLDragVert) && NLDragVert.kind = "page"))
+        NLRR(lx + lw + 5, ty, 5, thh, 0, hot ? SKC(110) : SKC(58))
+        NLAddHit("vs_page", lx + lw, top, 14, SKView, "vscroll", {kind: "page", top: top, trackH: SKView, thumbH: thh, max: maxS})
+    } else if (SPScrollT > 0)
+        SPScrollT := 0.0
+
+    ; quick save, in the rail under Config
+    saved := now - SPSavedAt >= 0 && now - SPSavedAt < 1800
+    SKButton("qsave", 11, NLH - 40, 70, 24, saved ? "Saved" : "Quick save", SPQuickSave, false)
+
+    SKDrawDD()
+    SPDrawTip()
+    CpkDraw()
+    if (IsObject(SPDD))
+        NLAnimating := true
+    NLHits := NLHitsB
+    NLPresent()
+}
+
+; ----- status popups: open from the middle, stack upwards, a bar counts down -----
+SKToasts(now)
+{
+    global TList, TG, TW, TH, NLAlphaPage, SKFontB
+    SKFonts()
+    NLAlphaPage := 1.0
+    for i, it in TList {
+        target := TH - 40 - (i - 1) * 40
+        it.y += (target - it.y) * 0.3
+        el := now - it.t0
+        k := 1 - (1 - Min(1.0, el / 280)) ** 3
+        if (el > it.dur)
+            k := 1 - Min(1.0, (el - it.dur) / 200)
+        head := it.title, value := it.sub
+        headW := Ceil(NLTextW(head, SKFontB)), valW := value = "" ? 0 : Min(340, Ceil(NLTextW(value, SKFontB)) + 2)
+        w := Min(TW - 4, (headW + valW + 38) // 2 * 2)
+        vw := Floor(w * k)
+        if (vw < 2)
+            continue
+        col := (it.kind = "off") ? NLC(217, 83, 79) : NLAccent()
+        x := (TW - w) // 2, y := Round(it.y)
+        DllCall(Gp_GdipResetWorldTransform, "Ptr", TG)
+        DllCall(Gp_GdipSetClipRectI, "Ptr", TG, "Int", (TW - vw) // 2, "Int", y, "Int", vw, "Int", 34, "Int", 0)
+        NLRR(x, y, w, 34, 0, SKC(0))
+        NLRR(x + 1, y + 1, w - 2, 32, 0, SKC(58))
+        NLRR(x + 2, y + 2, w - 4, 30, 0, SKC(17))
+        SKRainbow(x + 2, y + 2, w - 4, 2)
+        NLText(head, x + 14, y + 4, SKC(208), SKFontB, headW + 8, 26, 0, 1)
+        NLText(value, x + 22 + headW, y + 4, col, SKFontB, valW + 4, 26, 0, 1)
+        NLRR(x + 2, y + 30, (w - 4) * Max(0, 1 - el / it.dur), 2, 0, col)
+        DllCall(Gp_GdipResetClip, "Ptr", TG)
+    }
 }
 
 ; winter design: the Blade Ball style (floating card, big title with a mascot, pill tabs, falling particles) with snow.
