@@ -6,6 +6,7 @@
 ; Do not copy its code into other macros or feed it to AI tools to make one.
 #SingleInstance Force
 #MaxThreads 255
+#MaxThreads 255
 ProcessSetPriority("Normal")
 A_MaxHotkeysPerInterval := 99000000
 DllCall("Winmm.dll\timeBeginPeriod", "UInt", 1)
@@ -8239,6 +8240,8 @@ AfToggle(*) {
     AfOn := true
     global ConfigBase
     AfLog("autofish on, build " MemBuildLive)
+    global AfHome, AfFwd, AfWalkAt
+    AfHome := 0, AfFwd := 0, AfWalkAt := 0                    ; a new spot every time it is switched on
     AfMarksPrev := Map()
     AfAt := 0
     AfSet("idle")
@@ -8487,6 +8490,7 @@ AfRead() {
 ; is pulsed 220 ms down / 220 ms up. The object whose Y answers the button is the zone; the other mover (not track/arrows/flash/progress/rod) is the fish.
 ; Y = AbsolutePosition.y at +248 (calibration on the first fight found 248 = old 244 + 4), height = AbsoluteSize.y at +256. Everything is written to
 ; Destiny TSB\autofish.log.
+Global AfStay := true, AfHome := 0, AfFwd := 0, AfWalkAt := 0
 Global AfPickLast := 0, AfTrace := [], AfPopLogAt := 0, AfGuiGone := false
 Global AfLastChg := 0, AfLastY := -1, AfLastG := -1, AfForceUntil := 0, AfForceAt := 0
 Global AfPrevF := 0, AfVz := 0, AfVf := 0, AfAUp := 0.0022, AfADown := 0.0022
@@ -8769,6 +8773,89 @@ AfSteer() {
     }
 }
 
+; "Walk back to spot": every catch pushes the character back a bit. The spot is where you stand when the line first goes out after switching Autofish on.
+; Movement keys are camera relative and no camera offset is used: the direction of W is measured from how the character actually moves, and corrected
+; on every step, so turning the camera does not break it. Straight line only, 40 studs at most.
+AfKeys(want, held) {
+    for k in ["w", "a", "s", "d"] {
+        if (want.Has(k) && !held.Has(k))
+            SendInput("{" k " down}"), held[k] := true
+        else if (!want.Has(k) && held.Has(k))
+            SendInput("{" k " up}"), held.Delete(k)
+    }
+}
+
+AfPos() {
+    global MemMyHrp
+    return MemMyHrp ? MemPosOf(MemMyHrp) : 0
+}
+
+; true when it walked (the caller then waits for the next tick before pressing E)
+AfReturn() {
+    global AfStay, AfHome, AfFwd, AfWalkAt, AfOn, AfStatus, GAME_EXE
+    if (!AfStay || !IsObject(AfHome) || A_TickCount - AfWalkAt < 4000)
+        return false
+    p := AfPos()
+    if (!p)
+        return false
+    dist := Sqrt((AfHome.x - p.x) ** 2 + (AfHome.z - p.z) ** 2)
+    if (dist < 1.5 || dist > 40)
+        return false
+    AfStatus := "walking back to the spot"
+    AfLog("walk back: " Round(dist, 1) " studs")
+    held := Map()
+    t0 := A_TickCount, still := 0
+    try {
+        if (!IsObject(AfFwd)) {                               ; tap W and see where it goes
+            AfKeys(Map("w", 1), held)
+            Sleep(150)
+            q := AfPos()
+            n := q ? Sqrt((q.x - p.x) ** 2 + (q.z - p.z) ** 2) : 0
+            if (n < 0.3)
+                return true
+            AfFwd := {x: (q.x - p.x) / n, z: (q.z - p.z) / n}
+            p := q
+        }
+        while (AfOn && WinActive(GAME_EXE) && A_TickCount - t0 < 3000) {
+            ex := AfHome.x - p.x, ez := AfHome.z - p.z
+            if (Sqrt(ex * ex + ez * ez) < 1.2)
+                break
+            f := ex * AfFwd.x + ez * AfFwd.z                  ; along W
+            r := -ex * AfFwd.z + ez * AfFwd.x                 ; along D
+            kf := f > 0.6 ? 1 : f < -0.6 ? -1 : 0
+            kr := r > 0.6 ? 1 : r < -0.6 ? -1 : 0
+            if (!kf && !kr)
+                break
+            want := Map()
+            if (kf)
+                want[kf > 0 ? "w" : "s"] := 1
+            if (kr)
+                want[kr > 0 ? "d" : "a"] := 1
+            AfKeys(want, held)
+            Sleep(60)
+            q := AfPos()
+            if (!q)
+                break
+            mx := q.x - p.x, mz := q.z - p.z, m := Sqrt(mx * mx + mz * mz)
+            p := q
+            if (m < 0.15) {
+                if (++still >= 10)                            ; blocked or stunned
+                    break
+                continue
+            }
+            still := 0
+            cx := kf * AfFwd.x - kr * AfFwd.z, cz := kf * AfFwd.z + kr * AfFwd.x      ; where those keys should have gone
+            cn := Sqrt(cx * cx + cz * cz)
+            turn := DllCall("msvcrt\atan2", "Double", (cx * mz - cz * mx) / (cn * m), "Double", (cx * mx + cz * mz) / (cn * m), "Cdecl Double") * 0.5
+            AfFwd := {x: AfFwd.x * Cos(turn) - AfFwd.z * Sin(turn), z: AfFwd.x * Sin(turn) + AfFwd.z * Cos(turn)}
+        }
+    } finally {
+        AfKeys(Map(), held)                                   ; no key is ever left down
+        AfWalkAt := A_TickCount
+    }
+    return true
+}
+
 AfTick() {
     global AfStatus, AfStatusLog
     try
@@ -8784,7 +8871,7 @@ AfTick() {
 }
 
 AfStep() {
-    global AfOn, AfState, AfStatus, AfSince, AfAt, AfLast, AfCasts, AfCatches, AfHookTries, AfPopSeen, AfLostAt, AfEndAt, AfLastClick, AfBitePend, AfCastSeen, AfPaused, AfFx, AfFxAt, AfSpot, AfSpotAt, AfMarksPrev, MemResolveAt, AfPopLogAt
+    global AfOn, AfState, AfStatus, AfSince, AfAt, AfLast, AfCasts, AfCatches, AfHookTries, AfPopSeen, AfLostAt, AfEndAt, AfLastClick, AfBitePend, AfCastSeen, AfPaused, AfFx, AfFxAt, AfSpot, AfSpotAt, AfMarksPrev, MemResolveAt, AfPopLogAt, AfHome
     global AfCast, AfReel, AfAutoStart, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfHeld, AfReadAt
     global MemoryMode, MemOk, MemP1, MemStatus, IsMacrosLocked, GAME_EXE
     if (!AfOn)
@@ -8819,6 +8906,10 @@ AfStep() {
     s := AfRead()
     AfLast := s
     ready := (s.rod && s.fishing) ? true : false
+    if (AfState = "wait" && ready && !IsObject(AfHome))
+        AfHome := AfPos()
+    if (AfState = "idle" && !ready && !s.prompt && AfAutoStart && AfReturn())   ; drifted out of the prompt's range
+        return
 
     if (s.popup) {                                            ; log the fish name 250 ms after the popup shows (the text is filled in a moment later)
         if (!AfPopLogAt)
@@ -8839,6 +8930,10 @@ AfStep() {
         if (!AfCastSeen)
             AfCastSeen := now
         else if (now - AfCastSeen >= 350 && now - AfAt >= (AfState = "wait" ? 8000 : 1500)) {   ; the prompt keeps reading "Cast" for a while after a cast: a second E during the wait would recast and cancel it
+            if (AfReturn()) {
+                AfCastSeen := 0
+                return
+            }
             AfLog("prompt reads Cast: pressing " StrUpper(AfStartKey))
             AfTap(AfStartKey, AfStartHold)
             AfAt := now, AfCastSeen := 0
@@ -8866,6 +8961,8 @@ AfStep() {
             else if (!AfNearOk(s))
                 AfStatus := "the prompt is not Fish (or you are outside the spot)"
             else if (now - AfAt >= 2500) {
+                if (AfReturn())
+                    return
                 AfTap(AfStartKey, AfStartHold)
                 AfAt := now
                 AfStatus := "at the spot: pressed " StrUpper(AfStartKey)
@@ -8977,20 +9074,21 @@ AfStep() {
 
 ; configs: the settings (never the on / off state: Autofish always starts off) and its key
 AfSaveTo(cfg) {
-    global AfCast, AfReel, AfAutoStart, AfNear, AfRadius, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfMarkRange, AfKey
+    global AfCast, AfReel, AfAutoStart, AfNear, AfRadius, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfMarkRange, AfKey, AfStay
     cfg.autofish := {cast: AfCast ? 1 : 0, reel: AfReel ? 1 : 0, auto_start: AfAutoStart ? 1 : 0, near: AfNear ? 1 : 0
         , radius: AfRadius, mode: AfMode, spam_ms: AfSpamMs, recast_ms: AfRecastMs, react_ms: AfReactMs, wait_s: AfWaitS
-        , start_key: AfStartKey, start_hold: AfStartHold, mark_range: AfMarkRange}
+        , start_key: AfStartKey, start_hold: AfStartHold, mark_range: AfMarkRange, stay: AfStay ? 1 : 0}
     cfg.keybinds.af_key := AfKey
 }
 
 AfLoadFrom(cfg) {
-    global AfCast, AfReel, AfAutoStart, AfNear, AfRadius, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfMarkRange, AfKey
+    global AfCast, AfReel, AfAutoStart, AfNear, AfRadius, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfMarkRange, AfKey, AfStay
     global AfModeDDL, BtnK_Af
     a := (cfg.HasOwnProp("autofish") && IsObject(cfg.autofish)) ? cfg.autofish : {}
     kb := (cfg.HasOwnProp("keybinds") && IsObject(cfg.keybinds)) ? cfg.keybinds : {}
     g(n, d) => a.HasOwnProp(n) ? a.%n% : d
     AfCast := g("cast", 1) ? true : false
+    AfStay := g("stay", 1) ? true : false
     AfReel := true                                            ; always reels, always follows the fish (options removed)
     AfAutoStart := g("auto_start", 1) ? true : false
     AfNear := g("near", 1) ? true : false
@@ -9011,13 +9109,14 @@ AfLoadFrom(cfg) {
 }
 
 UPageAutofish(top) {
-    global UCY, URecLive, AfOn, AfStatus, AfAutoStart, AfCasts, AfCatches
+    global UCY, URecLive, AfOn, AfStatus, AfAutoStart, AfCasts, AfCatches, AfStay
     URecLive := true
     UColumn(1, top)
     UCardBegin("c_af", "Autofish", Chr(0xE945))
     UToggleRow("t_af", "Autofish", "Auto fishes the fishes in the winter update", AfOn, AfToggle)
     UStatusRow(AfOn ? AfStatus : "off", AfOn ? UAcc() : UCol("Muted"))
     UToggleRow("t_afstart", "Auto start", "", AfAutoStart, AfFlip.Bind("AfAutoStart"))
+    UToggleRow("t_afstay", "Auto go back to fishing spot", "", AfStay, AfFlip.Bind("AfStay"))
     UInfoRow("", "Casts / catches", AfCasts " / " AfCatches, UCol("Text2"))
     UCardEnd()
     return UCY
