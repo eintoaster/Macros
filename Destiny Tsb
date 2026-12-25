@@ -17,7 +17,7 @@ CoordMode("Mouse", "Screen")
 CoordMode("Menu", "Screen")
 
 
-Global DestinyVersion := "Destiny v1.2 Beta"
+Global DestinyVersion := "Destiny v1.3 Beta"
 Global GAME_EXE := "ahk_exe RobloxPlayerBeta.exe"
 Global TargetProcess := "RobloxPlayerBeta.exe"
 ; the configs always live in a "Destiny TSB" folder next to this script (or next to the loader when it started us);
@@ -71,7 +71,7 @@ CanWrite(dir) {
 
 Global CurrentTab := 1
 Global CurrentSubTab := 1
-Global MiscSub := 1
+Global MiscSub := 1, MemSub := 1
 
 Global ShowSidebarIndicators := true
 Global ShowStatusNotifs      := true
@@ -161,6 +161,25 @@ Global LogoGrad := 1, LogoAnimated := true, GradeAmt := 60
 ; which kinds of notification cards show (Visuals > Notifications)
 Global NotifCats := Map("toggle", true, "fire", false, "slider", false, "pick", false, "key", false, "system", true)
 Global HudGrad := 1, HudBorder := 3, HudCompact := true, HudShowKeys := true
+Global MemoryMode := false, MemH := 0, MemBase := 0, MemP1 := 0, MemP2 := 0
+Global MemCd := 0, MemCdFlags := Map(), MemSince := Map(), MemCdLen := Map(), MemP1Name := ""
+MemCdLen["eRagdoll"] := 2000   ; starting guess for the ragdoll length, replaced by the last full run seen
+MemCdLen["eCounter"] := 10000   ; source: watch log 2026-12-06 21:19, Saitama counter armed 21:19:46, expired 21:19:56 untriggered (10s, 2s scan steps). Relearned from runs that expire
+MemCdLen["devasive"] := 30000   ; source: same log, own cdholder.evasive 21:20:14 -> ~21:20:45 (about 30s). Relearned from your own cooldown bar
+Global MemCtrPend := 0   ; a counter run waiting to be judged: expired (learn its length) or triggered (discard)
+Global MemP1Flags := Map(), MemP2Flags := Map(), MemOk := false, MemStatus := "off", MemResolveAt := 0, MemExitReg := false
+Global MemBuild   := "version-a6be0dc9d0dd480e"
+Global OffFakeDM  := 150501000        ; source: dumper, build version-a6be0dc9d0dd480e (2026-12-06 20:43). RobloxPlayerBeta base + this -> FakeDataModel ptr
+Global OffFakeDMAlt := 150507552       ; second candidate slot (0x8f89020), tried if the first has no Workspace.Live
+Global OffPrimitive := 376, OffPrimPos := 212, OffCamera := 1192, OffCamRot := 192   ; unverified
+Global MemHrp := 0, MemCam := 0, MemStage := "", MemOvGui := "", MemOvS := 0, MemOvA := 0.0, MemOvSig := "", MemOvX := -9999, MemOvY := -9999, MemOvShown := false
+Global OffLocalPlayer := 280      ; Players + this -> LocalPlayer
+Global OffRealDM  := 504              ; FakeDataModel + this -> real DataModel
+Global OffName    := 0                ; name offset within the name container
+Global OffNameC   := 104              ; Instance + this -> std::string name container
+Global OffChildrenStart := 112        ; Instance + this -> children container ptr
+Global OffChildrenEnd   := 8          ; children container: end ptr offset (begin is +0)
+Global OffChildStride   := 16         ; bytes per child slot (child ptr at slot+0)
 Global UPrefsFile := RegExReplace(ConfigDir, "\\configs$") "\ui.ini"
 
 Global UW := 880, UH := 600, USide := 220, UTop := 92
@@ -171,6 +190,7 @@ Global UAnim := Map(), UAnimating := false, UAlpha := 1.0, UFrameK := 1.0, UFram
 Global UHits := [], UHitsB := [], UMx := -1, UMy := -1, UHover := "", UDown := false, UActive := 0, ULastBtn := false
 Global UDrag := 0, USlider := 0, UScrollDrag := 0, UTimerOn := false
 Global UWinT := 0.0, UWinTarget := 1, UWinHide := false, UPageT := 0.0, UScroll := 0.0, UScrollT := 0.0, UContentH := 0
+Global UNavScroll := 0.0, UNavScrollT := 0.0, UNavMax := 0, UNavTop := 92, UNavBot := 600   ; the tab list scrolls between the logo and Save config
 Global UEdit := 0, UDD := 0, UCardH := Map()
 Global UX := (A_ScreenWidth - 880) // 2, UY := (A_ScreenHeight - 600) // 2
 Global UCX := 0, UCY := 0, UCW := 0, UCardTop := 0, UCardId := ""
@@ -266,10 +286,52 @@ Global EditSens := UVal(String(RobloxSensitivity)), EditProfileName := UVal("Def
 Global SensStatusText := UVal("")
 Global ProfileDDL := UList([])
 Global HudPosDDL := UList(["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"], 1, UPickHudPos)
+Global MemF := Map("combo", true, "freeze", true, "ragdoll", true, "stun", true, "dash", true, "evasive", true, "ult", true, "counter", true, "myult", true, "hp", true)
+; source: watch log 2026-12-06 21:19. When a player uses evasive (ragdoll escape) their character gets RagdollCancel / UnragdollReady / JustUnrag / REscapeFF for ~2s,
+; and your own Players.<you>.PlayerGui.Bar.MagicHealth.cdholder gets an "evasive" child while it cools down. The enemy's UI is not readable, so their use is the tag.
+Global MemEvaTag := "RagdollCancel"   ; comma list, editable on the Enemy reading tab
+Global MemEvaPrev := false, MemEvaUsedAt := 0, MemEvaBackAt := 0, MemEvaBackDone := true
+; source: watch log 2026-12-06 21:03, Saitama. Ult mode swaps the enemy's Backpack to these tools (about 2-5s); Counter then appears on the character
+Global MemUltTools := ["Death Counter", "Table Flip", "Serious Punch", "Omni Directional Punch"]   ; FILL: other characters' ult tools, read from Players.<name>.Backpack in a watch log
+Global MemP2Name := "", MemP2Bp := 0, MemUltOn := false, MemUltAt := 0
+Global MemDy := 0.0, MemAirDy := 4.0   ; enemy height above you in studs (updated each tick); above MemAirDy while hit = airborne. FILL: tune from the Live card
+Global OffGuiText := 2608   ; source: dumper GuiObject_Text, build version-a6be0dc9d0dd480e. unverified as a std::string
+Global OffHp := 0, OffHpMax := 0   ; Humanoid Health / MaxHealth float offsets. Not in the dumper output: found by "Calibrate health" against the dummy's % label, then saved
+Global MemLive := 0, MemHpCands := [], MemHpMsg := "not calibrated", MemHpFrac := -1.0, MemHpHum := 0, MemHpFor := 0
+Global MemUltLbl := 0, MemUltTxt := "", MemPlayers := 0, MemCands := [], MemMyPos := 0
+Global MemTarget := 1, MemTargetDDL := UList(["Most active", "Nearest", "Crosshair"], 1, UPickMemTarget)
+Global MemRange := 60, MemMyHrp := 0   ; card range in studs (unverified: 1 stud units from Primitive position)
+Global MemUltShow := 1, MemUltShowDDL := UList(["Always", "When fighting"], 1, UPickMemUltShow)
+Global MemShow := 1, MemShowDDL := UList(["When fighting (either way)", "Only when I attack them", "Only when they attack me", "Always"], 1, UPickMemShow)
 Global AccentDDL := UList(UPresetNames(), 1, UPickAccent)
 Global LogoGradDDL := UList(GradNames, 1, UPickLogoGrad)
 Global HudGradDDL := UList(GradNames, 1, UPickHudGrad)
 Global HudBorderDDL := UList(["Off", "Accent", "Animated gradient", "Spectrum"], 3, UPickHudBorder)
+
+; offsets per Roblox build. The running build is read from the Roblox exe path (...\Versions\version-xxxx\RobloxPlayerBeta.exe)
+; and an unknown build is refused instead of reading garbage.
+; source: AURORA roblox dumper. a6be... = the old values this macro always had; 52ce... = logs 2026-12-25 (offsets.json / Offsets.ahk)
+;   fake = FakeDataModel_Pointer (RVA), alt = second candidate slot (0x940d558, unverified), text = GuiObject_Text, cam = Workspace_CurrentCamera,
+;   size = Primitive_Size (0 = not known for that build: the spot box check is skipped)
+;   FakeDataModel_Pointer on 52ce... is "medium confidence / guided" in the dumper: if Memory mode finds nothing, re-run the dumper
+Global MemBuilds := Map(
+    "version-a6be0dc9d0dd480e", {fake: 150501000, alt: 150507552, text: 2608, cam: 1192, size: 0, abspos: 244, abssize: 252},
+    "version-52ce6b53b208434f", {fake: 155243344, alt: 155243864, text: 2616, cam: 1232, size: 452, abspos: 244, abssize: 252})   ; abspos 244 / abssize 252: GuiObject_AbsolutePosition is 244 on the old build, unknown on 52ce... (AbsoluteSize 252 is the same on both): unverified
+Global MemBuildLive := "", MemPid := 0, MemWs := 0, MemPg := 0
+Global OffGuiAbsPos := 0, OffGuiAbsSize := 0, OffPrimSize := 0, OffClassDesc := 24, OffClassName := 8   ; Instance_ClassDescriptor 24, Instance_ClassName 8 (dumper, 52ce...). unverified as a std::string
+
+; Autofish (Macros > Autofish). Off at launch; the on / off state is never saved, the settings are (config > autofish)
+Global AfOn := false, AfCast := true, AfReel := true, AfAutoStart := true, AfNear := true, AfKind := 0
+Global AfRadius := 20, AfMode := 1, AfSpamMs := 60, AfRecastMs := 2200, AfReactMs := 0, AfWaitS := 60
+Global AfStartKey := "e", AfStartHold := 1100, AfMarkRange := 30, AfKey := ""
+Global AfState := "idle", AfStatus := "off", AfSince := 0, AfAt := 0, AfHeld := false, AfLastClick := 0
+Global AfCasts := 0, AfCatches := 0, AfHookTries := 0, AfPopSeen := false, AfLostAt := 0, AfEndAt := 0
+Global AfMarksPrev := Map(), AfFx := 0, AfFxAt := 0, AfSpot := 0, AfSpotAt := 0, AfExitReg := false
+Global AfLast := {rod: false, fishing: false, cast: false, struggle: false, mini: false, popup: false, prompt: false}
+Global AfZone := 0, AfFish := 0, AfTrack := 0, AfCtl := "", AfProbeAt := 0, AfProbe0 := [0, 0], AfBad := 0, AfPrevC := 0, AfPrevAt := 0
+Global AfReadAt := 0, AfDbg := "", AfResolveAt := 0
+Global AfModeDDL := UList(["Follow the fish", "Hold click", "Spam click"], 1, AfPickMode)
+Global BtnK_Af := UVal(FormatKeyName(AfKey))
 
 ; a sensitivity without float noise (0.36, not 0.35999999999999999)
 USens(v) {
@@ -706,7 +768,7 @@ ULogoTick() {
 ; a key box is waiting for a key
 UListening() {
     global SolRecs, BDBoxes
-    for b in [BtnK_Ext1, BtnK_Ext2, BtnK_Ext4, BtnK_JumpBug, BtnK_Lock, BtnK_Min, BtnK_Rel, BtnK_Exit]
+    for b in [BtnK_Ext1, BtnK_Ext2, BtnK_Ext4, BtnK_JumpBug, BtnK_Lock, BtnK_Min, BtnK_Rel, BtnK_Exit, BtnK_Af]
         if (InStr(b.Text, "Press"))
             return true
     for rec in SolRecs
@@ -769,7 +831,7 @@ UHideNow() {
 }
 
 UOnWheel(wParam, lParam, msg, hwnd) {
-    global UHwnd, UScrollT, UContentH, UH, UTop, UDD
+    global UHwnd, UScrollT, UContentH, UH, UTop, UDD, UMx, USide, UNavScrollT, UNavMax
     if (hwnd != UHwnd)
         return
     delta := (wParam >> 16) & 0xFFFF
@@ -777,6 +839,8 @@ UOnWheel(wParam, lParam, msg, hwnd) {
         delta -= 65536
     if (IsObject(UDD) && UDD.open) {
         UDD.scroll := Max(0, Min(Max(0, UDD.list.items.Length - 7) * 30, UDD.scroll - delta / 120 * 30))
+    } else if (UMx < USide) {
+        UNavScrollT := Max(0, Min(UNavMax, UNavScrollT - delta / 120 * 60))
     } else {
         maxS := Max(0, UContentH - (UH - 14 - UTop))
         UScrollT := Max(0, Min(maxS, UScrollT - delta / 120 * 70))
@@ -1177,7 +1241,7 @@ UBuildBg() {
 }
 
 UDrawSidebar() {
-    global USide, UH, CurrentTab, CurrentSubTab, MiscSub, UHover, F_Tiny, F_Sm, F_B, F_UI, F_IconSm, IsMacrosLocked
+    global USide, UH, CurrentTab, CurrentSubTab, MiscSub, MemSub, UHover, F_Tiny, F_Sm, F_B, F_UI, F_IconSm, IsMacrosLocked
     global QuickSavedAt, EditProfileName
     UDrawLogo(24, 22)
     ; small edition pill
@@ -1186,11 +1250,22 @@ UDrawSidebar() {
     UDisc(37, 70, 3, UAcc())
     UText("TSB MACRO", 45, 60, UCol("Text2"), F_Tiny, 80, 20, 0, 1)
 
-    y := 100
+    global UNavScroll, UNavScrollT, UNavMax, UNavTop, UNavBot, UHitsB, UAnimating, UFrameK
+    UNavBot := UH - 112
+    UNavScroll += (UNavScrollT - UNavScroll) * (1 - (1 - 0.25) ** UFrameK)
+    if (Abs(UNavScrollT - UNavScroll) < 0.5)
+        UNavScroll := UNavScrollT
+    else
+        UAnimating := true
+    UClip(0, UNavTop, USide, UNavBot - UNavTop)
+    firstHit := UHitsB.Length
+
+    y := 100 - UNavScroll
     UText("MAIN", 28, y, UCol("Muted"), F_Tiny, 120, 18, 0, 1)
     y += 22
     y := UNavItem(1, Chr(0xE945), "Macros", y)
     y := USubList(1, ["Extenders", "Backdash", "Movement", "Combos", "Recorder"], CurrentSubTab, "sub", "macx", UGoSub, y)
+    y := UNavItem(2, Chr(0xE9D9), "Autofish", y)
     y += 6
     UText("SETUP", 28, y, UCol("Muted"), F_Tiny, 120, 18, 0, 1)
     y += 22
@@ -1199,6 +1274,32 @@ UDrawSidebar() {
     y := USubList(4, ["Visuals", "Input Monitor", "Hit Effects"], MiscSub, "msub", "miscx", UGoMiscSub, y)
     y := UNavItem(5, Chr(0xE713), "Settings", y)
     y := UNavItem(6, Chr(0xE946), "Info", y)
+    UClipReset()
+
+    ; clicks only on what is visible
+    i := UHitsB.Length
+    while (i > firstHit) {
+        hit := UHitsB[i]
+        y1 := Max(hit.y, UNavTop), y2 := Min(hit.y + hit.h, UNavBot)
+        if (y2 <= y1)
+            UHitsB.RemoveAt(i)
+        else
+            hit.y := y1, hit.h := y2 - y1
+        i--
+    }
+    ; scroll range and a thin bar (mouse wheel over the sidebar)
+    navView := UNavBot - UNavTop, navH := y + UNavScroll - UNavTop
+    UNavMax := Max(0, navH - navView)
+    if (UNavScrollT > UNavMax) {
+        UNavScrollT := UNavMax
+        UAnimating := true
+    }
+    if (UNavMax > 0) {
+        th := Max(34, navView * navView / navH)
+        ty := UNavTop + (navView - th) * Max(0, Min(1, UNavScroll / UNavMax))
+        URR(USide - 8, UNavTop, 3, navView, 1.5, UCol("Track", 90))
+        UGradFill(USide - 8, ty, 3, th, 1.5, GradStops(1), 0, 0.8)
+    }
 
     ; quick save: the current config (the name in Settings > Configs) in one click
     fy := UH - 66
@@ -1231,30 +1332,42 @@ UDrawSidebar() {
 }
 
 ; the sub pages under a tab: they slide open while the tab is selected
-USubList(tab, subs, sel, prefix, animKey, goFn, y) {
+USubList(tab, subs, sel, prefix, animKey, goFn, y, pitch := 28) {
     global CurrentTab, USide, UHover, UAlpha, F_Sm
     mo := ULerp(animKey, CurrentTab = tab ? 1 : 0, 0.18)
     if (mo <= 0.01)
         return y
-    UClip(0, y - 2, USide, (subs.Length * 28 + 6) * mo + 2)
+    global UNavTop, UNavBot
+    cy := Max(y - 2, UNavTop)
+    UClip(0, cy, USide, Max(0, Min(y + (subs.Length * pitch + 6) * mo, UNavBot) - cy))
     UAlpha := mo
-    ULine(38, y, 38, y + (subs.Length * 28 - 4) * mo, UCol("Border"))
+    ULine(38, y, 38, y + (subs.Length * pitch - 4) * mo, UCol("Border"))
     for i, nm in subs {
-        iy := y + (i - 1) * 28 * mo
+        iy := y + (i - 1) * pitch * mo
         st := ULerp(prefix i, sel = i ? 1 : 0, 0.2)
         hv := ULerp(prefix "h" i, UHover = prefix i ? 1 : 0, 0.25)
-        URR(50, iy, USide - 64, 26, 8, UCol("Hover", Round(200 * Max(st * 0.9, hv * 0.6))))
+        URR(50, iy, USide - 64, pitch - 2, 8, UCol("Hover", Round(200 * Max(st * 0.9, hv * 0.6))))
         if (st > 0.02)
-            UDisc(38, iy + 13, 3.5 * st, UAcc())
-        UText(nm, 62, iy, sel = i ? UCol("Text") : UMix("Muted", "Text2", hv), F_Sm, 140, 26, 0, 1)
+            UDisc(38, iy + (pitch - 2) / 2, 3.5 * st, UAcc())
+        UText(nm, 62, iy, sel = i ? UCol("Text") : UMix("Muted", "Text2", hv), F_Sm, 140, pitch - 2, 0, 1)
         if (mo > 0.9)
-            UHit(prefix i, 50, iy, USide - 64, 26, goFn.Bind(i))
+            UHit(prefix i, 50, iy, USide - 64, pitch - 2, goFn.Bind(i))
     }
     UAlpha := 1.0
-    UClipReset()
-    return y + (subs.Length * 28 + 6) * mo
+    UClip(0, UNavTop, USide, UNavBot - UNavTop)
+    return y + (subs.Length * pitch + 6) * mo
 }
 
+
+UGoMemSub(i, *) {
+    global MemSub, UScroll, UScrollT
+    if (MemSub = i)
+        return
+    MemSub := i
+    URecRedraw()
+    UScroll := 0, UScrollT := 0
+    UAnimSet("page", 0)
+}
 
 UGoMiscSub(i, *) {
     global MiscSub, UScroll, UScrollT
@@ -1277,13 +1390,14 @@ UArmedCount() {
         n += m.on ? 1 : 0
     for rec in SolRecs
         n += rec.enabled ? 1 : 0
+    n += AfOn ? 1 : 0
     return n
 }
 
 ; built-in macros + recorded dashes
 UMacroTotal() {
     global SolRecs
-    return 8 + XMac.Length + SolRecs.Length
+    return 9 + XMac.Length + SolRecs.Length
 }
 
 UNavItem(n, icon, label, y) {
@@ -1350,9 +1464,9 @@ UDrawLogo(x, y) {
 }
 
 UDrawTopBar() {
-    global CurrentTab, CurrentSubTab, MiscSub, USide, UW, UHover, F_H, F_Sm, F_IconSm, IsMacrosLocked
-    titles := ["Macros", "", "Keybinds", "Misc", "Settings", "Info"]
-    subs := ["Combat tech for The Strongest Battlegrounds", ""
+    global CurrentTab, CurrentSubTab, MiscSub, MemSub, USide, UW, UHover, F_H, F_Sm, F_IconSm, IsMacrosLocked
+    titles := ["Macros", "Autofish", "Keybinds", "Misc", "Settings", "Info"]
+    subs := ["Combat tech for The Strongest Battlegrounds", "Fishes for you at a fishing spot"
         , "Bind your macros and the system keys"
         , ["HUD, notifications and colour grading", "Live keys, mouse buttons and camera turn on screen", "Effects when a macro fires from its key"][MiscSub]
         , "Configs and camera sensitivity", "About Destiny"]
@@ -1639,6 +1753,7 @@ UDrawPage(top) {
     global CurrentTab, CurrentSubTab, MiscSub, UCY
     switch CurrentTab {
         case 1: return UPageMacros(top, CurrentSubTab)
+        case 2: return UPageAutofish(top)
         case 3: return UPageKeys(top)
         case 4: return MiscSub = 2 ? UPageInput(top) : MiscSub = 3 ? UPageHitFx(top) : UPageVisuals(top)
         case 5: return UPageSettings(top)
@@ -1763,6 +1878,9 @@ UPageKeys(top) {
             UKeyRow("kr" i, rec.name, rec.box, RecBindKey.Bind(rec))
         UCardEnd()
     }
+    UCardBegin("c_afkeys", "Autofish Key", Chr(0xE945))
+    UKeyRow("k_af", "Autofish on / off", BtnK_Af, StartBindAF)
+    UCardEnd()
     UCardBegin("c_howto", "How to bind", Chr(0xE946))
     UTextRow("Click a key box, then press a key or mouse button (Mouse 4/5, middle and right click work). Escape or Backspace clears the bind, a left click cancels.", "", 3)
     UCardEnd()
@@ -1771,6 +1889,7 @@ UPageKeys(top) {
 
 UPageVisuals(top) {
     global UCY, ShowSidebarIndicators, ShowStatusNotifs, HudCompact, HudShowKeys, HudOpacity, HudScale, GradeAmt, LogoAnimated
+    global MemoryMode, MemStatus
     global HudSplit, HudCats, HudCatList
     UColumn(1, top)
     UCardBegin("c_hud", "Macro HUD", Chr(0xE7F4))
@@ -1965,6 +2084,30 @@ UPickHudBorder(i) {
     HudRequest()
 }
 
+MemFeatToggle(k, *) {
+    global MemF
+    MemF[k] := !MemF[k]
+    USavePrefs()
+}
+
+UPickMemTarget(i) {
+    global MemTarget
+    MemTarget := i
+    USavePrefs()
+}
+
+UPickMemUltShow(i) {
+    global MemUltShow
+    MemUltShow := i
+    USavePrefs()
+}
+
+UPickMemShow(i) {
+    global MemShow
+    MemShow := i
+    USavePrefs()
+}
+
 UPickHudPos(i) {
     global HudPosition, HudPos
     HudPosition := HudPosDDL.items[i]
@@ -2032,7 +2175,7 @@ UVisualsTo() {
         , hud_pos: HudPosition, hud_border: HudBorder, hud_grad: HudGrad, hud_size: HudScale, hud_opacity: HudOpacity
         , notifs: ShowStatusNotifs ? 1 : 0, notify: nc, accent: AccentPresets[AccentIdx].name, logo_grad: LogoGrad, logo_anim: LogoAnimated ? 1 : 0
         , grade: GradeAmt, rec_len: RecLen
-        , widgets: WStyleTo(), hit_fx: FxTo(), hud_split: HudSplit ? 1 : 0, hud_cats: HudCatsTo()}
+        , widgets: WStyleTo(), hit_fx: FxTo(), hud_split: HudSplit ? 1 : 0, hud_cats: HudCatsTo(), mem_mode: MemoryMode ? 1 : 0, mem_show: MemShow, mem_target: MemTarget, mem_hp: OffHp, mem_hpmax: OffHpMax, mem_range: MemRange, mem_eva_tag: MemEvaTag, mem_ult_show: MemUltShow, mem_feat: {combo: MemF["combo"] ? 1 : 0, freeze: MemF["freeze"] ? 1 : 0, ragdoll: MemF["ragdoll"] ? 1 : 0, stun: MemF["stun"] ? 1 : 0, dash: MemF["dash"] ? 1 : 0, evasive: MemF["evasive"] ? 1 : 0, ult: MemF["ult"] ? 1 : 0, counter: MemF["counter"] ? 1 : 0, myult: MemF["myult"] ? 1 : 0, hp: MemF["hp"] ? 1 : 0}}
 }
 
 ; sets the Visuals from a config's "visuals" part (anything missing = the default)
@@ -2042,6 +2185,19 @@ UVisualsFrom(v) {
     ShowSidebarIndicators := g("hud_show", 1) ? true : false
     HudCompact := g("hud_compact", 1) ? true : false
     HudShowKeys := g("hud_keys", 1) ? true : false
+    MemoryMode := AfOn ? true : false                         ; (Memory mode is only opened by Autofish now; never from a saved config)
+    MemShow := Max(1, Min(4, Integer(g("mem_show", 1))))
+    MemUltShow := Max(1, Min(2, Integer(g("mem_ult_show", 1))))
+    MemRange := Max(10, Min(500, Integer(g("mem_range", 60))))
+    MemTarget := Max(1, Min(3, Integer(g("mem_target", 1))))
+    OffHp := Max(0, Integer(g("mem_hp", 0))), OffHpMax := Max(0, Integer(g("mem_hpmax", 0)))
+    MemHpMsg := OffHp ? "calibrated (Health +" OffHp ", Max +" OffHpMax ")" : "not calibrated"
+    MemEvaTag := g("mem_eva_tag", "RagdollCancel")
+    if (MemEvaTag = "Evasive" || MemEvaTag = "" || MemEvaTag = "CanEscape,RagdollCancel")
+        MemEvaTag := "RagdollCancel"
+    mf := g("mem_feat", {})
+    for k in ["combo", "freeze", "ragdoll", "stun", "dash", "evasive", "ult", "counter", "myult", "hp"]
+        MemF[k] := (IsObject(mf) && mf.HasOwnProp(k)) ? (mf.%k% ? true : false) : true
     HudPosition := g("hud_pos", "Top-Left")
     if (!(HudPosition = "Top-Left" || HudPosition = "Top-Right" || HudPosition = "Bottom-Left" || HudPosition = "Bottom-Right"))
         HudPosition := "Top-Left"
@@ -2066,6 +2222,9 @@ UVisualsFrom(v) {
     FxFrom(g("hit_fx", (IsObject(fz) && fz.HasOwnProp("hit")) ? fz.hit : {}))
     AccentDDL.idx := AccentIdx, LogoGradDDL.idx := LogoGrad, HudGradDDL.idx := HudGrad, HudBorderDDL.idx := HudBorder
     HudPosDDL.Text := HudPosition
+    MemShowDDL.idx := MemShow
+    MemUltShowDDL.idx := MemUltShow
+    MemTargetDDL.idx := MemTarget
 }
 
 ; after a config was loaded / reset: show the new look everywhere
@@ -2250,7 +2409,7 @@ HudRender() {
 ; the rows of one HUD: every macro of its categories (all of the shown ones for the single HUD), the macro lock in the first
 HudRows(h) {
     global HudCats, IsMacrosLocked, Extender1Key, Extender2Key, Extender4Key, JumpBugKey, MacroLockKey, SolRecs, BDKeys
-    global IsBD1Checked, IsBD2Checked, IsBD3Checked, IsBD4Checked, XMac
+    global IsBD1Checked, IsBD2Checked, IsBD3Checked, IsBD4Checked, XMac, MemoryMode
     all := [["ext1", "Lethal", IsExtender1Checked, Extender1Key, "ext"], ["ext2", "Twisted", IsExtender2Checked, Extender2Key, "ext"]
         , ["ext4", "Dripz", IsExtender4Checked, Extender4Key, "ext"], ["jb", "Jump Bug", IsJumpBugChecked, JumpBugKey, "move"]]
     for m in XMac
@@ -2264,8 +2423,9 @@ HudRows(h) {
         if (HudCats[r[5]] && (h.key = "all" || h.key = r[5]))
             rows.Push(r)
     keys := HudKeys()
-    if (h.key = "all" || (keys.Length && keys[1] = h.key))
+    if (h.key = "all" || (keys.Length && keys[1] = h.key)) {
         rows.Push(["lock", "Macro Lock", IsMacrosLocked, MacroLockKey, "lock"])
+    }
     return rows
 }
 
@@ -2296,9 +2456,9 @@ HudRenderInner(h) {
     for i, r in rows {
         id := r[1]
         on := r[3] ? 1 : 0
-        if (id != "lock")
+        if (id != "lock" && SubStr(id, 1, 3) != "mem")
             total++, onCount += on
-        any := any || (on && id != "lock")
+        any := any || (on && id != "lock" && SubStr(id, 1, 3) != "mem")
         t := h.rowT.Get(id, on)
         t += (on - t) * 0.3
         if (Abs(on - t) < 0.02)
@@ -2306,7 +2466,7 @@ HudRenderInner(h) {
         else
             busy := true
         h.rowT[id] := t
-        vis := HudCompact ? Max(on, 0) : 1
+        vis := (HudCompact && SubStr(id, 1, 3) != "mem") ? Max(on, 0) : 1
         e := h.rowT.Get("v" id, vis)
         e += (vis - e) * 0.3
         if (Abs(vis - e) < 0.02)
@@ -2873,6 +3033,32 @@ RecNew(name) {
         , box: UVal("NONE"), speed: 100, amount: 100, running: false, hasSettings: false, owner: ""}
 }
 
+; recorded dashes keep their on / off in their own file; a config now carries it too (recs_on = the names that are on), so a
+; load / reset switches the others off instead of leaving them as they were
+RecStatesTo(cfg) {
+    global SolRecs
+    names := []
+    for rec in SolRecs
+        if (rec.enabled)
+            names.Push(rec.name)
+    cfg.recs_on := names
+}
+
+RecStatesFrom(cfg) {
+    global SolRecs
+    on := Map()
+    if (cfg.HasOwnProp("recs_on") && cfg.recs_on is Array)
+        for n in cfg.recs_on
+            on[String(n)] := true
+    for rec in SolRecs {
+        want := on.Has(rec.name)
+        if (rec.enabled != want) {
+            rec.enabled := want
+            RecSave(rec)
+        }
+    }
+}
+
 RecOwnerId() => A_ComputerName "/" A_UserName
 
 ; writes a recording: its settings first, then the moves (time, x, y)
@@ -3250,9 +3436,9 @@ UGraphArea(pts, n, zy, x, w, stops, shift) {
 
 ; the Recorder page keeps moving (~30 frames a second) while it is open; the curves draw in again when it is opened
 URecTick() {
-    global URecLive, UShown, UTimerOn, RecState, CurrentTab, CurrentSubTab, MiscSub
+    global URecLive, UShown, UTimerOn, RecState, CurrentTab, CurrentSubTab, MiscSub, MemSub
     if (UShown && URecLive && !UTimerOn && RecState = "idle" && !WinActive(GAME_EXE)
-        && ((CurrentTab = 1 && CurrentSubTab = 5) || (CurrentTab = 4 && MiscSub = 2)))
+        && ((CurrentTab = 1 && CurrentSubTab = 5) || (CurrentTab = 4 && MiscSub = 2) || CurrentTab = 2))
         URender()
 }
 
@@ -4188,7 +4374,10 @@ DestinyOpen() {
         HudOn()
 }
 
-Global ChangeLog := [["Destiny v1.2 Beta", [
+Global ChangeLog := [["Destiny v1.3 Beta", [
+    "Added Auto Fish",
+    "Some fixes"]]
+    , ["Destiny v1.2 Beta", [
     "New Combos tab: Saitama, Garou (Kyoto), Blade Master (Backdash Slice)",
     "New Extenders: XCZ, Supa with its own lagswitch",
     "New Movement: Side Dash Cancel",
@@ -4830,10 +5019,10 @@ XLock(lock) {
 
 ; configs: on / off and keys
 XSaveTo(cfg) {
-    global XMac, SupaLag, SupaLagAt, SupaLagMs, SupaBursts
+    global XMac, SupaLag, SupaLagAt, SupaLagMs, SupaBursts, IsMacrosLocked
     for m in XMac {
         nm := m.id, kn := m.id "_key"
-        cfg.macros.%nm% := m.on ? 1 : 0
+        cfg.macros.%nm% := (IsMacrosLocked ? m.saved : m.on) ? 1 : 0
         cfg.keybinds.%kn% := m.key
     }
     cfg.macros.supa_lag := SupaLag ? 1 : 0
@@ -5936,6 +6125,7 @@ RegisterHotkeys() {
     MacroKey(curExtender2Key, ExecuteExtender2, IsExtender2Checked)
     MacroKey(curExtender4Key, ExecuteExtender4, IsExtender4Checked)
     MacroKey(curJumpBugKey, ExecuteJumpBug, IsJumpBugChecked)
+    MacroKey(AfKey, AfToggleKey, true)
 }
 
 MacroKey(key, fn, on, prefix := "") {
@@ -5971,34 +6161,57 @@ InputKeyOrMouse() {
                   "1","2","3","4","5","6","7","8","9","0","Space","Tab","Enter","Shift","Ctrl","Alt","CapsLock",
                   "F1","F2","F3","F4","F5","F6","F7","F8","F9","F10","F11","F12",
                   "Numpad0","Numpad1","Numpad2","Numpad3","Numpad4","Numpad5","Numpad6","Numpad7","Numpad8","Numpad9"]
-    
-    ; Wait until LButton is fully released from the initial click
-    while GetKeyState("LButton", "P")
+    all := ["Escape", "Backspace", "LButton"]
+    for m in MouseList
+        all.Push(m)
+    for k in KeyList
+        all.Push(k)
+
+    ; Why a bind used to land on a key you never pressed (E, ...): the old loop took the first key that GetKeyState saw as
+    ; physically down, on its very first poll. A key still held from before the click (the game's E / movement keys, a key
+    ; whose release the keyboard hook never got) or auto-repeating was bound at once.
+    ; 1) wait until nothing has been down for 150 ms (at most 1.5 s)
+    t0 := A_TickCount, quiet := t0
+    while (A_TickCount - t0 < 1500) {
+        anyDown := false
+        for n in all {
+            if GetKeyState(n, "P") {
+                anyDown := true
+                break
+            }
+        }
+        if (anyDown)
+            quiet := A_TickCount
+        else if (A_TickCount - quiet >= 150)
+            break
         Sleep(10)
-    
+    }
+    ; 2) whatever is still down now is stale: it is ignored until it is released once. Only a press that starts after this counts.
+    stale := Map()
+    for n in all
+        if GetKeyState(n, "P")
+            stale[n] := true
+
     Loop {
         Sleep(5)
-        if GetKeyState("Escape", "P") {
-            KeyWait("Escape")
-            return "Escape"
-        }
-        if GetKeyState("Backspace", "P") {
-            KeyWait("Backspace")
-            return "Escape"
-        }
-        if GetKeyState("LButton", "P") {
-            KeyWait("LButton")
-            return "Cancel"
-        }
-        ; Check mouse buttons first
-        for m in MouseList {
-            if GetKeyState(m, "P")
-                return m
-        }
-        ; Check keyboard keys
-        for k in KeyList {
-            if GetKeyState(k, "P")
-                return k
+        for n in all {
+            down := GetKeyState(n, "P")
+            if (stale.Has(n)) {
+                if (!down)
+                    stale.Delete(n)
+                continue
+            }
+            if (!down)
+                continue
+            if (n = "Escape" || n = "Backspace") {
+                KeyWait(n, "T2")
+                return "Escape"
+            }
+            if (n = "LButton") {
+                KeyWait("LButton", "T2")
+                return "Cancel"
+            }
+            return n
         }
     }
 }
@@ -6304,6 +6517,22 @@ StartBindRel(*) {
     try Hotkey("~*Escape", CancelBind, "Off")
 }
 
+StartBindAF(*) {
+    global AfKey, BtnK_Af
+    KeyWait("LButton")
+    old := AfKey
+    BtnK_Af.Text := "[ Press Key... ]"
+    Hotkey("~*Escape", CancelBind, "On")
+    key := InputKeyOrMouse()
+    try Hotkey("~*Escape", CancelBind, "Off")
+    if (key = "Cancel")
+        key := old
+    MacroKeyOff(old)
+    AfKey := (key = "Escape") ? "" : key
+    BtnK_Af.Text := FormatKeyName(AfKey)
+    RegisterHotkeys()
+}
+
 StartBindExit(*) {
     global ExitKey, curExitKey
     KeyWait("LButton")
@@ -6416,6 +6645,9 @@ SaveProfileInternal(configName) {
     global ConfigDir, ConfigExt, BDKeys, BDPing
     global IsExtender1Checked, IsExtender2Checked, IsExtender3Checked, IsExtender4Checked
     global IsBD1Checked, IsBD2Checked, IsBD3Checked, IsBD4Checked, IsJumpBugChecked
+    ; (saved while the macro lock is on: the macros as they were before the lock, not all off)
+    global IsMacrosLocked, SavedExt1Checked, SavedExt2Checked, SavedExt3Checked, SavedExt4Checked
+    global SavedBD1Checked, SavedBD2Checked, SavedBD3Checked, SavedBD4Checked, SavedJumpBugChecked
     global RobloxSensitivity
     global Extender1Key, Extender2Key, Extender3Key, Extender4Key, JumpBugKey
     global ReloadKey, MinimizeKey, MacroLockKey, ExitKey
@@ -6424,15 +6656,15 @@ SaveProfileInternal(configName) {
     EnsureConfigDir()
     cfg := {
         macros: {
-            ext1: IsExtender1Checked,
-            ext2: IsExtender2Checked,
-            ext3: IsExtender3Checked,
-            ext4: IsExtender4Checked,
-            bd1: IsBD1Checked,
-            bd2: IsBD2Checked,
-            bd3: IsBD3Checked,
-            bd4: IsBD4Checked,
-            jump_bug: IsJumpBugChecked,
+            ext1: IsMacrosLocked ? SavedExt1Checked : IsExtender1Checked,
+            ext2: IsMacrosLocked ? SavedExt2Checked : IsExtender2Checked,
+            ext3: IsMacrosLocked ? SavedExt3Checked : IsExtender3Checked,
+            ext4: IsMacrosLocked ? SavedExt4Checked : IsExtender4Checked,
+            bd1: IsMacrosLocked ? SavedBD1Checked : IsBD1Checked,
+            bd2: IsMacrosLocked ? SavedBD2Checked : IsBD2Checked,
+            bd3: IsMacrosLocked ? SavedBD3Checked : IsBD3Checked,
+            bd4: IsMacrosLocked ? SavedBD4Checked : IsBD4Checked,
+            jump_bug: IsMacrosLocked ? SavedJumpBugChecked : IsJumpBugChecked,
         },
         timings: {
             bd_ping: BDPing,
@@ -6458,6 +6690,8 @@ SaveProfileInternal(configName) {
         visuals: UVisualsTo()
     }
     XSaveTo(cfg)
+    AfSaveTo(cfg)
+    RecStatesTo(cfg)
     
     filePath := ConfigDir "\" configName ConfigExt
     try FileDelete(filePath)
@@ -6529,6 +6763,8 @@ LoadProfileInner(configName) {
     UnregisterJumpBugKey(curJumpBugKey)
     UnregisterSystemHotkeys()
     
+    global IsMacrosLocked
+    IsMacrosLocked := false                                   ; (the config's states replace the locked ones)
     IsExtender1Checked := cfg.macros.HasOwnProp("ext1") ? cfg.macros.ext1 : false
     IsExtender2Checked := cfg.macros.HasOwnProp("ext2") ? cfg.macros.ext2 : false
     IsExtender3Checked := cfg.macros.HasOwnProp("ext3") ? cfg.macros.ext3 : false
@@ -6559,6 +6795,8 @@ LoadProfileInner(configName) {
     JumpBugKey   := cfg.keybinds.HasOwnProp("jump_bug_key") ? cfg.keybinds.jump_bug_key : ""
     BDSetKeysFrom(cfg.keybinds)
     XLoadFrom(cfg)
+    AfLoadFrom(cfg)
+    RecStatesFrom(cfg)
     BDPing := cfg.timings.HasOwnProp("bd_ping") ? Max(0, Min(200, Integer(cfg.timings.bd_ping))) : 0
     
     curExtender1Key := Extender1Key
@@ -6692,6 +6930,8 @@ ResetDefaults(*) {
     SetCheck(ChkBD3, false)
     SetCheck(ChkJumpBug, false)
     
+    global IsMacrosLocked
+    IsMacrosLocked := false
     RobloxSensitivity := 0.36
     EditSens.Value := "0.36"
     SensStatusText.Text := "Active sens: 0.36"
@@ -6732,6 +6972,8 @@ ResetDefaults(*) {
     BtnK_Exit.Text := FormatKeyName(ExitKey)
     
     XLoadFrom({})
+    AfLoadFrom({})
+    RecStatesFrom({})
     RegisterHotkeys()
     RegisterSystemHotkeys()
     UpdateSidebarIndicators()
@@ -6912,6 +7154,7 @@ SkipWhitespace(jsonStr, &pos) {
 ULoadPrefs()
 RecLoadAll()
 RefreshProfileList()
+MemApply()
 OnMessage(0x020A, UOnWheel)
 RegisterHotkeys()
 RegisterSystemHotkeys()
@@ -6924,3 +7167,1866 @@ A_TrayMenu.Default := "Show / Hide Destiny"
 A_TrayMenu.ClickCount := 1
 try A_TrayMenu.Delete("E&xit")
 A_TrayMenu.Add("Exit Destiny", DestinyExit)
+
+; ============================================================================
+; Memory mode (optional, read-only) - external state reader for TSB.
+; Resolves Workspace.Live.P1 / P2 and reads the game's own combat-state tags
+; (CanBringUp, UpFrames, ComboStun, BeingLaunched, LaunchEnded, Freeze, ...)
+; so extenders can react to real state instead of fixed delays.
+;
+; source: AURORA dumper, build version-a6be0dc9d0dd480e (2026-12-03)
+; ONLINE RISK: TSB runs Hyperion/Byfron. This keeps an OpenProcess handle on
+;   RobloxPlayerBeta = a ban risk. Destiny's input-only features do not. Off by
+;   default; the toggle is the only thing that opens the handle.
+; UNVERIFIED: the offsets below are from the dumper. FakeDataModel_Pointer and
+;   the std::string / children layout are NOT confirmed against the live game.
+;   If flags never show, confirm with Cheat Engine (recipe at the bottom).
+; ============================================================================
+
+
+MemModBase() {
+    global TargetProcess
+    pid := ProcessExist(TargetProcess)
+    if (!pid)
+        return 0
+    snap := DllCall("CreateToolhelp32Snapshot", "UInt", 0x18, "UInt", pid, "Ptr")  ; SNAPMODULE | SNAPMODULE32
+    if (!snap || snap = -1)
+        return 0
+    base := 0
+    me := Buffer(1080, 0)
+    NumPut("UInt", 1080, me, 0)
+    if (DllCall("Module32FirstW", "Ptr", snap, "Ptr", me)) {
+        loop {
+            try name := StrGet(me.Ptr + 48, 256, "UTF-16")
+            catch
+                name := ""
+            if (name = "RobloxPlayerBeta.exe") {
+                base := NumGet(me, 24, "Ptr")
+                break
+            }
+        } until !DllCall("Module32NextW", "Ptr", snap, "Ptr", me)
+    }
+    DllCall("CloseHandle", "Ptr", snap)
+    return base
+}
+
+MemRead(addr, size) {
+    global MemH
+    if (!MemH || !addr || addr < 0x10000)
+        return 0
+    buf := Buffer(size, 0)
+    if (!DllCall("ReadProcessMemory", "Ptr", MemH, "Ptr", addr, "Ptr", buf, "UPtr", size, "Ptr", 0))
+        return 0
+    return buf
+}
+
+MemPtr(addr) {
+    b := MemRead(addr, 8)
+    return b ? NumGet(b, 0, "Ptr") : 0
+}
+
+; Read a std::string laid out at container address c (MSVC SSO).
+MemStrAt(c) {
+    if (!c)
+        return ""
+    sb := MemRead(c, 24)                       ; [0..15]=buf/ptr, [16]=size, [24]=cap
+    if (!sb)
+        return ""
+    len := NumGet(sb, 16, "UPtr")
+    if (len = 0 || len > 512)
+        return ""
+    if (len < 16) {
+        s := MemRead(c, len)                   ; inline
+        return s ? StrGet(s.Ptr, len, "UTF-8") : ""
+    }
+    p := NumGet(sb, 0, "Ptr")                  ; heap buffer
+    s := MemRead(p, len)
+    return s ? StrGet(s.Ptr, len, "UTF-8") : ""
+}
+
+; Instance name. Tries the container inline first, then as a pointer (layout unverified).
+MemName(inst) {
+    global OffNameC
+    if (!inst)
+        return ""
+    n := MemStrAt(inst + OffNameC)
+    if (n != "")
+        return n
+    return MemStrAt(MemPtr(inst + OffNameC))
+}
+
+; Returns an array of {ptr, name} for every child of inst.
+MemChildren(inst) {
+    global OffChildrenStart, OffChildrenEnd, OffChildStride
+    out := []
+    if (!inst)
+        return out
+    cont := MemPtr(inst + OffChildrenStart)
+    if (!cont)
+        return out
+    begin := MemPtr(cont)
+    fin   := MemPtr(cont + OffChildrenEnd)
+    if (!begin || fin < begin)
+        return out
+    n := (fin - begin) // OffChildStride
+    if (n < 0 || n > 8192)
+        return out
+    loop n {
+        child := MemPtr(begin + (A_Index - 1) * OffChildStride)
+        if (child)
+            out.Push({ptr: child, name: MemName(child)})
+    }
+    return out
+}
+
+MemFindChild(inst, name) {
+    for c in MemChildren(inst)
+        if (c.name = name)
+            return c.ptr
+    return 0
+}
+
+MemResolve() {
+    global MemWs, MemPg
+    global MemLive, MemUltLbl, MemPlayers, MemCands, MemMyHrp, MemP2Name, MemP2Bp, MemBase, OffFakeDM, OffFakeDMAlt, OffRealDM, OffLocalPlayer, MemP1, MemP2, MemCd, MemP1Name, MemStage, MemHrp, MemCam, OffCamera
+    if (!MemBase)
+        MemBase := MemModBase()
+    if (!MemBase) {
+        MemStage := "Roblox module not found"
+        return false
+    }
+    if (!MemRead(MemBase, 2)) {
+        MemStage := "reads are blocked (Roblox anti-tamper)"
+        MemBase := 0
+        return false
+    }
+    dm := 0, ws := 0, live := 0, seen := ""
+    for slot in [OffFakeDM, OffFakeDMAlt] {
+        fake := MemPtr(MemBase + slot)
+        d := fake ? MemPtr(fake + OffRealDM) : 0
+        w := d ? MemFindChild(d, "Workspace") : 0
+        if (!w)
+            continue
+        l := MemFindChild(w, "Live")
+        if (!dm || l)
+            dm := d, ws := w, live := l
+        if (l)
+            break
+        if (seen = "") {
+            n := 0
+            for c in MemChildren(w) {
+                if (++n > 15)
+                    break
+                seen .= (n > 1 ? "," : "") c.name
+            }
+        }
+    }
+    if (!dm) {
+        MemStage := "DataModel/Workspace not found (offsets out of date?)"
+        return false
+    }
+    if (!live) {
+        MemStage := "Workspace.Live not found; Workspace children: " seen
+        return false
+    }
+    MemStage := ""
+    MemLive := live
+    MemWs := ws
+    MemCam := MemPtr(ws + OffCamera)
+    players := MemFindChild(dm, "Players")
+    lp := players ? MemPtr(players + OffLocalPlayer) : 0
+    me := lp ? MemName(lp) : ""
+    p1 := (me != "") ? MemFindChild(live, me) : 0
+    if (!p1) {
+        p1 := MemFindChild(live, "P1")
+        me := "P1"
+    }
+    MemP1Name := me
+    ; the enemy: the other character with the most combat tags set
+    best := 0, bestScore := -1, bestName := ""
+    MemCands := []
+    for c in MemChildren(live) {
+        if (c.ptr = p1 || c.name = "")
+            continue
+        fl := MemFlagsOf(c.ptr)
+        score := 0
+        for f in ["CanBringUp", "UpFrames", "BeingLaunched", "ComboStun", "Freeze", "Ragdoll", "M1ing", "NoBlock", "StopRunning"]
+            if (fl.Has(f))
+                score++
+        h := MemFindChild(c.ptr, "HumanoidRootPart")
+        if (h)
+            MemCands.Push({ptr: c.ptr, name: c.name, hrp: h})
+        if (c.ptr = MemP2 && score = 0)
+            score := 0.5
+        if (score > bestScore)
+            best := c.ptr, bestScore := score, bestName := c.name
+    }
+    MemP1 := p1
+    MemP2 := best
+    MemHrp := best ? MemFindChild(best, "HumanoidRootPart") : 0
+    MemMyHrp := p1 ? MemFindChild(p1, "HumanoidRootPart") : 0
+    MemP2Name := bestName
+    ep := (players && bestName != "") ? MemFindChild(players, bestName) : 0
+    MemP2Bp := ep ? MemFindChild(ep, "Backpack") : 0
+    ; dash cooldown: Players.<me>.PlayerGui.Bar.MagicHealth.cdholder
+    pl := lp ? lp : (players ? MemFindChild(players, me) : 0)
+    pg := pl ? MemFindChild(pl, "PlayerGui") : 0
+    bar := pg ? MemFindChild(pg, "Bar") : 0
+    mh := bar ? MemFindChild(bar, "MagicHealth") : 0
+    MemCd := mh ? MemFindChild(mh, "cdholder") : 0
+    MemUltLbl := mh ? MemFindChild(mh, "Ult") : 0
+    MemPg := pg
+    MemPlayers := players
+    MemPickTarget()
+    return (MemP1 || MemP2) ? true : false
+}
+
+MemFlagsOf(player) {
+    flags := Map()
+    for c in MemChildren(player)
+        if (c.name != "")
+            flags[c.name] := true
+    return flags
+}
+
+; start tick of a flag that is currently present (0 when absent); remembers how long a dash cooldown lasted
+MemTrack(key, present) {
+    global MemSince, MemCdLen, MemCtrPend
+    if (present) {
+        if (!MemSince.Has(key))
+            MemSince[key] := A_TickCount
+        return MemSince[key]
+    }
+    if (MemSince.Has(key)) {
+        len := A_TickCount - MemSince[key]
+        if (SubStr(key, 1, 1) = "d")
+            MemCdLen[key] := len
+        else if (key = "eCounter")
+            MemCtrPend := {len: len, at: A_TickCount}   ; decided in MemTick: a trigger (DCRecent / NoRotateUltimate) ends it early, so that run is not the real length
+        else if (len > 150)   ; enemy state: remember the last full run (cap 4s) so the timer can count down
+            MemCdLen[key] := Min(4000, len)
+        MemSince.Delete(key)
+    }
+    return 0
+}
+
+MemSecs(ms) {
+    return Format("{:.1f}s", Max(0, ms) / 1000)
+}
+
+; dash cooldown: ready, or the side / forward dash with the time left (known after one full cooldown was seen)
+MemDashState() {
+    global MemCdFlags, MemSince, MemCdLen, MemOk
+    if (!MemOk)
+        return {on: false, text: "-"}
+    for n in ["side", "forward"] {
+        key := "d" n
+        if (MemSince.Has(key)) {
+            used := A_TickCount - MemSince[key]
+            left := MemCdLen.Has(key) ? " " MemSecs(MemCdLen[key] - used) : ""
+            return {on: false, text: StrUpper(n) left}
+        }
+    }
+    return {on: true, text: "READY"}
+}
+
+; the enemy's freeze / ragdoll / stun and how long it has lasted
+MemEnemyTimer(filter := false) {
+    global MemSince, MemOk, MemF
+    if (!MemOk)
+        return {on: false, text: "-"}
+    for n in [["Freeze", "FREEZE"], ["Ragdoll", "RAGDOLL"], ["ComboStun", "STUN"], ["Counter", "SAITAMA COUNTER"]]
+        if (MemSince.Has("e" n[1]) && !(filter && n[1] = "Counter") && (!filter || MemF[StrLower(n[2] = "STUN" ? "stun" : n[1])])) {
+            used := A_TickCount - MemSince["e" n[1]]
+            ; counts down from the learned length (Ragdoll starts at a 2.0s guess, FILL: tune from a real fight); count-up until one is known
+            return {on: true, text: n[2] " " MemSecs(MemCdLen.Has("e" n[1]) ? MemCdLen["e" n[1]] - used : used)}
+        }
+    return {on: false, text: "-"}
+}
+
+; enemy Y minus my Y, 0 when unreadable
+MemEnemyDy() {
+    global MemHrp, MemMyHrp, OffPrimitive, OffPrimPos
+    if (!MemHrp || !MemMyHrp)
+        return 0.0
+    a := MemPtr(MemHrp + OffPrimitive), b := MemPtr(MemMyHrp + OffPrimitive)
+    if (!a || !b)
+        return 0.0
+    pa := MemRead(a + OffPrimPos + 4, 4), pb := MemRead(b + OffPrimPos + 4, 4)
+    if (!pa || !pb)
+        return 0.0
+    return NumGet(pa, 0, "Float") - NumGet(pb, 0, "Float")
+}
+
+; studs between me and the enemy, 0 when either position is unreadable
+MemEnemyDist() {
+    global MemHrp, MemMyHrp, OffPrimitive, OffPrimPos
+    if (!MemHrp || !MemMyHrp)
+        return 0
+    a := MemPtr(MemHrp + OffPrimitive), b := MemPtr(MemMyHrp + OffPrimitive)
+    if (!a || !b)
+        return 0
+    pa := MemRead(a + OffPrimPos, 12), pb := MemRead(b + OffPrimPos, 12)
+    if (!pa || !pb)
+        return 0
+    dx := NumGet(pa, 0, "Float") - NumGet(pb, 0, "Float")
+    dy := NumGet(pa, 4, "Float") - NumGet(pb, 4, "Float")
+    dz := NumGet(pa, 8, "Float") - NumGet(pb, 8, "Float")
+    return Sqrt(dx * dx + dy * dy + dz * dz)
+}
+
+; Health calibration: the training dummy shows its HP as a % label (Live.Weakest Dummy.Head.BillboardGui.TextLabel). Find the two floats
+; in its Humanoid whose ratio matches that %, then repeat at a different % to narrow it to one pair. unverified: Humanoid layout
+MemHpCalibrate(*) {
+    global MemLive, MemHpCands, MemHpMsg, OffHp, OffHpMax, OffGuiText, MemoryMode, MemOk
+    if (!MemoryMode || !MemOk || !MemLive) {
+        MemHpMsg := "turn Memory mode on and join a match first"
+        return
+    }
+    dummy := 0, p := -1
+    for c in MemChildren(MemLive) {
+        head := MemFindChild(c.ptr, "Head")
+        bg := head ? MemFindChild(head, "BillboardGui") : 0
+        tl := bg ? MemFindChild(bg, "TextLabel") : 0
+        txt := tl ? MemStrFrom(tl + OffGuiText) : ""
+        if (RegExMatch(txt, "^\s*([0-9.]+)\s*%\s*$", &m)) {
+            dummy := c.ptr, p := Number(m[1])
+            break
+        }
+    }
+    if (!dummy) {
+        MemHpMsg := "no dummy with a % label found (stand in the training area)"
+        return
+    }
+    if (p < 1 || p > 99) {
+        MemHpMsg := "dummy shows " p "%: hit it so it reads 1-99%, then calibrate"
+        return
+    }
+    hum := MemFindChild(dummy, "Humanoid")
+    buf := hum ? MemRead(hum, 1536) : 0
+    if (!buf) {
+        MemHpMsg := "dummy Humanoid not readable"
+        return
+    }
+    vals := []
+    loop 384 {
+        f := NumGet(buf, (A_Index - 1) * 4, "Float")
+        if (f > 0 && f < 1000000)
+            vals.Push([(A_Index - 1) * 4, f])
+    }
+    found := Map()
+    for a in vals
+        for b in vals
+            if (a[1] != b[1] && Abs(a[2] / b[2] * 100 - p) < 0.35)
+                found[a[1] ":" b[1]] := true
+    if (MemHpCands.Length) {
+        keep := []
+        for k in MemHpCands
+            if (found.Has(k))
+                keep.Push(k)
+        MemHpCands := keep
+    } else {
+        for k in found
+            MemHpCands.Push(k)
+    }
+    if (MemHpCands.Length = 1) {
+        pr := StrSplit(MemHpCands[1], ":")
+        OffHp := Integer(pr[1]), OffHpMax := Integer(pr[2])
+        MemHpMsg := "calibrated (Health +" OffHp ", Max +" OffHpMax ")"
+        MemHpCands := []
+        USavePrefs()
+    } else if (MemHpCands.Length = 0) {
+        MemHpMsg := "no match, hit the dummy and calibrate again from the start"
+    } else {
+        MemHpMsg := MemHpCands.Length " candidates left: hit the dummy to a different %, then calibrate again"
+    }
+}
+
+MemHpReset(*) {
+    global OffHp, OffHpMax, MemHpCands, MemHpMsg
+    OffHp := 0, OffHpMax := 0, MemHpCands := [], MemHpMsg := "not calibrated"
+    USavePrefs()
+}
+
+; enemy health as 0..1 (-1 unknown)
+MemReadHp() {
+    global OffHp, OffHpMax, MemP2, MemHpHum, MemHpFor
+    if (!OffHp || !OffHpMax || !MemP2)
+        return -1.0
+    if (MemHpFor != MemP2) {
+        MemHpHum := MemFindChild(MemP2, "Humanoid")
+        MemHpFor := MemP2
+    }
+    if (!MemHpHum)
+        return -1.0
+    hb := MemRead(MemHpHum + OffHp, 4), mb := MemRead(MemHpHum + OffHpMax, 4)
+    if (!hb || !mb)
+        return -1.0
+    h := NumGet(hb, 0, "Float"), m := NumGet(mb, 0, "Float")
+    return (m > 0 && h >= 0) ? Min(1.0, h / m) : -1.0
+}
+
+; world position of a part, 0 when unreadable
+MemPosOf(hrp) {
+    global OffPrimitive, OffPrimPos
+    prim := hrp ? MemPtr(hrp + OffPrimitive) : 0
+    pb := prim ? MemRead(prim + OffPrimPos, 12) : 0
+    return pb ? {x: NumGet(pb, 0, "Float"), y: NumGet(pb, 4, "Float"), z: NumGet(pb, 8, "Float")} : 0
+}
+
+; make c ({ptr, name, hrp}) the enemy the card reads
+MemApplyTarget(c) {
+    global MemP2, MemHrp, MemP2Name, MemP2Bp, MemPlayers
+    if (c.ptr = MemP2)
+        return
+    MemP2 := c.ptr, MemHrp := c.hrp, MemP2Name := c.name
+    ep := MemPlayers ? MemFindChild(MemPlayers, c.name) : 0
+    MemP2Bp := ep ? MemFindChild(ep, "Backpack") : 0
+}
+
+; Target picker: Nearest / Crosshair choose among the Live characters; Most active keeps the tag-based pick from MemResolve
+MemPickTarget() {
+    global MemTarget, MemCands, MemMyHrp, GAME_EXE
+    if (MemTarget = 1 || !MemCands.Length)
+        return
+    me := MemPosOf(MemMyHrp)
+    if (MemTarget = 2 && !me)
+        return
+    try WinGetClientPos(&wx, &wy, &ww, &wh, GAME_EXE)
+    catch
+        return
+    best := 0, bs := 1.0e30
+    for c in MemCands {
+        sc := 1.0e30
+        if (MemTarget = 2) {
+            p := MemPosOf(c.hrp)
+            if (p)
+                sc := (p.x - me.x) ** 2 + (p.y - me.y) ** 2 + (p.z - me.z) ** 2
+        } else {
+            sp := MemScreenOf(c.hrp)
+            if (IsObject(sp))
+                sc := (sp.x - (wx + ww / 2)) ** 2 + (sp.y - (wy + wh / 2)) ** 2
+        }
+        if (sc < bs)
+            best := c, bs := sc
+    }
+    if (best)
+        MemApplyTarget(best)
+}
+
+; text of a Roblox string property at addr (inline, then as a pointer, like MemName)
+MemStrFrom(addr) {
+    n := MemStrAt(addr)
+    return n != "" ? n : MemStrAt(MemPtr(addr))
+}
+
+; where the enemy is on screen (camera maths from the dumped offsets)   // unverified: rotation order, FOV units
+MemEnemyScreen() {
+    global MemHrp
+    return MemScreenOf(MemHrp)
+}
+
+MemScreenOf(hrp) {
+    global MemCam, OffPrimitive, OffPrimPos, OffCamRot, GAME_EXE
+    if (!hrp || !MemCam)
+        return 0
+    prim := MemPtr(hrp + OffPrimitive)
+    if (!prim)
+        return 0
+    pb := MemRead(prim + OffPrimPos, 12)
+    cb := MemRead(MemCam + OffCamRot, 112)
+    if (!pb || !cb)
+        return 0
+    dx := NumGet(pb, 0, "Float") - NumGet(cb, 36, "Float")
+    dy := NumGet(pb, 4, "Float") + 3.2 - NumGet(cb, 40, "Float")
+    dz := NumGet(pb, 8, "Float") - NumGet(cb, 44, "Float")
+    r := []
+    Loop 9
+        r.Push(NumGet(cb, (A_Index - 1) * 4, "Float"))
+    xr := dx * r[1] + dy * r[4] + dz * r[7]
+    yr := dx * r[2] + dy * r[5] + dz * r[8]
+    zr := -(dx * r[3] + dy * r[6] + dz * r[9])
+    if (zr < 0.5)
+        return 0
+    fov := NumGet(cb, 104, "Float")
+    if (fov > 3.2)
+        fov *= 0.017453292519943
+    if (fov < 0.2 || fov > 3.0)
+        return 0
+    try WinGetClientPos(&wx, &wy, &ww, &wh, GAME_EXE)
+    catch
+        return 0
+    f := (wh / 2) / Tan(fov / 2)
+    sx := wx + ww / 2 + f * xr / zr
+    sy := wy + wh / 2 - f * yr / zr
+    if (sx < wx || sx > wx + ww || sy < wy || sy > wy + wh)
+        return 0
+    return {x: sx, y: sy}
+}
+
+; the notes shown beside the enemy: [text, colour kind]
+; does the enemy hold the evasive tag right now
+MemEvaOn() {
+    global MemEvaTag
+    for n in StrSplit(MemEvaTag, ",", " ")
+        if (n != "" && MemFlag("P2", n))
+            return true
+    return false
+}
+
+; is the enemy in ult mode: their Backpack holds any of the ult tools (Players.<enemy>.Backpack)
+MemUltCheck() {
+    global MemP2Bp, MemUltTools
+    if (!MemP2Bp)
+        return false
+    for c in MemChildren(MemP2Bp)
+        for t in MemUltTools
+            if (c.name = t)
+                return true
+    return false
+}
+
+; your own state rows. The Ult label reads [G] when your ult is ready and goes blank when used (watch log 2026-12-06 21:06:15).
+; The charge bar is not read: no log of it charging yet.
+; their evasive cooldown after they used it: counts down from your own cooldown bar's length (30s until you have seen yours)
+MemEvaCd() {
+    global MemEvaUsedAt, MemEvaBackDone, MemCdLen
+    if (!MemEvaUsedAt || MemEvaBackDone)
+        return ""
+    return MemSecs(MemCdLen["devasive"] - (A_TickCount - MemEvaUsedAt))
+}
+
+; the Ult reader rows: ult mode and the ult counter timer
+MemUltRows() {
+    global MemF, MemUltOn, MemSince, MemCdLen
+    rows := []
+    if (MemF["ult"] && MemUltOn)
+        rows.Push(["ULT MODE", "r"])
+    if (MemF["counter"] && MemSince.Has("eCounter")) {
+        left := MemCdLen["eCounter"] - (A_TickCount - MemSince["eCounter"])
+        rows.Push(["SAITAMA COUNTER " MemSecs(left), "r"])
+    }
+    return rows
+}
+
+; eng = the "Show the card" gate. Ult rows follow the Ult reader's own mode. The evasive cooldown stays visible while it runs.
+MemOvRows(eng) {
+    global MemHpFrac, MemF, MemEvaBackAt, MemUltShow
+    rows := []
+    if (MemUltShow = 1 || eng)
+        for r in MemUltRows()
+            rows.Push(r)
+    if (MemF["evasive"]) {
+        cd := MemEvaCd()
+        if (cd != "")
+            rows.Push(["EVASIVE CD " cd, "g"])
+        else if (MemEvaBackAt && A_TickCount - MemEvaBackAt < 2500)
+            rows.Push(["EVASIVE BACK", "r"])
+        else if (eng && MemFlag("P2", "Ragdoll"))
+            rows.Push(["EVASIVE READY", "r"])
+    }
+    if (!eng)
+        return rows
+    if (MemF["hp"] && MemHpFrac >= 0)
+        rows.InsertAt(1, ["HP " Round(MemHpFrac * 100) "%", "h", MemHpFrac])
+    cs := MemComboState()
+    if (MemF["combo"] && cs.text != "NEUTRAL" && cs.text != "NO MATCH" && cs.text != "COUNTER")
+        rows.Push([cs.text, cs.can ? "g" : "r"])
+    es := MemEnemyTimer(true)
+    if (es.on)
+        rows.Push([es.text, "a"])
+    return rows
+}
+
+MemOvEnsure() {
+    global MemOvGui, MemOvS
+    if (IsObject(MemOvGui))
+        return
+    UGdipInit()
+    MemOvGui := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x80000 +E0x20 +E0x08000000 -DPIScale", "Destiny memory")
+    MemOvS := UMakeSurface(190, 290)
+}
+
+MemOvHide() {
+    global MemOvGui, MemOvShown, MemOvA
+    SetTimer(MemOvTick, 0)
+    MemOvA := 0.0, MemOvShown := false
+    if (IsObject(MemOvGui))
+        MemOvGui.Hide()
+}
+
+; Gate for the enemy card, by the "Show the card" mode. Holds 1.5s after the last hit so it does not flicker.
+; mine = I am in a hit state (they attacked me), theirs = the enemy is (I attacked them).
+MemEngaged() {
+    global MemEngagedAt, MemShow
+    if (MemShow = 4)
+        return true
+    if (!IsSet(MemEngagedAt))
+        MemEngagedAt := 0
+    hit := false
+    if (MemShow != 3)
+        for f in ["UpFrames", "BeingLaunched", "ComboStun", "Freeze", "Ragdoll"]
+            if (MemFlag("P2", f) || MemFlag("P1", "CanBringUp")) {
+                hit := true
+                break
+            }
+    if (!hit && MemShow != 2)
+        for f in ["BeingLaunched", "ComboStun", "Freeze", "Ragdoll"]
+            if (MemFlag("P1", f) || MemFlag("P2", "CanBringUp")) {
+                hit := true
+                break
+            }
+    if (hit)
+        MemEngagedAt := A_TickCount
+    return MemEngagedAt && A_TickCount - MemEngagedAt < 1500
+}
+
+MemOvTick() {
+    global MemRange, MemoryMode, MemOk, MemOvGui, MemOvS, MemOvA, MemOvSig, MemOvX, MemOvY, MemOvShown, UG, UAlpha, F_Sm, GAME_EXE
+    want := false, pos := 0, rows := []
+    if (MemoryMode && MemOk && WinActive(GAME_EXE)) {
+        d := MemEnemyDist()
+        if (d = 0 || d <= MemRange) {
+            rows := MemOvRows(MemEngaged())
+            if (rows.Length) {
+                pos := MemEnemyScreen()
+                want := IsObject(pos)
+            }
+        }
+    }
+    MemOvA += ((want ? 1.0 : 0.0) - MemOvA) * 0.3
+    if (!want && MemOvA < 0.03) {
+        if (MemOvShown && IsObject(MemOvGui))
+            MemOvGui.Hide()
+        MemOvShown := false, MemOvA := 0.0
+        return
+    }
+    if (!want)
+        return
+    MemOvEnsure()
+    w := 190, h := 14 + rows.Length * 26
+    x := Round(pos.x - w / 2), y := Round(pos.y - h - 6)
+    sig := ""
+    for r in rows
+        sig .= r[1] "|" r[2] ";"
+    if (sig != MemOvSig) {
+        MemOvSig := sig
+        UCacheTrim()
+        prevG := UG, prevA := UAlpha
+        UG := MemOvS.g, UAlpha := 1.0
+        DllCall("gdiplus\GdipGraphicsClear", "Ptr", UG, "UInt", 0)
+        URR(2, 2, w - 4, h - 4, 12, UC(0, 0, 0, 60))
+        URR(3, 3, w - 6, h - 6, 12, UCol("Card", 235))
+        UGradBorder(3, 3, w - 6, h - 6, 12, GradStops(1), A_TickCount / 1000 * 0.3, 1.6)
+        ry := 8
+        for r in rows {
+            col := r[2] = "g" ? UCol("Green") : r[2] = "r" ? UCol("Red") : r[2] = "a" ? UAcc() : UCol("Muted")
+            if (r[2] = "h") {
+                fr := r[3]
+                col := fr > 0.5 ? UCol("Green") : fr > 0.25 ? UAcc() : UCol("Red")
+                UText(r[1], 14, ry, UCol("Text"), F_Sm, 60, 26, 0, 1)
+                URR(72, ry + 9, w - 88, 8, 4, UC(255, 255, 255, 40))
+                if (fr > 0.01)
+                    URR(72, ry + 9, Max(8, (w - 88) * fr), 8, 4, col)
+                ry += 26
+                continue
+            }
+            UDisc(20, ry + 13, 3.8, col)
+            UText(r[1], 32, ry, r[2] = "m" ? UCol("Text2") : UCol("Text"), F_Sm, w - 44, 26, 0, 1)
+            ry += 26
+        }
+        UG := prevG, UAlpha := prevA
+    }
+    if (!MemOvShown) {
+        MemOvGui.Show("x" x " y" y " w" w " h" h " NA")
+        MemOvShown := true, MemOvX := x, MemOvY := y
+    } else if (Abs(x - MemOvX) > 0 || Abs(y - MemOvY) > 0) {
+        MemOvGui.Move(x, y, w, h)
+        MemOvX := x, MemOvY := y
+    }
+    ULayered(MemOvGui.Hwnd, MemOvS.dc, w, h, Round(255 * MemOvA))
+}
+
+; Can the enemy (P2) still be comboed? Tag meaning is inferred from the dump
+; names, not verified in game: adjust the lists if it reads wrong.   // unverified
+MemFlagText(which) {
+    global MemOk
+    m := (which = "P1") ? MemP1Flags : MemP2Flags
+    t := ""
+    if (IsObject(m))
+        for k in m
+            t .= (t = "" ? "" : ", ") k
+    return t = "" ? "(none)" : t
+}
+
+UPageMemory(top) {
+    global UCY, MemoryMode, MemStatus, MemSub, URecLive
+    UColumn(0, top)
+    if (MemSub = 3)
+        return UPageMemoryIdeas(top)
+    if (MemSub = 2)
+        return UPageMemoryEnemy(top)
+    UCardBegin("c_mem", "Memory mode", Chr(0xE9D9))
+    UToggleRow("t_mem", "Memory mode", "reads live fight state from Roblox - opens a handle on it (ban risk, off by default)", MemoryMode, ToggleMemoryMode)
+    UStatusRow(MemoryMode ? MemStatus : "off", MemoryMode ? UAcc() : UCol("Muted"))
+    UCardEnd()
+    return UCY
+}
+
+UPageMemoryEnemy(top) {
+    global UCY, MemoryMode, MemOk, URecLive, MemF
+    UCardBegin("c_memshow", "Enemy card", Chr(0xE9D9))
+    UDropRow("d_memshow", "Show the card", MemShowDDL)
+    UDropRow("d_memtarget", "Target", MemTargetDDL)
+    USliderRow("s_memrange", "Only within", 10, 300, MemRange, (v) => (MemRange := Round(v), USavePrefs()), "{} studs")
+    UToggleRow("t_mf_combo", "Combo state", "LAUNCH / IN AIR / IN COMBO / ENDED / COUNTER / IMMORTAL", MemF["combo"], MemFeatToggle.Bind("combo"))
+    UToggleRow("t_mf_ragdoll", "Ragdoll timer", "counts down how long the enemy stays ragdolled", MemF["ragdoll"], MemFeatToggle.Bind("ragdoll"))
+    UToggleRow("t_mf_freeze", "Freeze timer", "counts down the enemy's freeze", MemF["freeze"], MemFeatToggle.Bind("freeze"))
+    UToggleRow("t_mf_stun", "Stun timer", "counts down the enemy's combo stun", MemF["stun"], MemFeatToggle.Bind("stun"))
+    UEditRow("e_evatag", "Evasive tag(s), comma list", MemEvaTag, "text", (v) => (MemEvaTag := Trim(v), USavePrefs()))
+    UToggleRow("t_mf_evasive", "Evasive", "after they use evasive: cooldown timer, back notice, and READY while they are ragdolled", MemF["evasive"], MemFeatToggle.Bind("evasive"))
+    UCardEnd()
+    UCardBegin("c_memult", "Ult reader", Chr(0xE9D9))
+    UDropRow("d_memultshow", "Show", MemUltShowDDL)
+    UToggleRow("t_mf_ult", "Ult mode", "shows when the enemy is in ultimate mode (their ult moves are in the Backpack)", MemF["ult"], MemFeatToggle.Bind("ult"))
+    UToggleRow("t_mf_counter", "Saitama counter timer", "counts down the enemy's Saitama counter (ends early when it triggers)", MemF["counter"], MemFeatToggle.Bind("counter"))
+    UCardEnd()
+    if (MemoryMode) {
+        URecLive := true
+        cs := MemComboState()
+        UCardBegin("c_memlive", "Live", Chr(0xE9D9))
+        UInfoRow("", "Can combo", cs.text, cs.can ? UCol("Green") : UCol("Muted"))
+        UInfoRow("", "Enemy state", MemEnemyTimer().text, MemEnemyTimer().on ? UAcc() : UCol("Muted"))
+        UTextRow("Your ult label: [" MemUltTxt "]  (ready when it holds G)", "", 2)
+        UTextRow("You:  " MemFlagText("P1"), "", 3)
+        UTextRow("Enemy:  " MemFlagText("P2"), "", 3)
+        UTextRow("If Can combo reads wrong in a fight, these two lines show which tags the game really sets.", "", 2)
+        UCardEnd()
+    } else {
+        UCardBegin("c_memoff", "Live", Chr(0xE9D9))
+        UTextRow("Turn on Memory mode in the Memory tab to see the live state.", "", 2)
+        UCardEnd()
+    }
+    return UCY
+}
+
+UPageMemoryIdeas(top) {
+    global UCY
+    UCardBegin("c_memready", "Ready now", Chr(0xE73E))
+    UTextRow("Can combo on the HUD: the enemy's combo state at a glance.", "", 2)
+    UTextRow("Wait for a flag: MemWaitFlag(P1, CanBringUp) (your own attack) lets any extender fire on the real window instead of a fixed delay.", "", 3)
+    UTextRow("Dash cooldown and enemy stun / ragdoll / freeze timers on the HUD.", "", 2)
+    UCardEnd()
+    UCardBegin("c_memidea", "Ideas", Chr(0xE82F))
+    UTextRow("Flag log: records every tag that appears or vanishes with its time, so extender timings can be tuned from real fights.", "", 3)
+    UTextRow("State-gated uppercut extenders: fire on CanBringUp / UpFrames, abort on LaunchEnded or Counter.", "", 3)
+    UTextRow("Distance to the enemy: an in-range hint for uppercut and bring-up.", "", 2)
+    UTextRow("Combo window cue: a sound or flash the moment the enemy can be brought up.", "", 2)
+    UCardEnd()
+    return UCY
+}
+
+MemComboState() {
+    global MemOk, MemSince, MemDy, MemAirDy
+    if (!MemOk)
+        return {can: false, text: "NO MATCH"}
+    for f in ["LaunchEnded", "Counter", "ForceField", "AbsoluteImmortal"]
+        if (MemFlag("P2", f))
+            return {can: false, text: StrUpper(f = "LaunchEnded" ? "ENDED" : f = "Counter" ? "COUNTER" : "IMMORTAL")}
+    ; after my uppercut the enemy carries BeingLaunched (with LaunchedBV on the root) until LaunchEnded / LaunchLanded: that is the window to dash + extend
+    ; source: watch log 2026-12-06 21:03:42 (launch ~2s at scan steps)
+    if (MemFlag("P2", "BeingLaunched")) {
+        t := MemSince.Has("eBeingLaunched") ? " " MemSecs(A_TickCount - MemSince["eBeingLaunched"]) : ""
+        return {can: true, text: "IN AIR" t}
+    }
+    ; the 2026-12-06 21:30 uppercut log had no BeingLaunched tag, so also go by height: hit and well above me
+    if (MemDy > MemAirDy)
+        for f in ["Ragdoll", "ComboStun", "Freeze", "UpFrames"]
+            if (MemFlag("P2", f))
+                return {can: true, text: "IN AIR +" Round(MemDy, 1)}
+    ; CanBringUp sits on the ATTACKER (watch log 2026-12-06 21:14): mine = I can bring them up, theirs = they can bring me up
+    if (MemFlag("P1", "CanBringUp"))
+        return {can: true, text: "LAUNCH"}
+    if (MemFlag("P2", "CanBringUp"))
+        return {can: false, text: "IN COMBO"}
+    return {can: false, text: "NEUTRAL"}
+}
+
+; ---- public API for extenders ---------------------------------------------
+MemReady() {
+    global MemOk
+    return MemOk
+}
+; true while the enemy is airborne from my uppercut and the launch has not ended: dash + extender window
+MemEnemyAir() {
+    global MemDy, MemAirDy
+    return (MemFlag("P2", "BeingLaunched") && !MemFlag("P2", "LaunchEnded")) || MemDy > MemAirDy
+}
+MemFlag(which, name) {
+    global MemP1Flags, MemP2Flags
+    m := (which = "P1") ? MemP1Flags : MemP2Flags
+    return IsObject(m) && m.Has(name)
+}
+; Block until a flag appears on P1/P2, or timeout. Returns true if it appeared.
+; Safe to call from a macro thread; polls the cache the tick keeps warm.
+MemWaitFlag(which, name, timeoutMs := 400) {
+    t0 := QMs()
+    while (QMs() - t0 < timeoutMs) {
+        if (MemFlag(which, name))
+            return true
+        Sleep 4
+    }
+    return false
+}
+
+MemTick() {
+    global TargetProcess, MemPid
+    global MemHpFrac, MemTarget, MemUltTxt, MemUltLbl, OffGuiText, MemDy, MemCtrPend, MemCdLen, MemEvaBackAt, MemP2Bp, MemUltOn, MemUltAt, MemEvaPrev, MemEvaUsedAt, MemEvaBackDone, MemH, MemP1, MemP2, MemP1Flags, MemP2Flags, MemOk, MemStatus, MemResolveAt, MemCdFlags, MemStage
+    if (!MemH)
+        return
+    if (MemPid && ProcessExist(TargetProcess) != MemPid) {   ; Roblox closed or restarted: the handle is dead, open a new one
+        MemClose()
+        MemApply()
+        return
+    }
+    global AfOn, AfState
+    if (AfOn && AfState = "reel")                             ; the fight trace showed 200-400 ms stalls: nothing below is needed while reeling
+        return
+    if ((!MemP1 && !MemP2) || (A_TickCount - MemResolveAt > 1500)) {
+        MemResolve()
+        MemResolveAt := A_TickCount
+    }
+    MemP1Flags := MemFlagsOf(MemP1)
+    MemP2Flags := MemFlagsOf(MemP2)
+    MemCdFlags := MemFlagsOf(MemCd)
+    for n in ["Freeze", "Ragdoll", "ComboStun", "Counter", "BeingLaunched"]
+        MemTrack("e" n, MemP2Flags.Has(n))
+    for n in ["side", "forward"]
+        MemTrack("d" n, MemCdFlags.Has(n))
+    if (IsObject(MemCtrPend)) {
+        if (MemFlag("P2", "DCRecent") || MemFlag("P2", "NoRotateUltimate") || MemFlag("P1", "NoRotateUltimate"))
+            MemCtrPend := 0
+        else if (A_TickCount - MemCtrPend.at > 700) {
+            if (MemCtrPend.len > 1500)
+                MemCdLen["eCounter"] := Min(15000, MemCtrPend.len)
+            MemCtrPend := 0
+        }
+    }
+    eva := MemEvaOn()
+    if (eva && !MemEvaPrev) {
+        MemEvaUsedAt := A_TickCount, MemEvaBackDone := false, MemEvaBackAt := 0
+    }
+    if (MemEvaUsedAt && !MemEvaBackDone && A_TickCount - MemEvaUsedAt >= MemCdLen["devasive"]) {
+        MemEvaBackDone := true, MemEvaBackAt := A_TickCount
+    }
+    MemTrack("devasive", MemCdFlags.Has("evasive"))
+    MemDy := MemEnemyDy()
+    try
+        MemHpFrac := MemReadHp()
+    catch
+        MemHpFrac := -1.0
+    MemUltTxt := MemUltLbl ? MemStrFrom(MemUltLbl + OffGuiText) : ""
+    if (MemTarget != 1)
+        MemPickTarget()
+    MemUltOn := MemUltCheck()
+    if (MemUltOn)
+        MemUltAt := A_TickCount
+    MemEvaPrev := eva
+    MemOk := (MemP1 || MemP2) ? true : false
+    if (!MemOk) {
+        MemStatus := (MemStage != "") ? MemStage : "no players found yet (join a match)"
+        return
+    }
+    want := ["CanBringUp", "UpFrames", "BeingLaunched", "LaunchEnded", "ComboStun", "Freeze", "Ragdoll", "Counter", "M1ing"]
+    hit := ""
+    for f in want
+        if (MemP2Flags.Has(f))
+            hit .= (hit = "" ? "" : ", ") f
+    MemStatus := "P2: " (hit = "" ? "(neutral)" : hit)
+}
+
+; sets the offsets for the Roblox build that is running; false (and MemStatus says why) when the build is not in MemBuilds
+MemApplyBuild() {
+    global MemBuilds, MemBuildLive, OffFakeDM, OffFakeDMAlt, OffGuiText, OffCamera, OffPrimSize, OffGuiAbsPos, OffGuiAbsSize, MemStatus, TargetProcess
+    MemBuildLive := ""
+    p := ""
+    try {
+        pid := ProcessExist(TargetProcess)
+        p := pid ? ProcessGetPath(pid) : ""
+    }
+    if (RegExMatch(p, "i)(version-[0-9a-f]+)", &m))
+        MemBuildLive := StrLower(m[1])
+    if (MemBuildLive = "") {
+        MemStatus := "cannot read the Roblox build from its path (no version-... folder)"
+        return false
+    }
+    if (!MemBuilds.Has(MemBuildLive)) {
+        MemStatus := "Roblox " MemBuildLive " has no offsets here: run the dumper and add the build to MemBuilds"
+        return false
+    }
+    b := MemBuilds[MemBuildLive]
+    OffFakeDM := b.fake, OffFakeDMAlt := b.alt, OffGuiText := b.text, OffCamera := b.cam, OffPrimSize := b.size, OffGuiAbsPos := b.abspos, OffGuiAbsSize := b.abssize
+    return true
+}
+
+MemOpen() {
+    global MemH, TargetProcess, MemBase, MemExitReg, MemStatus, MemP1, MemP2, MemPid, MemoryMode
+    if (MemH)
+        return
+    pid := ProcessExist(TargetProcess)
+    if (!pid) {
+        MemStatus := "Roblox not open (waiting for it)"
+        if (MemoryMode)
+            SetTimer(MemApply, -3000)                         ; Roblox started later / restarted: try again
+        return
+    }
+    if (!MemApplyBuild())
+        return
+    MemPid := pid
+    MemH := DllCall("OpenProcess", "UInt", 0x0410, "Int", 0, "UInt", pid, "Ptr")  ; VM_READ | QUERY_INFORMATION
+    if (!MemH) {
+        MemStatus := "open failed (try run as admin)"
+        return
+    }
+    MemBase := 0, MemP1 := 0, MemP2 := 0
+    if (!MemExitReg) {
+        OnExit(MemCloseExit)
+        MemExitReg := true
+    }
+    MemStatus := "reading..."
+    SetTimer(MemTick, 100)                                    ; (the enemy card overlay, MemOvTick, is off with the Memory tab)
+}
+
+MemClose() {
+    global MemH, MemP1, MemP2, MemBase, MemStatus, MemOk, MemP1Flags, MemP2Flags, MemWs, MemPg, MemPid
+    SetTimer(MemTick, 0)
+    MemOvHide()
+    if (MemH)
+        DllCall("CloseHandle", "Ptr", MemH)
+    MemH := 0, MemP1 := 0, MemP2 := 0, MemBase := 0, MemOk := false, MemWs := 0, MemPg := 0, MemPid := 0
+    MemP1Flags := Map(), MemP2Flags := Map()                  ; (no stale "ok" / flags once the handle is closed)
+    MemStatus := "off"
+}
+
+MemCloseExit(*) {
+    MemClose()
+}
+
+MemApply() {
+    global MemoryMode
+    if (MemoryMode)
+        MemOpen()
+    else
+        MemClose()
+}
+
+ToggleMemoryMode(*) {
+    global MemoryMode
+    MemoryMode := !MemoryMode
+    MemApply()
+    ShowStatus(MemoryMode ? "MEMORY MODE ON  (handle open - ban risk)" : "MEMORY MODE OFF", MemoryMode ? "0x2A1A08" : "0x2A0808")
+}
+
+; ============================================================================
+; Autofish (Macros > Autofish). Reads the game (needs Memory mode, it turns it on), then clicks / presses a key.
+; source: AURORA dumper logs 2026-12-25 15:03-15:08, TSB 10449761463, build version-52ce6b53b208434f. Every name below was seen in them:
+;   spot      Workspace.Map.Christmas.ICE > FishingSpot (Attachment) > FishingPrompt (ProximityPrompt). The prompt's UI is
+;             Players.<me>.PlayerGui.ProximityPrompts.Prompt (BillboardGui), present while a prompt is in range
+;   rod out   Workspace.Live.<me>.FishingRod (Model) + .Fishing (Folder) (+ StopRunning, HideWeapon), gone when the rod is put away
+;   cast      Live.<me>.FishingRod.Cylinder.010.LineTip.FishingCastRod (Sound), there for the moment of the cast
+;   bite      Workspace.Thrown.FishingFX.ExclamationMark (Model) appears; the log shows it ~2 s before the fight starts
+;   fight     LineTip.FishingStruggleLoop (Sound) + Live.<me>.NoEmotes (Folder) for as long as the fish fights;
+;             Players.<me>.PlayerGui.FishingMinigame (SurfaceGui) > Root (Bar/Track/Green/Flash, Progress, CrankHolder/Crank)
+;   caught    Players.<me>.PlayerGui.CatchPopup (ScreenGui) for about 2 s
+; NOT in the dump for this build: GuiObject_Position / Visible. The green zone and the bar cannot be read, so the reel input is a plain
+; hold or spam of the left button (Reel input). FILL: if the minigame needs the bar followed, get GuiObject_Position from the dumper
+; (Bar.Bar / Bar.Green under FishingMinigame.Root) and steer the button from it in AfStep's "reel" part.
+; unverified (never run): the key that starts fishing at the prompt (E = Roblox's default prompt key), that a left click casts / hooks / reels,
+; the ClassDescriptor read used to find a Part for the bite distance, and that the spot box (ICE) covers where you stand.
+; ONLINE RISK: this keeps the Memory mode handle open on RobloxPlayerBeta (Hyperion/Byfron) and sends clicks on its own: any detection = account ban, use an alt.
+; ============================================================================
+
+AfPickMode(i) {
+    global AfMode
+    AfMode := i
+}
+
+AfFlip(name, *) {
+    global
+    %name% := !%name%
+}
+
+AfNum(name, v) {
+    global
+    %name% := v
+}
+
+AfSetStartKey(v) {
+    global AfStartKey
+    v := Trim(v)
+    if (RegExMatch(v, "i)^([a-z0-9]|f([1-9]|1[0-2])|space|enter|tab)$"))
+        AfStartKey := StrLower(v)
+}
+
+AfBtnRaw(down) {
+    DllCall("mouse_event", "UInt", down ? 0x0002 : 0x0004, "Int", 0, "Int", 0, "UInt", 0, "UPtr", 0)
+}
+
+AfMouse(down) {
+    global AfHeld
+    AfBtnRaw(down)
+    AfHeld := down ? true : false
+}
+
+AfKeyRaw(key, down) {
+    SendInput("{" key (down ? " down}" : " up}"))
+}
+
+AfRelease(*) {
+    global AfHeld
+    if (AfHeld)
+        AfMouse(false)
+}
+
+AfClick() {
+    global AfLastClick
+    AfRelease()
+    AfMouse(true)
+    DllCall("Sleep", "UInt", 18)
+    AfMouse(false)
+    AfLastClick := A_TickCount
+}
+
+AfTap(key, ms) {
+    AfKeyRaw(key, true)
+    try Sleep(Max(30, ms))                                    ; (Sleep, not DllCall: the menu keeps drawing while the key is held)
+    finally AfKeyRaw(key, false)
+}
+
+AfExit(*) {
+    AfRelease()
+}
+
+AfSet(st) {
+    global AfState, AfSince, AfStatus
+    global AfOn, AfCtl, AfProbeAt, AfBad, AfPrevAt, AfZone, AfFish, AfTrack, AfDbg, AfCal, AfBitePend, AfTrace
+    AfState := st, AfSince := A_TickCount
+    if (st = "reel") {
+        AfCtl := "", AfProbeAt := 0, AfBad := 0, AfPrevAt := 0, AfZone := 0, AfFish := 0, AfTrack := 0, AfDbg := "", AfCal := 0
+    }
+    if (st != "reel" && IsObject(AfTrace) && AfTrace.Length)
+        try AfDumpTrace()
+    if (st = "reel")
+        AfTrace := []
+    AfLog("state -> " st)
+    AfBitePend := 0
+    if (AfOn)
+        SetTimer(AfTick, st = "reel" ? 15 : 40)
+    names := Map("idle", "idle", "cast", "cast out", "wait", "waiting for a bite", "hook", "hooking", "reel", "reeling", "done", "done")
+    AfStatus := names.Has(st) ? names[st] : st
+}
+
+AfToggle(*) {
+    global AfOn, AfAt, AfMarksPrev, AfExitReg, MemoryMode
+    if (AfOn) {
+        AfStop()
+        return
+    }
+    if (!MemoryMode) {
+        MemoryMode := true
+        MemApply()
+    }
+    AfOn := true
+    global ConfigBase
+    AfLog("autofish on, build " MemBuildLive)
+    AfMarksPrev := Map()
+    AfAt := 0
+    AfSet("idle")
+    if (!AfExitReg) {
+        OnExit(AfExit)
+        AfExitReg := true
+    }
+    SetTimer(AfTick, 40)
+    UReq()
+}
+
+AfStop() {
+    global AfOn, AfStatus, MemoryMode
+    AfOn := false
+    SetTimer(AfTick, 0)
+    AfRelease()
+    MemoryMode := false                                       ; closes the Roblox handle Autofish opened
+    MemApply()
+    AfStatus := "off"
+    UReq()
+}
+
+; the Autofish hotkey (Keybinds > Autofish Key)
+AfToggleKey(*) {
+    global AfOn
+    AfToggle()
+    ShowStatus(AfOn ? "AUTOFISH ON" : "AUTOFISH OFF", AfOn ? "0x082A13" : "0x2A0808", 400, false, "toggle")
+}
+
+; name -> pointer of the children of inst (the first of each name)
+AfMap(inst) {
+    m := Map()
+    if (!inst)
+        return m
+    for c in MemChildren(inst)
+        if (c.name != "" && !m.Has(c.name))
+            m[c.name] := c.ptr
+    return m
+}
+
+AfClass(inst) {
+    global OffClassDesc, OffClassName
+    cd := inst ? MemPtr(inst + OffClassDesc) : 0
+    return cd ? MemStrFrom(cd + OffClassName) : ""
+}
+
+; world position of the first Part / MeshPart / UnionOperation at or under inst (breadth first, at most 40 nodes), 0 when none is readable
+AfPartPos(root) {
+    q := [root], seen := 0
+    while (q.Length && seen < 40) {
+        n := q.RemoveAt(1)
+        seen++
+        cls := AfClass(n)
+        if (cls = "Part" || cls = "MeshPart" || cls = "UnionOperation") {
+            p := MemPosOf(n)
+            if (p)
+                return p
+        }
+        for c in MemChildren(n)
+            q.Push(c.ptr)
+    }
+    return 0
+}
+
+; Workspace.Thrown.FishingFX (re-found every 3 s: it is made with the first cast)
+AfFxPtr() {
+    global AfFx, AfFxAt, MemWs
+    if (AfFx && A_TickCount - AfFxAt < 3000)
+        return AfFx
+    AfFxAt := A_TickCount
+    th := MemWs ? MemFindChild(MemWs, "Thrown") : 0
+    AfFx := th ? MemFindChild(th, "FishingFX") : 0
+    return AfFx
+}
+
+; Workspace.Map.Christmas.ICE (the only part that holds a FishingSpot in the capped snapshot; other maps are not in the dump)
+AfSpotPart() {
+    global AfSpot, AfSpotAt, MemWs
+    if (A_TickCount - AfSpotAt < 5000)
+        return AfSpot
+    AfSpotAt := A_TickCount
+    mp := MemWs ? MemFindChild(MemWs, "Map") : 0
+    ch := mp ? MemFindChild(mp, "Christmas") : 0
+    AfSpot := ch ? MemFindChild(ch, "ICE") : 0
+    return AfSpot
+}
+
+; at a fishing spot: the prompt UI is up and (when the spot part and its size are readable) you stand in its box plus the radius.
+; unreadable -> the prompt alone decides
+; what the prompt on screen says: 1 = it holds a "Fish" label (the Lake / Fish prompt seen in game), -1 = labels read but none is Fish
+; (snowball pickup, ...), 0 = no label could be read
+; writes every text in the "Caught" popup (the fish name is one of its TextLabels) plus where you stand, once per catch
+AfLogCatch(root) {
+    global OffGuiText, MemMyHrp
+    out := "", q := [{ptr: root, path: "CatchPopup"}], seen := 0
+    while (q.Length && seen < 60) {
+        n := q.RemoveAt(1)
+        seen++
+        cls := AfClass(n.ptr)
+        if (cls = "TextLabel" || cls = "TextButton") {
+            t := Trim(MemStrFrom(n.ptr + OffGuiText))
+            if (t != "")
+                out .= "  [" n.path "] " t
+        } else if (cls = "ImageLabel" && seen > 1)
+            out .= "  <" n.path " image>"
+        for c in MemChildren(n.ptr)
+            q.Push({ptr: c.ptr, path: n.path "." c.name})
+    }
+    me := MemMyHrp ? MemPosOf(MemMyHrp) : 0
+    AfLog("CAUGHT:" (out = "" ? "  (no text read)" : out) "   at " (me ? Round(me.x) ", " Round(me.y) ", " Round(me.z) : "?"))
+}
+
+AfPromptKind(root) {
+    global OffGuiText
+    if (!root)
+        return 0
+    q := [root], seen := 0, read := false
+    while (q.Length && seen < 40) {
+        n := q.RemoveAt(1)
+        seen++
+        if (AfClass(n) = "TextLabel") {
+            t := Trim(MemStrFrom(n + OffGuiText))
+            if (t != "") {
+                read := true
+                if (StrLower(t) = "fish")
+                    return 1
+                if (StrLower(t) = "cast")
+                    return 2
+            }
+        }
+        for c in MemChildren(n)
+            q.Push(c.ptr)
+    }
+    return read ? -1 : 0
+}
+
+AfNearOk(s) {
+    global AfNear, AfRadius, AfKind, MemMyHrp, OffPrimitive, OffPrimSize
+    if (!s.prompt)
+        return false
+    AfKind := AfPromptKind(s.promptPtr)
+    if (AfKind = 1 || AfKind = 2)                             ; "Lake / Fish" or "Lake / Cast": both start fishing with E
+        return true
+    if (AfKind = -1)
+        return false
+    if (!AfNear)
+        return true
+    ice := AfSpotPart()
+    if (!ice || !OffPrimSize || !MemMyHrp)
+        return true
+    me := MemPosOf(MemMyHrp), c := MemPosOf(ice)
+    prim := MemPtr(ice + OffPrimitive)
+    sz := prim ? MemRead(prim + OffPrimSize, 12) : 0
+    if (!me || !c || !sz)
+        return true
+    return Abs(me.x - c.x) <= NumGet(sz, 0, "Float") / 2 + AfRadius
+        && Abs(me.y - c.y) <= NumGet(sz, 4, "Float") / 2 + AfRadius
+        && Abs(me.z - c.z) <= NumGet(sz, 8, "Float") / 2 + AfRadius
+}
+
+; a new ExclamationMark in FishingFX (within Only-bites-within studs of you, when its position can be read)
+; the "!" floats over the head of whoever got the bite: it is OURS only when it sits right above our own HumanoidRootPart
+; (horizontal <= 1.5 studs: every real one in the log was 0.0-0.1, another player 4.5 studs away was 2.6 / -3.7). Another player's "!" is over their head, so it fails the horizontal test. unverified: exact height of the mark.
+AfOnMyHead(p, me) {
+    dx := p.x - me.x, dz := p.z - me.z, dy := p.y - me.y
+    return (dx * dx + dz * dz <= 2.25 && dy >= -2 && dy <= 12) ? true : false
+}
+
+AfBite() {
+    global AfMarksPrev, MemMyHrp
+    cur := Map()
+    fx := AfFxPtr()
+    me := MemMyHrp ? MemPosOf(MemMyHrp) : 0
+    fresh := false
+    if (fx && me) {
+        for c in MemChildren(fx) {
+            if (c.name != "ExclamationMark")
+                continue
+            p := AfPartPos(c.ptr)
+            mine := (p && AfOnMyHead(p, me)) ? true : false
+            cur[c.ptr] := mine
+            if (!AfMarksPrev.Has(c.ptr)) {
+                AfLog("! appeared  " (p ? "dx " Round(p.x - me.x, 1) " dy " Round(p.y - me.y, 1) " dz " Round(p.z - me.z, 1) : "position unreadable") "  ->  " (mine ? "OURS" : "ignored"))
+                if (mine)
+                    fresh := true
+            }
+        }
+    }
+    AfMarksPrev := cur
+    return fresh
+}
+
+; is OUR "!" still up (over our head)
+AfMarkAny() {
+    global MemMyHrp
+    fx := AfFxPtr()
+    me := MemMyHrp ? MemPosOf(MemMyHrp) : 0
+    if (!fx || !me)
+        return false
+    for c in MemChildren(fx) {
+        if (c.name != "ExclamationMark")
+            continue
+        p := AfPartPos(c.ptr)
+        if (p && AfOnMyHead(p, me))
+            return true
+    }
+    return false
+}
+
+; one read of everything the state machine looks at
+AfRead() {
+    global MemP1, MemPg
+    s := {rod: false, fishing: false, cast: false, struggle: false, mini: false, popup: false, popupPtr: 0, prompt: false, promptPtr: 0}
+    if (!MemP1)
+        return s
+    kids := AfMap(MemP1)
+    s.fishing := kids.Has("Fishing")
+    rod := kids.Has("FishingRod") ? kids["FishingRod"] : 0
+    s.rod := rod ? true : false
+    if (rod) {
+        cyl := MemFindChild(rod, "Cylinder.010")
+        tip := cyl ? MemFindChild(cyl, "LineTip") : 0
+        if (tip) {
+            tk := AfMap(tip)
+            s.cast := tk.Has("FishingCastRod")
+            s.struggle := tk.Has("FishingStruggleLoop")
+        }
+    }
+    if (MemPg) {
+        pk := AfMap(MemPg)
+        s.popup := pk.Has("CatchPopup")
+        s.popupPtr := s.popup ? pk["CatchPopup"] : 0
+        if (pk.Has("FishingMinigame"))
+            s.mini := MemFindChild(pk["FishingMinigame"], "Root") ? true : false
+        if (pk.Has("ProximityPrompts")) {
+            s.promptPtr := MemFindChild(pk["ProximityPrompts"], "Prompt")
+            s.prompt := s.promptPtr ? true : false
+        }
+    }
+    return s
+}
+
+; ---- the reel minigame: keep the zone on the fish ---------------------------------------------------------------------------------
+; Players.<me>.PlayerGui.FishingMinigame.Root.* (dump, build 52ce...). The log of the first real fight showed Green/Bar are NOT a usable zone/fish pair
+; (Green was 816 px tall and neither moved), so nothing is assumed by name any more: every GuiObject under Root (3 levels) is sampled while the button
+; is pulsed 220 ms down / 220 ms up. The object whose Y answers the button is the zone; the other mover (not track/arrows/flash/progress/rod) is the fish.
+; Y = AbsolutePosition.y at +248 (calibration on the first fight found 248 = old 244 + 4), height = AbsoluteSize.y at +256. Everything is written to
+; Destiny TSB\autofish.log.
+Global AfPickLast := 0, AfTrace := [], AfPopLogAt := 0, AfGuiGone := false
+Global AfLastChg := 0, AfLastY := -1, AfLastG := -1, AfForceUntil := 0, AfForceAt := 0
+Global AfPrevF := 0, AfVz := 0, AfVf := 0, AfAUp := 0.0022, AfADown := 0.0022
+Global AfCal := 0, AfOffY := 248, AfLogLast := 0, AfBitePend := 0, AfCastSeen := 0, AfPaused := false, AfStatusLog := ""
+
+AfDumpTrace() {
+    global AfTrace
+    AfTrace := []
+}
+
+AfLog(txt) {                                                 ; release: writes nothing
+}
+
+AfReadBox(ptr) {
+    global AfOffY, OffGuiAbsSize
+    if (!ptr || !AfOffY || !OffGuiAbsSize)
+        return 0
+    yb := MemRead(ptr + AfOffY, 4), hb := MemRead(ptr + OffGuiAbsSize + 4, 4)
+    if (!yb || !hb)
+        return 0
+    y := NumGet(yb, 0, "Float"), h := NumGet(hb, 0, "Float")
+    if (y != y || h != h || Abs(y) > 20000 || h < 0 || h > 20000)
+        return 0
+    return {y: y, h: h}
+}
+
+AfPulse() {
+    global AfHeld, AfLastClick
+    if (A_TickCount - AfLastClick >= 110) {
+        AfMouse(!AfHeld)
+        AfLastClick := A_TickCount
+    }
+}
+
+AfScanBar() {
+    global MemPg
+    mg := MemPg ? MemFindChild(MemPg, "FishingMinigame") : 0
+    root := mg ? MemFindChild(mg, "Root") : 0
+    if (!root)
+        return 0
+    objs := []
+    q := [{ptr: root, d: 0, path: "Root"}]
+    i := 1
+    while (i <= q.Length && objs.Length < 40) {
+        n := q[i], i++
+        for c in MemChildren(n.ptr) {
+            p := n.path "." c.name
+            objs.Push({ptr: c.ptr, name: p, ys: [], hh: [], h: 0})
+            if (n.d < 2)
+                q.Push({ptr: c.ptr, d: n.d + 1, path: p})
+        }
+    }
+    return objs.Length >= 3 ? objs : 0
+}
+
+AfProbe() {
+    global AfCal, AfZone, AfFish, AfDbg, AfHeld
+    now := A_TickCount
+    el := now - AfCal.t0
+    want := (Mod(el // 220, 2) = 0)
+    if (want != AfHeld)
+        AfMouse(want)
+    for o in AfCal.objs {
+        b := AfReadBox(o.ptr)
+        if (b) {
+            o.ys.Push(b.y), o.hh.Push(AfHeld ? 1 : 0), o.h := b.h
+        }
+    }
+    AfDbg := "probing " el " ms"
+    if (el < 1500)
+        return
+    zone := 0, zc := 0.05, fish := 0, fr := 3
+    for o in AfCal.objs {
+        n := o.ys.Length
+        if (n < 20)
+            continue
+        mn := o.ys[1], mx := o.ys[1], sH := 0, nH := 0, sR := 0, nR := 0
+        Loop n - 1 {
+            k := A_Index + 1
+            y := o.ys[k]
+            if (y < mn)
+                mn := y
+            if (y > mx)
+                mx := y
+            d := y - o.ys[k - 1]
+            if (o.hh[k]) {
+                sH += d, nH++
+            } else {
+                sR += d, nR++
+            }
+        }
+        rng := mx - mn
+        ctrl := (nH && nR) ? sR / nR - sH / nH : 0
+        AfLog("  " o.name "  y " Round(o.ys[n], 1) "  h " Round(o.h, 1) "  range " Round(rng, 1) "  ctrl " Round(ctrl, 3))
+        o.rng := rng, o.ctrl := ctrl
+        if (rng > 3 && ctrl > zc)
+            zone := o, zc := ctrl
+    }
+    for o in AfCal.objs
+        if (HasProp(o, "rng") && o != zone && o.rng > fr && !RegExMatch(o.name, "i)track|arrow|flash|progress|crank|rod")) {
+            fish := o, fr := o.rng
+        }
+    if (zone && fish) {
+        AfZone := zone.ptr, AfFish := fish.ptr
+        AfLog("zone = " zone.name "   fish = " fish.name)
+        AfDbg := "zone " zone.name
+    } else if (el > 4000) {
+        AfLog("probe found no pair (zone " (zone ? zone.name : "none") ", fish " (fish ? fish.name : "none") ")")
+        AfDbg := "no zone/fish found, see autofish.log"
+        AfCal := 0
+    }
+}
+
+; Your PlayerGui holds one FishingMinigame per fisher around you (the dumper's watch log shows two at once), each a SurfaceGui adorned to its own
+; Workspace.Thrown.FishingFX.FishingMinigamePanel. OURS is the one whose panel is nearest to our character. The Adornee offset is not dumped, so it is
+; found by looking for a panel's address inside the SurfaceGui. unverified: that the Adornee sits in the first 0x600 bytes. If none is found, the
+; newest GUI is used and the log says so.
+AfPickGui() {
+    global MemPg, MemMyHrp, AfPickLast
+    guis := []
+    for c in MemChildren(MemPg)
+        if (c.name = "FishingMinigame")
+            guis.Push(c.ptr)
+    if (!guis.Length)
+        return 0
+    panels := Map()
+    fx := AfFxPtr()
+    if (fx)
+        for c in MemChildren(fx)
+            if (c.name = "FishingMinigamePanel")
+                panels[c.ptr] := true
+    me := MemMyHrp ? MemPosOf(MemMyHrp) : 0
+    best := 0, bestD := 1e9, list := ""
+    for gui in guis {
+        buf := MemRead(gui, 0x600)
+        d := -1
+        if (buf && me && panels.Count)
+            Loop 0xC0 {
+                q := NumGet(buf, (A_Index - 1) * 8, "Int64")
+                if (!panels.Has(q))
+                    continue
+                p := MemPosOf(q)
+                if (p) {
+                    d := Sqrt((p.x - me.x) ** 2 + (p.y - me.y) ** 2 + (p.z - me.z) ** 2)
+                    if (d < bestD)
+                        best := gui, bestD := d
+                }
+                break
+            }
+        list .= " " (d < 0 ? "?" : Round(d, 1))
+    }
+    pick := best ? best : guis[guis.Length]
+    if (pick != AfPickLast) {
+        AfPickLast := pick
+        AfLog("minigame GUIs: " guis.Length ", panel distances:" list ", picked " (best ? Round(bestD, 1) " studs" : "the newest (no panel found in the GUI)"))
+    }
+    return pick
+}
+
+AfSteer() {
+    global AfZone, AfFish, AfBad, AfPrevC, AfPrevAt, AfHeld, AfDbg, AfOffY, AfCal, AfLogLast, MemPg, AfGuiGone, AfTrace, AfPrevF, AfVz, AfVf, AfAUp, AfADown, AfResolveAt, AfLastClick, AfLastChg, AfLastY, AfLastG, AfForceUntil, AfForceAt
+    now := A_TickCount
+    if (!AfZone || !AfFish) {
+        ; from the dump + the log of a real fight: Root.Bar.Track.Hook = the zone you control, Root.Bar.Track.Fish = the fish
+        mg := MemPg ? AfPickGui() : 0
+        rt := mg ? MemFindChild(mg, "Root") : 0
+        br := rt ? MemFindChild(rt, "Bar") : 0
+        tk := br ? MemFindChild(br, "Track") : 0
+        hk := tk ? MemFindChild(tk, "Hook") : 0, fs := tk ? MemFindChild(tk, "Fish") : 0
+        if (hk && fs) {
+            AfZone := hk, AfFish := fs, AfPrevAt := 0, AfLastChg := now, AfLastY := -1, AfForceUntil := 0, AfForceAt := 0
+            AfLog("zone = Root.Bar.Track.Hook   fish = Root.Bar.Track.Fish")
+            return
+        }
+        AfDbg := "looking for Track.Hook / Track.Fish"
+        AfPulse()
+        return
+    }
+    if (false) {
+        if (!IsObject(AfCal)) {
+            objs := AfScanBar()
+            if (!objs) {
+                AfDbg := "looking for the bar"
+                AfPulse()
+                return
+            }
+            AfCal := {t0: now, objs: objs}
+            names := ""
+            for o in objs
+                names .= o.name ", "
+            AfLog("minigame objects: " names)
+        }
+        AfProbe()
+        return
+    }
+    if (now - AfResolveAt >= 400) {                           ; the minigame GUI can be rebuilt mid-fight: never keep steering on dead pointers (the log showed a fight starting on the previous fight's GUI: 1.5 s of frozen reads)
+        AfResolveAt := now
+        mg := MemPg ? AfPickGui() : 0
+        rt := mg ? MemFindChild(mg, "Root") : 0
+        br := rt ? MemFindChild(rt, "Bar") : 0
+        tk := br ? MemFindChild(br, "Track") : 0
+        hk := tk ? MemFindChild(tk, "Hook") : 0, fs := tk ? MemFindChild(tk, "Fish") : 0
+        AfGuiGone := (hk && fs) ? false : true
+        if (hk && fs && (hk != AfZone || fs != AfFish)) {
+            AfZone := hk, AfFish := fs, AfPrevAt := 0, AfLastChg := now, AfLastY := -1, AfLastG := -1
+            AfLog("re-resolved Hook / Fish (pointers changed)")
+        }
+    }
+    if (AfGuiGone) {                                          ; the fight has stages: between two of them the minigame GUI does not exist. The log shows the old objects freezing
+        if (AfHeld)                                           ; and the button staying held for a second: the zone ran to the top. No GUI = no button.
+            AfMouse(false)
+        AfDbg := "minigame GUI gone"
+        return
+    }
+    z := AfReadBox(AfZone), f := AfReadBox(AfFish)
+    if (!z || !f) {
+        AfBad++
+        AfDbg := "unreadable " AfBad
+        if (AfHeld)
+            AfMouse(false)
+        if (AfBad >= 40) {
+            AfLog("reads failed 40 times in a row: probing again")
+            AfZone := 0, AfFish := 0, AfCal := 0, AfBad := 0
+        }
+        return
+    }
+    AfBad := 0
+    c := z.y + z.h / 2, g := f.y + f.h / 2
+    ; readings that stop changing mean the pointers are dead (the previous fight's GUI), not that the zone stopped. Steering on them left the button
+    ; held and the real zone pinned at the top. So: let go, and re-find Hook / Fish on every tick until the numbers move again.
+    if (Abs(c - AfLastY) > 0.05 || Abs(g - AfLastG) > 0.05)
+        AfLastChg := now, AfLastY := c, AfLastG := g
+    if (now < AfForceUntil) {                                 ; short let-go while the readings are frozen
+        if (AfHeld)
+            AfMouse(false)
+        return
+    }
+    if (now - AfLastChg > 250) {
+        AfResolveAt := 0                                      ; look for fresh Hook / Fish pointers on every tick. Steering goes on: a fish that rests with the zone
+                                                              ; parked is normal, and letting go there left the zone on the floor for good
+        if (AfHeld && now - AfLastChg > 700 && now - AfForceAt > 900) {
+            AfForceAt := now, AfForceUntil := now + 200
+            AfLog("held but nothing moves: letting go for 200 ms")
+            return
+        }
+    }
+    ; velocities (px/ms): measured over >= 30 ms windows (the game redraws slower than the 15 ms tick), smoothed
+    if (!AfPrevAt) {
+        AfPrevC := c, AfPrevF := g, AfPrevAt := now, AfVz := 0, AfVf := 0
+    } else if (now - AfPrevAt >= 30) {
+        dt := now - AfPrevAt
+        AfVz := AfVz * 0.4 + (c - AfPrevC) / dt * 0.6
+        AfVf := AfVf * 0.4 + (g - AfPrevF) / dt * 0.6
+        AfPrevC := c, AfPrevF := g, AfPrevAt := now
+    }
+    ; the zone is a physical object. Fitted on the 16 ms trace of real fights (autofish_trace.csv): holding accelerates it up at 0.0023 px/ms^2, releasing
+    ; lets it fall at 0.0022 px/ms^2 (symmetric, I had assumed 2x), with no measurable input delay. It bounces off the ends and tops out near 1 px/ms. So: bang-bang on the predicted end position relative to the fish. e = zone centre - fish centre
+    ; (y grows downward), 25 ms of loop latency is added, then the distance the zone still travels while braking as hard as it can.
+    ; the fish is NOT extrapolated (it reverses without warning, so guessing where it goes made the zone run ahead of it): aim at where it is now and only
+    ; brake for the zone's own speed.
+    e := c - g, ev := AfVz
+    e += ev * 25
+    pred := e + ((ev > 0) ? ev * ev / (2 * AfAUp) : -ev * ev / (2 * AfADown))
+    dead := Max(5, z.h * 0.06)                                ; the fish only has to stay inside the zone, so no chasing of the last pixels
+    if (pred > dead) {                                        ; would end below the fish: hold = go up
+        if (!AfHeld)
+            AfMouse(true)
+    } else if (pred < -dead) {
+        if (AfHeld)
+            AfMouse(false)
+    }
+    if (now - AfLastClick >= 120) {                           ; re-send the wanted button state so a lost event can never leave it stuck
+        AfLastClick := now
+        AfBtnRaw(AfHeld)
+    }
+    AfDbg := "zone " Round(c) "  fish " Round(g)
+    if (now - AfLogLast >= 120) {
+        AfLogLast := now
+        AfLog("zone " Round(c, 1) " (h " Round(z.h, 1) ")  fish " Round(g, 1) "  vz " Round(AfVz, 3) "  vf " Round(AfVf, 3) "  pred " Round(pred) "  held " (AfHeld ? 1 : 0))
+    }
+}
+
+AfTick() {
+    global AfStatus, AfStatusLog
+    try
+        AfStep()
+    catch Error as e {
+        AfRelease()
+        AfStatus := "error: " e.Message
+    }
+    if (AfStatus != AfStatusLog) {                            ; every status change goes to the log (why it is idle / paused / waiting)
+        AfStatusLog := AfStatus
+        AfLog("status: " AfStatus)
+    }
+}
+
+AfStep() {
+    global AfOn, AfState, AfStatus, AfSince, AfAt, AfLast, AfCasts, AfCatches, AfHookTries, AfPopSeen, AfLostAt, AfEndAt, AfLastClick, AfBitePend, AfCastSeen, AfPaused, AfFx, AfFxAt, AfSpot, AfSpotAt, AfMarksPrev, MemResolveAt, AfPopLogAt
+    global AfCast, AfReel, AfAutoStart, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfHeld, AfReadAt
+    global MemoryMode, MemOk, MemP1, MemStatus, IsMacrosLocked, GAME_EXE
+    if (!AfOn)
+        return
+    if (!MemoryMode || !MemOk || !MemP1) {
+        AfRelease()
+        AfPaused := true
+        AfStatus := MemoryMode ? "waiting for the game: " MemStatus : "Memory mode is off"
+        return
+    }
+    if (!WinActive(GAME_EXE) || IsMacrosLocked) {
+        AfRelease()
+        AfPaused := true
+        AfStatus := IsMacrosLocked ? "paused: macro lock" : "paused: Roblox is not the active window"
+        return
+    }
+    if (AfPaused) {                                           ; coming back from a pause (tabbed out, locked, game not ready): drop everything cached and start clean
+        AfPaused := false
+        AfLog("resumed: state was " AfState ", resyncing")
+        try MemResolve()
+        MemResolveAt := A_TickCount
+        AfFx := 0, AfFxAt := 0, AfSpot := 0, AfSpotAt := 0, AfMarksPrev := Map(), AfCastSeen := 0, AfBitePend := 0, AfEndAt := 0, AfLostAt := 0, AfAt := 0
+        AfSet("idle")
+        return
+    }
+    now := A_TickCount
+    if (AfState = "reel" && AfMode = 1 && AfReel && now - AfReadAt < 500) {   ; steer on every fast tick; the heavy whole-world read (tens of ms) runs only every 500 ms so it cannot stall the steering
+        AfSteer()
+        return
+    }
+    AfReadAt := now
+    s := AfRead()
+    AfLast := s
+    ready := (s.rod && s.fishing) ? true : false
+
+    if (s.popup) {                                            ; log the fish name 250 ms after the popup shows (the text is filled in a moment later)
+        if (!AfPopLogAt)
+            AfPopLogAt := now
+        else if (AfPopLogAt > 0 && now - AfPopLogAt >= 250) {
+            AfPopLogAt := -1
+            try AfLogCatch(s.popupPtr)
+        }
+    } else
+        AfPopLogAt := 0
+
+    ; after a catch the prompt reads "Lake / Cast": press E (hold) as soon as it has been up for 350 ms, even while the "Caught" popup is still showing
+    if (AfState = "done" && s.popup && !AfPopSeen) {
+        AfPopSeen := true
+        AfCatches++
+    }
+    if ((AfState = "idle" || AfState = "wait" || AfState = "done") && AfAutoStart && !s.struggle && s.prompt && AfPromptKind(s.promptPtr) = 2) {
+        if (!AfCastSeen)
+            AfCastSeen := now
+        else if (now - AfCastSeen >= 350 && now - AfAt >= (AfState = "wait" ? 8000 : 1500)) {   ; the prompt keeps reading "Cast" for a while after a cast: a second E during the wait would recast and cancel it
+            AfLog("prompt reads Cast: pressing " StrUpper(AfStartKey))
+            AfTap(AfStartKey, AfStartHold)
+            AfAt := now, AfCastSeen := 0
+            AfCasts++
+            AfSet("cast")
+            return
+        }
+    } else
+        AfCastSeen := 0
+
+    if (AfState = "idle") {
+        if (s.struggle) {
+            AfSet("reel")
+            return
+        }
+        if (s.cast) {
+            AfSet("wait")
+            return
+        }
+        if (!ready) {
+            if (!s.prompt)
+                AfStatus := "no rod out and no prompt in range (stand at Lake > Fish)"
+            else if (!AfAutoStart)
+                AfStatus := "prompt in range, auto start is off"
+            else if (!AfNearOk(s))
+                AfStatus := "the prompt is not Fish (or you are outside the spot)"
+            else if (now - AfAt >= 2500) {
+                AfTap(AfStartKey, AfStartHold)
+                AfAt := now
+                AfStatus := "at the spot: pressed " StrUpper(AfStartKey)
+            } else
+                AfStatus := "pressed " StrUpper(AfStartKey) ", waiting for the rod"
+            return
+        }
+        AfSet("wait")                                         ; rod out: E starts the cast by itself. Autofish never clicks here (a click = a punch = cancels it)
+        return
+    }
+
+    if (AfState = "cast") {
+        if (s.struggle)
+            AfSet("reel")
+        else if (s.cast || now - AfSince > 700)
+            AfSet("wait")
+        return
+    }
+
+    if (AfState = "wait" || AfState = "hook") {
+        if (s.struggle) {
+            AfSet("reel")
+            return
+        }
+        if (!ready) {                                         ; rod put away / lost: back to idle after 1.5 s
+            if (!AfLostAt)
+                AfLostAt := now
+            else if (now - AfLostAt > 1500) {
+                AfLostAt := 0
+                AfSet("idle")
+            }
+            return
+        }
+        AfLostAt := 0
+        if (AfState = "wait") {
+            ; the only place Autofish clicks before the fight: a new "!" (ExclamationMark) that is still there 60 ms later
+            if (AfReel && !AfBitePend && AfBite()) {
+                AfBitePend := now
+                return
+            }
+            if (AfBitePend && now - AfBitePend >= 60) {
+                AfBitePend := 0
+                if (AfMarkAny()) {
+                    if (AfReactMs > 0)
+                        Sleep(AfReactMs)
+                    AfClick()
+                    AfHookTries := 1
+                    AfSet("hook")
+                }
+                return
+            }
+            AfStatus := "rod out, waiting for the !"
+            return
+        }
+        if (now - AfSince > 900) {                            ; clicked on the bite, no fight yet: click again only while the "!" is still up (2 tries)
+            if (AfHookTries < 2 && AfMarkAny()) {
+                AfClick()
+                AfHookTries++
+                AfSince := now
+            } else
+                AfSet("wait")
+        }
+        return
+    }
+
+    if (AfState = "reel") {
+        if (s.struggle) {
+            AfEndAt := 0
+            if (AfReel) {
+                if (AfMode = 1)
+                    AfSteer()
+                else if (AfMode = 2) {
+                    if (!AfHeld)
+                        AfMouse(true)
+                } else if (now - AfLastClick >= AfSpamMs)
+                    AfClick()
+            }
+        } else {
+            if (!AfEndAt)
+                AfEndAt := now
+            if (now - AfEndAt >= 300) {
+                AfRelease()
+                AfEndAt := 0
+                AfPopSeen := false
+                AfSet("done")
+            }
+        }
+        return
+    }
+
+    if (AfState = "done") {
+        AfRelease()
+        if (s.struggle) {
+            AfSet("reel")
+            return
+        }
+        if (s.popup && !AfPopSeen) {
+            AfPopSeen := true
+            AfCatches++
+        }
+        if (now - AfSince >= AfRecastMs && !s.popup) {
+            AfAt := 0
+            AfSet("idle")
+        }
+        return
+    }
+    AfSet("idle")
+}
+
+; configs: the settings (never the on / off state: Autofish always starts off) and its key
+AfSaveTo(cfg) {
+    global AfCast, AfReel, AfAutoStart, AfNear, AfRadius, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfMarkRange, AfKey
+    cfg.autofish := {cast: AfCast ? 1 : 0, reel: AfReel ? 1 : 0, auto_start: AfAutoStart ? 1 : 0, near: AfNear ? 1 : 0
+        , radius: AfRadius, mode: AfMode, spam_ms: AfSpamMs, recast_ms: AfRecastMs, react_ms: AfReactMs, wait_s: AfWaitS
+        , start_key: AfStartKey, start_hold: AfStartHold, mark_range: AfMarkRange}
+    cfg.keybinds.af_key := AfKey
+}
+
+AfLoadFrom(cfg) {
+    global AfCast, AfReel, AfAutoStart, AfNear, AfRadius, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfMarkRange, AfKey
+    global AfModeDDL, BtnK_Af
+    a := (cfg.HasOwnProp("autofish") && IsObject(cfg.autofish)) ? cfg.autofish : {}
+    kb := (cfg.HasOwnProp("keybinds") && IsObject(cfg.keybinds)) ? cfg.keybinds : {}
+    g(n, d) => a.HasOwnProp(n) ? a.%n% : d
+    AfCast := g("cast", 1) ? true : false
+    AfReel := true                                            ; always reels, always follows the fish (options removed)
+    AfAutoStart := g("auto_start", 1) ? true : false
+    AfNear := g("near", 1) ? true : false
+    AfRadius := Max(0, Min(300, Integer(g("radius", 20))))
+    AfMode := 1
+    AfModeDDL.idx := AfMode
+    AfSpamMs := Max(15, Min(300, Integer(g("spam_ms", 60))))
+    AfRecastMs := Max(300, Min(8000, Integer(g("recast_ms", 2200))))
+    AfReactMs := Max(0, Min(500, Integer(g("react_ms", 0))))
+    AfWaitS := Max(10, Min(180, Integer(g("wait_s", 60))))
+    AfStartHold := 1100                                       ; the Fish prompt is a hold (~1 s ring, seen in game); not read from a config any more
+    AfMarkRange := Max(0, Min(500, Integer(g("mark_range", 30))))
+    sk := Trim(String(g("start_key", "e")))
+    AfStartKey := RegExMatch(sk, "i)^([a-z0-9]|f([1-9]|1[0-2])|space|enter|tab)$") ? StrLower(sk) : "e"
+    MacroKeyOff(AfKey)
+    AfKey := kb.HasOwnProp("af_key") ? String(kb.af_key) : ""
+    BtnK_Af.Text := FormatKeyName(AfKey)
+}
+
+UPageAutofish(top) {
+    global UCY, URecLive, AfOn, AfStatus, AfAutoStart, AfCasts, AfCatches
+    URecLive := true
+    UColumn(1, top)
+    UCardBegin("c_af", "Autofish", Chr(0xE945))
+    UToggleRow("t_af", "Autofish", "Auto fishes the fishes in the winter update", AfOn, AfToggle)
+    UStatusRow(AfOn ? AfStatus : "off", AfOn ? UAcc() : UCol("Muted"))
+    UToggleRow("t_afstart", "Auto start", "", AfAutoStart, AfFlip.Bind("AfAutoStart"))
+    UInfoRow("", "Casts / catches", AfCasts " / " AfCatches, UCol("Text2"))
+    UCardEnd()
+    return UCY
+}
+
+; ---- confirm-the-offsets recipe (only if flags never appear) ---------------
+; 1. Cheat Engine -> attach to RobloxPlayerBeta.exe (x64).
+; 2. Add address  "RobloxPlayerBeta.exe"+<OffFakeDM>  as 8-byte hex -> FakeDataModel.
+; 3. [FakeDataModel]+504 -> DataModel. Browse its children; confirm a "Workspace".
+; 4. If the name reads wrong, flip MemName: the container at Instance+104 may be a
+;    pointer rather than inline (MemStrAt already falls back to the pointer form).
+; 5. Children: container ptr at Instance+112; begin=[cont], end=[cont+8], stride 16.
