@@ -6,6 +6,7 @@
 ; Do not copy its code into other macros or feed it to AI tools to make one.
 #SingleInstance Force
 #MaxThreads 255
+#MaxThreads 255
 ProcessSetPriority("Normal")
 A_MaxHotkeysPerInterval := 99000000
 DllCall("Winmm.dll\timeBeginPeriod", "UInt", 1)
@@ -8492,7 +8493,7 @@ AfRead() {
 ; is pulsed 220 ms down / 220 ms up. The object whose Y answers the button is the zone; the other mover (not track/arrows/flash/progress/rod) is the fish.
 ; Y = AbsolutePosition.y at +248 (calibration on the first fight found 248 = old 244 + 4), height = AbsoluteSize.y at +256. Everything is written to
 ; Destiny TSB\autofish.log.
-Global AfStuck := 0, AfKnown := 0, AfSkip := []
+Global AfStuck := 0, AfKnown := 0, AfSkip := [], AfGoneAt := 0, AfBestDist := 0, AfBestAt := 0, AfSeenAt := 0
 Global AfStay := false, AfFwd := 0, AfWalkAt := 0
 Global AfPickLast := 0, AfTrace := [], AfPopLogAt := 0, AfGuiGone := false
 Global AfLastChg := 0, AfLastY := -1, AfLastG := -1, AfForceUntil := 0, AfForceAt := 0
@@ -8815,27 +8816,27 @@ AfSpotList() {
     try {
         for line in StrSplit(FileRead(ConfigBase "\Destiny TSB\spots.txt"), "`n", "`r") {
             v := StrSplit(line, ",")
-            if (v.Length = 3 && IsNumber(v[1]) && IsNumber(v[2]) && IsNumber(v[3]))
-                AfKnown.Push({x: Number(v[1]), y: Number(v[2]), z: Number(v[3])})
+            if (v.Length >= 3 && IsNumber(v[1]) && IsNumber(v[2]) && IsNumber(v[3]))
+                AfKnown.Push({x: Number(v[1]), y: Number(v[2]), z: Number(v[3]), ok: v.Length > 3})
         }
     }
     return AfKnown
 }
 
-AfLearnSpot() {
+AfLearnSpot(cast := false) {                                 ; cast: your line really went out here (the surest kind)
     global ConfigBase
     p := AfPos()
     if (!p)
         return
     for q in AfSpotList()
-        if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 6)          ; one point every 2.5 studs is enough
+        if ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 6 && (q.ok || !cast))     ; one point every 2.5 studs is enough
             return
-    AfSpotList().Push({x: p.x, y: p.y, z: p.z})
-    try FileAppend(Round(p.x, 1) "," Round(p.y, 1) "," Round(p.z, 1) "`n", ConfigBase "\Destiny TSB\spots.txt")
+    AfSpotList().Push({x: p.x, y: p.y, z: p.z, ok: cast})
+    try FileAppend(Round(p.x, 1) "," Round(p.y, 1) "," Round(p.z, 1) (cast ? ",1" : "") "`n", ConfigBase "\Destiny TSB\spots.txt")
 }
 
 ; closest saved place, 0 when there is none; one that showed no prompt on arrival is skipped for 2 min
-AfNearestSpot(p) {
+AfNearestSpot(p, least := 0) {                                 ; least: ignore places closer than this (studs)
     global AfSkip
     best := 0, bestD := 1e18
     for q in AfSpotList() {
@@ -8843,21 +8844,37 @@ AfNearestSpot(p) {
         for b in AfSkip
             if (A_TickCount < b.until && (b.x - q.x) ** 2 + (b.z - q.z) ** 2 < 16)
                 bad := true
-        if (!bad && (d := (q.x - p.x) ** 2 + (q.z - p.z) ** 2) < bestD)
+        if (!bad && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 >= least * least && (d := ((q.x - p.x) ** 2 + (q.z - p.z) ** 2) * (q.ok ? 1 : 9)) < bestD)   ; a place not yet cast from counts as 3x farther
             best := q, bestD := d
     }
     return best
 }
 
+; stuck far from the spot (knocked somewhere it cannot walk out of): reset the character with the Roblox menu keys
+AfResetChar() {
+    global AfFwd, AfStuck, AfWalkAt, AfBestAt, AfStatus, GAME_EXE
+    AfStuck := 0, AfBestAt := 0, AfFwd := 0
+    AfWalkAt := A_TickCount + 10000                           ; (time to respawn)
+    if (!WinActive(GAME_EXE))
+        return
+    AfStatus := "stuck: resetting the character"
+    AfLog("walk: stuck, resetting")
+    AfTap("Escape", 60)
+    Sleep(350)
+    AfTap("r", 60)
+    Sleep(250)
+    AfTap("Enter", 60)
+}
+
 ; Walks to the closest place where the prompt showed before; with none saved it stays put (the middle of the pond has no prompt). Stops as soon as the prompt shows.
 ; Straight line, jumping and side-stepping when blocked; no pathfinding.
 ; true when it walked (the caller then waits for the next tick). Long walks are done in 3 s pieces so the status and toggle stay alive.
-AfReturn() {
-    global AfStay, AfFwd, AfWalkAt, AfStuck, AfSkip, AfOn, AfStatus, GAME_EXE
+AfReturn(back := 0) {                                          ; back: a close saved place (never put on the skip list), else the nearest one
+    global AfBestDist, AfBestAt, AfSeenAt, AfStay, AfFwd, AfWalkAt, AfStuck, AfSkip, AfOn, AfStatus, GAME_EXE
     if (!AfStay || A_TickCount < AfWalkAt || AfPromptNow())
         return false
     p := AfPos()
-    spot := p ? AfNearestSpot(p) : 0
+    spot := !p ? 0 : back ? back : AfNearestSpot(p)
     goal := spot
     near := 1.2
     if (!goal) {
@@ -8867,13 +8884,20 @@ AfReturn() {
     }
     dist := Sqrt((goal.x - p.x) ** 2 + (goal.z - p.z) ** 2)
     if (dist < near) {
-        if (spot)
+        if (spot && !back)
             AfSkip.Push({x: spot.x, z: spot.z, until: A_TickCount + 120000})
         AfStatus := "no prompt here"
         return false
     }
+    if (!AfBestAt || A_TickCount - AfSeenAt > 6000 || dist < AfBestDist - 10)     ; getting nowhere is measured over whole walks
+        AfBestDist := dist, AfBestAt := A_TickCount
+    AfSeenAt := A_TickCount
+    if (dist > 20 && (A_TickCount - AfBestAt > 12000)) {
+        AfResetChar()
+        return true
+    }
     AfStatus := "walking to the water"
-    AfLog("walk: " Round(dist) " studs to " "a saved place")
+    AfLog("walk: " Round(dist) " studs to " "a saved place " Round(goal.x) ", " Round(goal.z))
     held := Map()
     t0 := A_TickCount, checkAt := t0, lookAt := t0, best := dist, sideUntil := 0, side := 1, found := 0
     try {
@@ -8945,7 +8969,9 @@ AfReturn() {
             if (!AfPromptNow())                               ; there and no prompt: skip this one
                 AfSkip.Push({x: spot.x, z: spot.z, until: A_TickCount + 120000})
         }
-        if (AfStuck > 8) {
+        if (AfStuck > 8 && dist > 20) {
+            AfResetChar()
+        } else if (AfStuck > 8) {
             AfLog("walk: blocked, trying again in 30 s")
             AfStuck := 0, AfWalkAt := A_TickCount + 30000
         } else
@@ -8970,6 +8996,7 @@ AfTick() {
 
 AfStep() {
     global AfOn, AfState, AfStatus, AfSince, AfAt, AfLast, AfCasts, AfCatches, AfHookTries, AfPopSeen, AfLostAt, AfEndAt, AfLastClick, AfBitePend, AfCastSeen, AfPaused, AfFx, AfFxAt, AfSpot, AfSpotAt, AfMarksPrev, MemResolveAt, AfPopLogAt
+    global AfFwd, AfStuck, AfSkip, AfWalkAt, AfBestAt
     global AfCast, AfReel, AfAutoStart, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfHeld, AfReadAt
     global MemoryMode, MemOk, MemP1, MemStatus, IsMacrosLocked, GAME_EXE
     if (!AfOn)
@@ -8998,6 +9025,22 @@ AfStep() {
         AfSet("idle")
         return
     }
+    ; a respawn gives a new character: look it up again every 1.5 s (not while reeling), or nothing walks until you tab out and in
+    global MemMyHrp
+    static hrpSeen := 0
+    if (AfState != "reel" && A_TickCount - MemResolveAt > 1500) {
+        try MemResolve()
+        MemResolveAt := A_TickCount
+    }
+    if (MemMyHrp && MemMyHrp != hrpSeen) {
+        if (hrpSeen) {
+            AfLog("new character, starting over")
+            AfRelease()
+            AfFwd := 0, AfStuck := 0, AfSkip := [], AfWalkAt := 0, AfBestAt := 0, AfMarksPrev := Map(), AfSpot := 0, AfFx := 0
+            AfSet("idle")
+        }
+        hrpSeen := MemMyHrp
+    }
     now := A_TickCount
     if (AfState = "reel" && AfMode = 1 && AfReel && now - AfReadAt < 500) {   ; steer on every fast tick; the heavy whole-world read (tens of ms) runs only every 500 ms so it cannot stall the steering
         AfSteer()
@@ -9007,9 +9050,29 @@ AfStep() {
     s := AfRead()
     AfLast := s
     ready := (s.rod && s.fishing) ? true : false
-    if (AfFishPrompt(s))
+    global AfGoneAt
+    if (AfState = "wait" && ready)
+        AfLearnSpot(true)
+    else if (AfFishPrompt(s))
         AfLearnSpot()
-    if (AfAutoStart && AfState = "idle" && !ready && !s.struggle && !AfFishPrompt(s) && AfReturn())   ; no fishing prompt: walk to the water
+    if (AfState != "idle" || ready || s.struggle || AfFishPrompt(s))   ; the prompt hides for a moment after a catch: walk only when it stays gone
+        AfGoneAt := 0
+    else if (!AfGoneAt)
+        AfGoneAt := now
+    ; pushed back by a catch: a saved place is close, so step back after 0.3 s without the prompt instead of waiting the full 3 s
+    static noE := 0
+    if (!((AfState = "done") || (AfState = "idle" && !ready)) || s.struggle || AfFishPrompt(s))
+        noE := 0
+    else if (!noE)
+        noE := now
+    if (AfAutoStart && noE && now - noE >= 300 && (q := AfPos()) && (spot := AfNearestSpot(q, 1.5))) {      ; no prompt here, so a place right under you is no use: step to the next one
+        off := (q.x - spot.x) ** 2 + (q.z - spot.z) ** 2
+        if (off < 144 && AfReturn(spot)) {
+            AfSet("idle")
+            return
+        }
+    }
+    if (AfAutoStart && AfGoneAt && now - AfGoneAt >= 3000 && AfReturn())   ; no fishing prompt: walk to the water
         return
 
     if (s.popup) {                                            ; log the fish name 250 ms after the popup shows (the text is filled in a moment later)
@@ -9023,7 +9086,7 @@ AfStep() {
         AfPopLogAt := 0
 
     ; after a catch the prompt reads "Lake / Cast": press E (hold) as soon as it has been up for 350 ms, even while the "Caught" popup is still showing
-    if (AfState = "done" && s.popup && !AfPopSeen) {
+    if ((AfState = "done" || AfState = "idle") && s.popup && !AfPopSeen) {
         AfPopSeen := true
         AfCatches++
     }
