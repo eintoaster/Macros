@@ -6,7 +6,6 @@
 ; Do not copy its code into other macros or feed it to AI tools to make one.
 #SingleInstance Force
 #MaxThreads 255
-#MaxThreads 255
 ProcessSetPriority("Normal")
 A_MaxHotkeysPerInterval := 99000000
 DllCall("Winmm.dll\timeBeginPeriod", "UInt", 1)
@@ -8229,6 +8228,8 @@ AfSet(st) {
 
 AfToggle(*) {
     global AfOn, AfAt, AfMarksPrev, AfExitReg, MemoryMode
+    global AfPrAt
+    AfPrAt := 0
     if (AfOn) {
         AfStop()
         return
@@ -8354,6 +8355,9 @@ AfLogCatch(root) {
             q.Push({ptr: c.ptr, path: n.path "." c.name})
     }
     me := MemMyHrp ? MemPosOf(MemMyHrp) : 0
+    global AfPresent, AfPrAt, AfPrTry, AfPrClickAt, AfPrSeen
+    if (AfPresent && InStr(out, "CHRISTMAS PRESENT"))
+        AfPrAt := A_TickCount, AfPrTry := 0, AfPrClickAt := 0, AfPrSeen := 0
     AfLog("CAUGHT:" (out = "" ? "  (no text read)" : out) "   at " (me ? Round(me.x) ", " Round(me.y) ", " Round(me.z) : "?"))
 }
 
@@ -8495,6 +8499,7 @@ AfRead() {
 ; Destiny TSB\autofish.log.
 Global AfStuck := 0, AfKnown := 0, AfSkip := [], AfGoneAt := 0, AfBestDist := 0, AfBestAt := 0, AfSeenAt := 0
 Global AfStay := false, AfFwd := 0, AfWalkAt := 0
+Global AfPresent := false, AfPrAt := 0, AfPrTry := 0, AfPrClickAt := 0, AfPrSeen := 0
 Global AfPickLast := 0, AfTrace := [], AfPopLogAt := 0, AfGuiGone := false
 Global AfLastChg := 0, AfLastY := -1, AfLastG := -1, AfForceUntil := 0, AfForceAt := 0
 Global AfPrevF := 0, AfVz := 0, AfVf := 0, AfAUp := 0.0022, AfADown := 0.0022
@@ -8789,6 +8794,77 @@ AfKeys(want, held) {
     }
 }
 
+; Auto open fish present: a present in your hand hides the fishing prompt. While Live.<me>.HoldingPresent is there, click
+; Players.<me>.PlayerGui.ChristmasShopGui.OpenPresent (Freeze = it is opening). unverified: never run; the screen position is worked out from the GUI's size.
+AfGuiRect(ptr) {
+    global OffGuiAbsSize
+    if (!ptr || !OffGuiAbsSize)
+        return 0
+    p := MemRead(ptr + 244, 8), sz := MemRead(ptr + OffGuiAbsSize, 8)
+    if (!p || !sz)
+        return 0
+    r := {x: NumGet(p, 0, "Float"), y: NumGet(p, 4, "Float"), w: NumGet(sz, 0, "Float"), h: NumGet(sz, 4, "Float")}
+    for v in [r.x, r.y, r.w, r.h]
+        if (v != v || Abs(v) > 20000)
+            return 0
+    return r
+}
+
+AfClickPresent() {
+    global MemPg, GAME_EXE
+    sg := MemPg ? MemFindChild(MemPg, "ChristmasShopGui") : 0
+    btn := sg ? MemFindChild(sg, "OpenPresent") : 0
+    r := AfGuiRect(btn), full := AfGuiRect(sg)
+    if (!r || !full || r.w < 5 || r.h < 5 || full.w < 200 || full.h < 200) {
+        AfLog("present: the Open Present button could not be read")
+        return
+    }
+    try WinGetClientPos(&wx, &wy, &ww, &wh, GAME_EXE)
+    catch
+        return
+    scale := ww / full.w                                      ; Windows display scaling
+    inset := Max(0, Min(80, wh / scale - full.h))             ; Roblox's top bar, when this GUI sits below it
+    x := Round(wx + (r.x + r.w / 2) * scale), y := Round(wy + (r.y + r.h / 2 + inset) * scale)
+    AfLog("present: button " Round(r.x) "," Round(r.y) " " Round(r.w) "x" Round(r.h) " gui " Round(full.w) "x" Round(full.h) " window " ww "x" wh ", clicking " x "," y)
+    if (x < wx || x > wx + ww || y < wy || y > wy + wh)
+        return
+    MouseGetPos(&mx, &my)
+    MouseMove(x - 3, y, 0)
+    Sleep(30)
+    MouseMove(x, y, 0)                                        ; a second move so Roblox registers the hover
+    Sleep(90)
+    AfClick()
+    Sleep(90)
+    MouseMove(mx, my, 0)
+}
+
+AfPresentStep() {
+    global AfPrAt, AfPrTry, AfPrClickAt, AfPrSeen, AfStatus
+    now := A_TickCount
+    if (!MemFlag("P1", "HoldingPresent")) {
+        if (AfPrSeen || now - AfPrAt > 8000) {                ; opened, or the caught present never reached your hand (it takes ~4 s)
+            AfLog(AfPrSeen ? "present: opened" : "present: none in hand, going on")
+            AfPrAt := 0
+            AfSet("idle")
+        }
+        return
+    }
+    if (!AfPrSeen)
+        AfPrSeen := now
+    if (MemFlag("P1", "Freeze"))                              ; it is opening
+        return
+    if (now - AfPrSeen < 600 || (AfPrClickAt && now - AfPrClickAt < 3000))
+        return
+    if (AfPrTry >= 5) {
+        AfStatus := "click Open Present yourself"
+        return
+    }
+    AfRelease()
+    AfClickPresent()
+    AfPrTry++
+    AfPrClickAt := now
+}
+
 AfPos() {
     global MemMyHrp
     return MemMyHrp ? MemPosOf(MemMyHrp) : 0
@@ -9036,7 +9112,7 @@ AfStep() {
         if (hrpSeen) {
             AfLog("new character, starting over")
             AfRelease()
-            AfFwd := 0, AfStuck := 0, AfSkip := [], AfWalkAt := 0, AfBestAt := 0, AfMarksPrev := Map(), AfSpot := 0, AfFx := 0
+            AfFwd := 0, AfStuck := 0, AfSkip := [], AfWalkAt := 0, AfBestAt := 0, AfMarksPrev := Map(), AfSpot := 0, AfFx := 0, AfPrAt := 0
             AfSet("idle")
         }
         hrpSeen := MemMyHrp
@@ -9050,31 +9126,7 @@ AfStep() {
     s := AfRead()
     AfLast := s
     ready := (s.rod && s.fishing) ? true : false
-    global AfGoneAt
-    if (AfState = "wait" && ready)
-        AfLearnSpot(true)
-    else if (AfFishPrompt(s))
-        AfLearnSpot()
-    if (AfState != "idle" || ready || s.struggle || AfFishPrompt(s))   ; the prompt hides for a moment after a catch: walk only when it stays gone
-        AfGoneAt := 0
-    else if (!AfGoneAt)
-        AfGoneAt := now
-    ; pushed back by a catch: a saved place is close, so step back after 0.3 s without the prompt instead of waiting the full 3 s
-    static noE := 0
-    if (!((AfState = "done") || (AfState = "idle" && !ready)) || s.struggle || AfFishPrompt(s))
-        noE := 0
-    else if (!noE)
-        noE := now
-    if (AfAutoStart && noE && now - noE >= 300 && (q := AfPos()) && (spot := AfNearestSpot(q, 1.5))) {      ; no prompt here, so a place right under you is no use: step to the next one
-        off := (q.x - spot.x) ** 2 + (q.z - spot.z) ** 2
-        if (off < 144 && AfReturn(spot)) {
-            AfSet("idle")
-            return
-        }
-    }
-    if (AfAutoStart && AfGoneAt && now - AfGoneAt >= 3000 && AfReturn())   ; no fishing prompt: walk to the water
-        return
-
+    global AfGoneAt, AfPresent, AfPrAt
     if (s.popup) {                                            ; log the fish name 250 ms after the popup shows (the text is filled in a moment later)
         if (!AfPopLogAt)
             AfPopLogAt := now
@@ -9090,6 +9142,52 @@ AfStep() {
         AfPopSeen := true
         AfCatches++
     }
+    static emoteAt := 0                                       ; a present can leave you stuck in an emote: jump out of it (Live.<me>.DoingEmote)
+    if (AfPresent && MemFlag("P1", "DoingEmote") && !MemFlag("P1", "HoldingPresent")) {
+        AfGoneAt := 0
+        if (!emoteAt)
+            emoteAt := now
+        else if (now - emoteAt >= 500) {
+            AfLog("emote: jumping out")
+            AfRelease()
+            AfTap("space", 60)
+            emoteAt := now + 700                              ; next try 1.2 s later
+            AfSet("idle")
+        }
+        return
+    }
+    emoteAt := 0
+    if (AfPresent && !AfPrAt && MemFlag("P1", "HoldingPresent"))     ; bought, or already in your hand
+        AfPrAt := now, AfPrTry := 0, AfPrClickAt := 0, AfPrSeen := 0
+    if (AfPrAt && AfPresent) {                                ; a present in hand: open it before anything else (no walking)
+        AfGoneAt := 0
+        AfPresentStep()
+        return
+    }
+    if (AfState = "wait" && ready)
+        AfLearnSpot(true)
+    else if (AfFishPrompt(s))
+        AfLearnSpot()
+    if (AfState != "idle" || ready || s.struggle || AfFishPrompt(s))   ; the prompt hides for a moment after a catch: walk only when it stays gone
+        AfGoneAt := 0
+    else if (!AfGoneAt)
+        AfGoneAt := now
+    ; pushed back by a catch: a saved place is close, so step back after 0.3 s without the prompt instead of waiting the full 3 s
+    static noE := 0
+    if (!((AfState = "done") || (AfState = "idle" && !ready)) || s.struggle || AfFishPrompt(s))
+        noE := 0
+    else if (!noE)
+        noE := now
+    if (AfAutoStart && noE && now - noE >= (AfPresent ? 800 : 300) && (q := AfPos()) && (spot := AfNearestSpot(q, 1.5))) {      ; no prompt here, so a place right under you is no use: step to the next one
+        off := (q.x - spot.x) ** 2 + (q.z - spot.z) ** 2
+        if (off < 144 && AfReturn(spot)) {
+            AfSet("idle")
+            return
+        }
+    }
+    if (AfAutoStart && AfGoneAt && now - AfGoneAt >= 3000 && AfReturn())   ; no fishing prompt: walk to the water
+        return
+
     if ((AfState = "idle" || AfState = "wait" || AfState = "done") && AfAutoStart && !s.struggle && s.prompt && AfPromptKind(s.promptPtr) = 2) {
         if (!AfCastSeen)
             AfCastSeen := now
@@ -9232,21 +9330,22 @@ AfStep() {
 
 ; configs: the settings (never the on / off state: Autofish always starts off) and its key
 AfSaveTo(cfg) {
-    global AfCast, AfReel, AfAutoStart, AfNear, AfRadius, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfMarkRange, AfKey, AfStay
+    global AfCast, AfReel, AfAutoStart, AfNear, AfRadius, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfMarkRange, AfKey, AfStay, AfPresent
     cfg.autofish := {cast: AfCast ? 1 : 0, reel: AfReel ? 1 : 0, auto_start: AfAutoStart ? 1 : 0, near: AfNear ? 1 : 0
         , radius: AfRadius, mode: AfMode, spam_ms: AfSpamMs, recast_ms: AfRecastMs, react_ms: AfReactMs, wait_s: AfWaitS
-        , start_key: AfStartKey, start_hold: AfStartHold, mark_range: AfMarkRange, stay: AfStay ? 1 : 0}
+        , start_key: AfStartKey, start_hold: AfStartHold, mark_range: AfMarkRange, stay: AfStay ? 1 : 0, present: AfPresent ? 1 : 0}
     cfg.keybinds.af_key := AfKey
 }
 
 AfLoadFrom(cfg) {
-    global AfCast, AfReel, AfAutoStart, AfNear, AfRadius, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfMarkRange, AfKey, AfStay
+    global AfCast, AfReel, AfAutoStart, AfNear, AfRadius, AfMode, AfSpamMs, AfRecastMs, AfReactMs, AfWaitS, AfStartKey, AfStartHold, AfMarkRange, AfKey, AfStay, AfPresent
     global AfModeDDL, BtnK_Af
     a := (cfg.HasOwnProp("autofish") && IsObject(cfg.autofish)) ? cfg.autofish : {}
     kb := (cfg.HasOwnProp("keybinds") && IsObject(cfg.keybinds)) ? cfg.keybinds : {}
     g(n, d) => a.HasOwnProp(n) ? a.%n% : d
     AfCast := g("cast", 1) ? true : false
     AfStay := g("stay", 0) ? true : false
+    AfPresent := g("present", 0) ? true : false
     AfReel := true                                            ; always reels, always follows the fish (options removed)
     AfAutoStart := g("auto_start", 1) ? true : false
     AfNear := g("near", 1) ? true : false
@@ -9267,7 +9366,7 @@ AfLoadFrom(cfg) {
 }
 
 UPageAutofish(top) {
-    global UCY, URecLive, AfOn, AfStatus, AfAutoStart, AfCasts, AfCatches, AfStay
+    global UCY, URecLive, AfOn, AfStatus, AfAutoStart, AfCasts, AfCatches, AfStay, AfPresent
     URecLive := true
     UColumn(1, top)
     UCardBegin("c_af", "Autofish", Chr(0xE945))
@@ -9275,6 +9374,7 @@ UPageAutofish(top) {
     UStatusRow(AfOn ? AfStatus : "off", AfOn ? UAcc() : UCol("Muted"))
     UToggleRow("t_afstart", "Auto start", "", AfAutoStart, AfFlip.Bind("AfAutoStart"))
     UToggleRow("t_afstay", "Auto go back to fishing spot", "", AfStay, AfFlip.Bind("AfStay"))
+    UToggleRow("t_afpresent", "Auto open fish present", "", AfPresent, AfFlip.Bind("AfPresent"))
     UInfoRow("", "Casts / catches", AfCasts " / " AfCatches, UCol("Text2"))
     UCardEnd()
     return UCY
