@@ -675,7 +675,7 @@ p5b := MainGui.Add("Text", "x104 y120 w300 c0xD98484 BackgroundTrans", "Version:
 p5d := MainGui.Add("Text", "x104 y150 w300 h66 c0xD98484 BackgroundTrans", "Full movement macro for Evade. AutoHotkey v2. Report bugs in the Discord server.")
 p5patchHeader := MainGui.Add("Text", "x104 y228 w300 c0xD98484 BackgroundTrans", "── PATCH NOTES ──")
 p5patchHeader.SetFont("s9 Bold")
-p5patch := MainGui.Add("Text", "x104 y252 w300 h236 c0xD98484 BackgroundTrans", "v2.5`n+ Health and streak widget`n+ Team list shows who is down, dead or revived`n+ New downed teammate marker`n+ Display names in the team list`n+ Smoother kill feed`n+ Auto lagswitch before landing (experimental)`n+ Landing marker works on ramps, stairs and roofs`n+ Fixed auto bhop`n+ Ticket indicator")
+p5patch := MainGui.Add("Text", "x104 y252 w300 h236 c0xD98484 BackgroundTrans", "v2.5`n+ Health and streak widget`n+ Team list shows who is down, dead or revived`n+ New downed teammate marker`n+ Display names in the team list`n+ Smoother kill feed`n+ Auto lagswitch before landing (experimental)`n+ Landing marker works on ramps, stairs and roofs`n+ Fixed auto bhop`n+ Ticket indicator`n+ Winter mode: freeze tag and exploding present")
 p5e := MainGui.Add("Text", "x104 y492 w300 c0xD98484 BackgroundTrans", "── SOCIALS ──")
 p5f := MainGui.Add("Text", "x104 y517 w300 c0xD98484 BackgroundTrans", "TikTok: yoshimixu3")
 p5g := MainGui.Add("Text", "x104 y542 w300 c0xD98484 BackgroundTrans", "DC Server: https://discord.gg/r95ZjED2js")
@@ -821,6 +821,8 @@ ConfigText() {
         vitals: IndCfgToObj("vitals", VtCfg, VtSpec, VtColSpec),
         tickets: IndCfgToObj("tickets", TkCfg, TkSpec, TkColSpec),
         objectives: IndCfgToObj("objectives", OjCfg, OjSpec, OjColSpec),
+        freeze: IndCfgToObj("freeze", FtCfg, FtSpec, FtColSpec),
+        present: IndCfgToObj("present", EpCfg, EpSpec, EpColSpec),
         subtabs: NLSubObj(),
         hud_style: {border: HudBorderIdx, grad: HudGradIdx, compact: HudCompact ? 1 : 0, keys: HudShowKeys ? 1 : 0, style: HudStyleIdx, scale: HudScale},
         macros: {
@@ -1174,6 +1176,8 @@ LoadConfigInner() {
     VtCfgLoad(config)
     TkCfgLoad(config)
     OjCfgLoad(config)
+    FtCfgLoad(config)
+    EpCfgLoad(config)
     IndMemFromConfig()
     NLSubLoad(config)
     SPLogoIdx := config.HasOwnProp("logo_grad") ? Max(1, Min(10, Integer(config.logo_grad))) : 1
@@ -1526,6 +1530,8 @@ ResetDefaults(*) {
     VtCfgReset()
     TkCfgReset()
     OjCfgReset()
+    FtCfgReset()
+    EpCfgReset()
     HudBorderIdx := 3, HudGradIdx := 1, HudCompact := false, HudShowKeys := false, HudStyleIdx := 1, HudScale := 100
     VigSoundIdx := 1, VigSoundFile := "", VigMulti := [], BurstSyncSound := false, BurstSyncPill := true
     SPLogoIdx := 1
@@ -15119,6 +15125,11 @@ SPPageIndicators()
         case 10:
             SPSection("Objectives indicator")
             SPRowsObjectives()
+        case 11:
+            SPSection("Freeze tag")
+            SPRowsFreeze()
+            SPSection("Exploding present")
+            SPRowsPresent()
         default:
             SPSection("Landing indicator")
             SPRowsLanding()
@@ -15143,14 +15154,14 @@ SPPageLive()
 ; terrain the floor is a guess from where you last stood and the marker looks faint and dashed).
 
 ; ===== build-dependent values: everything that can break when Roblox updates is in this section =====
-; Offsets read on 2026-12-21 for the Roblox build below. Anything marked MEASURED was measured in the game, not dumped.
+; Offsets read on 2026-12-25 for the Roblox build below (same module size and same FakeDataModel_Pointer as the 2026-12-21 build; the dumper could not re-find Instance_Parent, Camera_Position/Rotation and GuiObject_Text this time, so those keep their old values unverified). Anything marked MEASURED was measured in the game, not dumped.
 ; After a Roblox update the indicators stay off until this section is replaced with the new build's values.
-Global LiBuild := "version-c1f9d027352b4852"
+Global LiBuild := "version-52ce6b53b208434f"
 Global LiOff := Map("FakeDataModel_Pointer", 155243344, "FakeDataModel_RealDataModel", 504
     , "Instance_NameContainer", 104, "Instance_Name", 0, "Instance_Parent", 96, "Instance_ChildrenStart", 112, "Instance_ChildrenEnd", 8
     , "Instance_ClassDescriptor", 24, "Instance_ClassName", 8, "Player_LocalPlayer", 280, "Workspace_CurrentCamera", 1232
     , "GuiObject_Text", 2616, "Primitive_Size", 452, "BasePart_Primitive", 376, "BasePart_Transparency", 280, "Primitive_Position", 212, "Primitive_Rotation", 176
-    , "Camera_FieldOfView", 296, "Camera_Position", 228, "Camera_Rotation", 192, "Camera_ViewportSize", 708)  ; Camera_FieldOfView: FILL, dumper lost it this build (no 70deg default seen), 296 kept as placeholder
+    , "Camera_FieldOfView", 296, "Camera_Position", 228, "Camera_Rotation", 192, "Camera_ViewportSize", 708)  ; Camera_FieldOfView 296: found by the dumper on 2026-12-25 (guided)
 Global LiGravity := 51.0        ; MEASURED in Evade, studs per second squared
 Global GrRange := 94          ; MEASURED by you: the farthest the Grapple Hook reaches, in studs
 Global LiRootH := 2.75          ; MEASURED in Evade: a root part stands this far above a flat floor top
@@ -16783,6 +16794,8 @@ LiSync()
         LiLayerHide(MtLn)
         LiLayerHide(TkLn)
         LiLayerHide(OjLn)
+        LiLayerHide(FtLn)
+        LiLayerHide(EpLn)
         LiMemDetach()
         LiHistReset()
         LiSay("Off.")
@@ -17208,6 +17221,7 @@ NLPageIndicators(x, y)
         case 8: NLPageVitals(x, y)
         case 9: NLPageTickets(x, y)
         case 10: NLPageObjectives(x, y)
+        case 11: NLPageWinter(x, y)
         default: NLPageLanding(x, y)
     }
 }
@@ -17256,6 +17270,8 @@ LiShutdown(*)
     LiLayerFree(MtLn, true)
     LiLayerFree(TkLn, true)
     LiLayerFree(OjLn, true)
+    LiLayerFree(FtLn, true)
+    LiLayerFree(EpLn, true)
     if (LiG)
         DllCall(Gp_GdipDeleteGraphics, "Ptr", LiG)
     if (LiBmp)
@@ -17919,8 +17935,8 @@ SPTips["t_gr_reduce"] := "Turns off pulses and moving dashes."
 SPTips["b_gr_prev"] := "Shows the line for a few seconds."
 
 ; indicators: the Speed, Round and Teammates sub tabs. All display only. The speed widget is one of the macro's own draggable widgets (WH["speed"]).
-Global IndSubs := ["Landing", "Grapple", "Speed", "Round", "Teammates", "Special round", "Kill feed", "Health", "Tickets", "Objectives"]
-Global IndSubsShort := ["Landing", "Grapple", "Speed", "Round", "Team", "Special", "Feed", "Health", "Tickets", "Goals"]
+Global IndSubs := ["Landing", "Grapple", "Speed", "Round", "Teammates", "Special round", "Kill feed", "Health", "Tickets", "Objectives", "Winter"]
+Global IndSubsShort := ["Landing", "Grapple", "Speed", "Round", "Team", "Special", "Feed", "Health", "Tickets", "Goals", "Winter"]
 
 ; ----- speed -----
 ; Horizontal speed (or total speed) from the same position samples the landing indicator reads: the newest sample against the oldest one within 120 ms.
@@ -18356,10 +18372,10 @@ SpApplyStyle() => IndApplySize("speed")
 SpRedraw() => IndRedraw("speed")
 
 ; ----- shared by the three widgets: size, place, toggle, preview, draw loop, config -----
-Global IndIds := ["speed", "round", "mates", "special", "feed", "vitals", "tickets", "objectives"]
+Global IndIds := ["speed", "round", "mates", "special", "feed", "vitals", "tickets", "objectives", "freeze", "present"]
 Global IndPrev := Map(), IndPlaceAt := Map(), IndRenderAt := Map(), IndPollAt := Map()
 ; where each widget sits by default: [across the window, down the window, extra pixels across, extra pixels down]
-Global IndAnchors := Map("speed", [0.5, 1.0, 0, -150], "round", [0.5, 0.0, 0, 110], "mates", [0.0, 0.0, 24, 220], "special", [0.5, 0.0, 0, 170], "feed", [1.0, 0.0, -24, 260], "vitals", [0.0, 1.0, 24, -170], "tickets", [1.0, 0.0, -24, 110], "objectives", [1.0, 0.0, -24, 186])
+Global IndAnchors := Map("speed", [0.5, 1.0, 0, -150], "round", [0.5, 0.0, 0, 110], "mates", [0.0, 0.0, 24, 220], "special", [0.5, 0.0, 0, 170], "feed", [1.0, 0.0, -24, 260], "vitals", [0.0, 1.0, 24, -170], "tickets", [1.0, 0.0, -24, 110], "objectives", [1.0, 0.0, -24, 186], "freeze", [0.5, 0.0, 0, 236], "present", [0.5, 0.0, 0, 330])
 
 IndPreviewing(id) => IndPrev.Get(id, 0) > A_TickCount
 
@@ -18392,6 +18408,8 @@ IndSize(id)
         case "feed": return [300, 40]
         case "tickets": return [246, 66]
         case "objectives": return [246, 66]
+        case "freeze": return [246, 80]
+        case "present": return [246, 66]
     }
     return [252, 74]
 }
@@ -18625,6 +18643,8 @@ IndTick(now, bg := false)
             case "vitals": VtPoll(now), IsObject(wd.gui) && IndSetVisible(wd, VtWant())
             case "tickets": TkPoll(now)
             case "objectives": OjPoll(now)
+            case "freeze": FtPoll(now)
+            case "present": EpPoll(now)
         }
         LiProfAdd(id " reading", t1)
         if (IsObject(wd.gui) && !LagFxBusy() && DllCall("IsWindowVisible", "Ptr", wd.gui.Hwnd) && now - IndRenderAt.Get(id, 0) >= IndRenderGap(id)) {
@@ -18652,17 +18672,19 @@ MkTick()                                   ; (a thin wrapper: times the real fun
 
 MkTickRun()
 {
-    global IndLive, MkPeriod, MkTotal, MkRuns, MkCost, WH, MtCfg, TkCfg, MtLn, TkLn, TkList, OjCfg, OjList, OjLn
+    global IndLive, MkPeriod, MkTotal, MkRuns, MkCost, WH, MtCfg, TkCfg, MtLn, TkLn, TkList, OjCfg, OjList, OjLn, FtCfg, FtList, FtLn, EpCfg, EpList, EpLn
     Critical
     if (!MkPeriod)
         return
     mt := IndLive && (WH["mates"].on || IndPreviewing("mates")) && MtCfg["pointer"]
     tk := IndLive && (WH["tickets"].on || IndPreviewing("tickets")) && TkCfg["pointer"]
     oj := IndLive && (WH["objectives"].on || IndPreviewing("objectives")) && OjCfg["pointer"]
-    if (mt || tk || oj) {
+    ft := IndLive && (WH["freeze"].on || IndPreviewing("freeze")) && FtCfg["pointer"]
+    ep := IndLive && (WH["present"].on || IndPreviewing("present")) && EpCfg["pointer"]
+    if (mt || tk || oj || ft || ep) {
         hwnd := LiGameWnd()
         if (!hwnd || DllCall("GetForegroundWindow", "Ptr") != hwnd)
-            mt := false, tk := false, oj := false
+            mt := false, tk := false, oj := false, ft := false, ep := false
     }
     if (!mt)
         LiLayerHide(MtLn)
@@ -18670,8 +18692,12 @@ MkTickRun()
         LiLayerHide(TkLn)
     if (!oj)
         LiLayerHide(OjLn)
+    if (!ft)
+        LiLayerHide(FtLn)
+    if (!ep)
+        LiLayerHide(EpLn)
     want := 100
-    if (mt || tk || oj) {
+    if (mt || tk || oj || ft || ep) {
         t0 := LiNow()
         try {
             if (mt)
@@ -18680,6 +18706,10 @@ MkTickRun()
                 TkMarker(t0, TkList, TkLn, TkCfg, "Destiny tickets", TkColor)
             if (oj)
                 TkMarker(t0, OjList, OjLn, OjCfg, "Destiny objectives", OjColor)
+            if (ft)
+                TkMarker(t0, FtList, FtLn, FtCfg, "Destiny freeze tag", FtColor)
+            if (ep)
+                TkMarker(t0, EpList, EpLn, EpCfg, "Destiny present", EpColor)
             took := LiNow() - t0
             MkTotal += took, MkRuns++
             MkCost := MkCost * 0.9 + took * 0.1
@@ -18723,6 +18753,8 @@ IndRenderGap(id)
         case "special": return A_TickCount - SrShownAt < 500 ? 33 : 250
         case "tickets": return 300
         case "objectives": return 300
+        case "freeze": return 300
+        case "present": return 200
     }
     return 100
 }
@@ -21126,7 +21158,7 @@ TkMarker(now, list, ln, cfg, title, colorOf)
     }
     marks := [], x0 := cl.w, y0 := cl.h, x1 := 0, y1 := 0
     for e in list {
-        if (e.kind = "elf" && (p := LiPrimPos(e.prim, e.pos)))        ; it moves, so its place is read again for every frame
+        if (e.HasOwnProp("prim") && e.prim && (p := LiPrimPos(e.prim, e.pos)))        ; it moves, so its place is read again for every frame
             e.pos := p
         s := LiToScreen(cam, cl, e.pos[1], e.pos[2] + 2, e.pos[3])
         if (!IsObject(s))
@@ -21495,6 +21527,381 @@ NLPageObjectives(x, y)
     NLRowsHudStyle(WH["objectives"], OjBorderSel, OjGradSel, "oj")
 }
 
+; ----- winter modes: freeze tag and exploding present -----
+; Freeze tag (dump of place 70944249669056, 2026-12-25): the leaderboard has a Taggers section next to PlayerTeam, with one row per tagger, and a frozen
+; player's character holds a MeshPart named IceCube. Exploding present (place 121187466233357): the player who holds it has a Tool model in Workspace.Rigs
+; with presentribbon and a HolderHighlight inside. The dump shows no countdown text for the present, so the time held is counted here.
+; Every name is data from those dumps and may change with a game update.
+Global FtCfg := Map()
+Global FtSpec := [["pointer", 1, 0, 1], ["showsurv", 1, 0, 1], ["showtag", 1, 0, 1], ["showice", 1, 0, 1], ["team", 1, 0, 1], ["names", 0, 0, 1], ["mdist", 0, 0, 1], ["dist", 1, 0, 1]]
+Global FtColSpec := [["csurv", "5EE08C"], ["ctag", "F05F5F"], ["cice", "6FC3FF"]]
+Global FtTaggerRows := "Shared/Popups/Leaderboard/Center/LeaderboardSet/Taggers/Frame/Frame/ScrollingFrame/Frame"
+Global FtState := {active: false, surv: 0, tag: 0, ice: 0, near: "", nearD: "", me: ""}, FtAt := 0
+Global FtList := [], FtLn := LiLayerNew()
+IndDefaults(FtCfg, FtSpec, FtColSpec)
+
+Global EpCfg := Map()
+Global EpSpec := [["pointer", 1, 0, 1], ["names", 1, 0, 1], ["mdist", 1, 0, 1], ["target", 1, 0, 1]]
+Global EpColSpec := [["cpres", "FFC94A"]]
+Global EpState := {holder: "", mine: false, since: 0, passes: 0, near: "", nearD: ""}, EpAt := 0
+Global EpList := [], EpLn := LiLayerNew()
+IndDefaults(EpCfg, EpSpec, EpColSpec)
+
+; a person on a green ring
+TkArt["ft_survivor"] := [
+    ["disc", 0xFF5EE08C, 0, 0, 46, 46],
+    ["disc", 0xFF1E1A2E, 0, 0, 40, 40],
+    ["disc", 0xFFFFFFFF, 0, -13, 12, 12],
+    ["poly", 0xFFFFFFFF, [-22, 28, -20, 10, -9, 2, 9, 2, 20, 10, 22, 28]]
+]
+; a star on a red ring
+TkArt["ft_tagger"] := [
+    ["disc", 0xFFF05F5F, 0, 0, 46, 46],
+    ["disc", 0xFF1E1A2E, 0, 0, 40, 40],
+    ["poly", 0xFFF05F5F, [0, -34, 9, -12, 32, -11, 14, 5, 20, 28, 0, 15, -20, 28, -14, 5, -32, -11, -9, -12]]
+]
+; a snowflake on an ice-blue ring
+TkArt["ft_frozen"] := [
+    ["disc", 0xFF6FC3FF, 0, 0, 46, 46],
+    ["disc", 0xFF1E1A2E, 0, 0, 40, 40],
+    ["line", 0xFFBFE3FF, 6, [-27, 0, 27, 0]],
+    ["line", 0xFFBFE3FF, 6, [-14, -24, 14, 24]],
+    ["line", 0xFFBFE3FF, 6, [-14, 24, 14, -24]]
+]
+; a wrapped box with a bow on a gold ring
+TkArt["ep_present"] := [
+    ["disc", 0xFFFFC94A, 0, 0, 46, 46],
+    ["disc", 0xFF1E1A2E, 0, 0, 40, 40],
+    ["poly", 0xFFF05F5F, [-20, -4, 20, -4, 20, 24, -20, 24]],
+    ["poly", 0xFFFF8A8A, [-24, -14, 24, -14, 24, -4, -24, -4]],
+    ["poly", 0xFFFFC94A, [-4, -14, 4, -14, 4, 24, -4, 24]],
+    ["loop", 0xFFFFC94A, 5, [0, -14, -13, -27, -3, -29]],
+    ["loop", 0xFFFFC94A, 5, [0, -14, 13, -27, 3, -29]]
+]
+TkArt["ep_target"] := TkArt["ft_survivor"]
+
+FtCfgLoad(config)
+{
+    global FtCfg, FtSpec, FtColSpec
+    on := IndCfgFromObj(FtCfg, FtSpec, FtColSpec, config, "freeze")
+    IndApplySize("freeze")
+    WHudSet("freeze", on)
+    LiSync()
+}
+
+FtCfgReset()
+{
+    global FtCfg, FtSpec, FtColSpec
+    IndDefaults(FtCfg, FtSpec, FtColSpec)
+    IndApplySize("freeze")
+    WHudSet("freeze", false)
+    LiSync()
+}
+
+EpCfgLoad(config)
+{
+    global EpCfg, EpSpec, EpColSpec
+    on := IndCfgFromObj(EpCfg, EpSpec, EpColSpec, config, "present")
+    IndApplySize("present")
+    WHudSet("present", on)
+    LiSync()
+}
+
+EpCfgReset()
+{
+    global EpCfg, EpSpec, EpColSpec
+    IndDefaults(EpCfg, EpSpec, EpColSpec)
+    IndApplySize("present")
+    WHudSet("present", false)
+    LiSync()
+}
+
+FtColor(kind)
+{
+    global FtCfg
+    return LiHex(kind = "ft_tagger" ? FtCfg["ctag"] : kind = "ft_frozen" ? FtCfg["cice"] : FtCfg["csurv"])
+}
+
+EpColor(kind)
+{
+    global EpCfg
+    return kind = "ep_target" ? [94, 224, 140] : LiHex(EpCfg["cpres"])
+}
+
+WtClock(sec) => Format("{}:{:02}", Integer(sec) // 60, Mod(Integer(sec), 60))
+
+; the place and the part pointer of a character's HumanoidRootPart; 0 when it cannot be read
+WtReadHrp(hrp)
+{
+    global LiOff
+    prim := hrp ? LiPtr(hrp + LiOff["BasePart_Primitive"]) : 0
+    b := prim ? LiRead(prim + LiOff["Primitive_Position"], 12) : 0
+    if (!b)
+        return 0
+    x := NumGet(b, 0, "Float"), y := NumGet(b, 4, "Float"), z := NumGet(b, 8, "Float")
+    return (Abs(x) < 100000 && Abs(y) < 100000 && Abs(z) < 100000) ? {pos: [x, y, z], prim: prim} : 0
+}
+
+WtDist(a, b) => (a && b) ? Sqrt((a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2 + (a[3] - b[3]) ** 2) : ""
+
+; Freeze tag: every other player is a tagger (a row in the Taggers section), frozen (an IceCube in the character) or a survivor.
+; Outside a freeze tag round the Taggers section does not exist, so nothing is listed.
+FtPoll(now)
+{
+    global FtCfg, FtState, FtList, FtAt, FtTaggerRows, LiWS, LiName, LiPrim
+    if (now - FtAt < 250)
+        return
+    FtAt := now
+    chars := LiWS ? LiChild(LiWS, "Players") : 0
+    cont := GmNode(FtTaggerRows)
+    tagset := Map()
+    for r in (cont ? LiKids(cont) : [])
+        tagset[LiNameOf(r)] := 1
+    ; the leaderboard fills in late; a tagger holds a sword Tool (with a Detail model) in Workspace.Rigs from the start of the round
+    rigs := LiWS ? LiChild(LiWS, "Rigs") : 0
+    for r in (rigs ? LiKids(rigs) : []) {
+        tool := LiFind(r, "Tool")
+        if (tool && LiFind(tool, "Detail"))
+            tagset[LiNameOf(r)] := 1
+    }
+    if (!chars || !tagset.Count) {
+        FtState := {active: false, surv: 0, tag: 0, ice: 0, near: "", nearD: "", me: ""}
+        FtList := []
+        return
+    }
+    real := GmPlayerNames()
+    me := LiPrim ? LiReadPos() : 0
+    list := [], surv := 0, tag := 0, ice := 0, near := "", nearD := "", myRole := ""
+    for ch in LiKids(chars) {
+        nm := LiNameOf(ch)
+        if (nm = "" || !real.Has(nm))
+            continue
+        frozen := false, hrp := 0
+        for k in LiKids(ch) {
+            kn := LiNameOf(k)
+            if (kn = "IceCube")
+                frozen := true
+            else if (kn = "HumanoidRootPart")
+                hrp := k
+        }
+        role := tagset.Has(nm) ? "tag" : frozen ? "ice" : "surv"
+        if (role = "tag")
+            tag++
+        else if (role = "ice")
+            ice++
+        else
+            surv++
+        if (nm == LiName) {
+            myRole := role
+            continue
+        }
+        at := WtReadHrp(hrp)
+        if (!at)
+            continue
+        dist := WtDist(at.pos, me)
+        if (role = "tag" && dist != "" && (nearD = "" || dist < nearD))
+            near := nm, nearD := dist
+        if (role = "tag" ? FtCfg["showtag"] : role = "ice" ? FtCfg["showice"] : FtCfg["showsurv"])
+            list.Push({role: role, pos: at.pos, prim: at.prim, kind: role = "tag" ? "ft_tagger" : role = "ice" ? "ft_frozen" : "ft_survivor"
+                , name: nm (role = "ice" ? " (frozen)" : role = "tag" ? " (tagger)" : ""), dist: dist})
+    }
+    ; team based: a tagger sees survivors and frozen players, a survivor (free or frozen) sees taggers and the frozen teammates
+    if (FtCfg["team"] && myRole != "") {
+        keep := []
+        for e in list {
+            if (myRole = "tag" ? e.role != "tag" : e.role != "surv")
+                keep.Push(e)
+        }
+        list := keep
+    }
+    FtList := list
+    FtState := {active: true, surv: surv, tag: tag, ice: ice, near: near, nearD: nearD, me: myRole}
+}
+
+FtShown()
+{
+    global FtState
+    if (!IndPreviewing("freeze"))
+        return FtState
+    return {active: true, surv: 5, tag: 2, ice: 3, near: "Alex", nearD: 20 + Mod(A_TickCount, 3000) / 50, me: "surv"}
+}
+
+WHudDrawFreeze(W, H)
+{
+    global FtCfg, NLFontSm
+    d := FtShown()
+    f := IndFont(20)
+    cols := [LiHex(FtCfg["csurv"]), LiHex(FtCfg["cice"]), LiHex(FtCfg["ctag"])]
+    kinds := ["ft_survivor", "ft_frozen", "ft_tagger"], nums := [d.surv, d.ice, d.tag], labels := ["SURVIVORS", "FROZEN", "TAGGERS"]
+    for i, kind in kinds {
+        gx := 12 + (i - 1) * 78, c := cols[i]
+        TkIcon(kind, gx + 12, 19, 24)
+        NLText(String(nums[i]), gx + 30, 0, NLC(c[1], c[2], c[3]), f, 44, 38, 0, 1)
+        NLText(labels[i], gx + 4, 35, NLC(c[1], c[2], c[3], 190), NLFontSm, 72, 18, 0, 1)
+    }
+    if (!d.active)
+        txt := "waits for a freeze tag round"
+    else if (FtCfg["dist"] && d.near != "" && d.nearD != "")
+        txt := "nearest tagger " Round(d.nearD) " studs"
+    else
+        txt := d.me = "tag" ? "you are a tagger" : d.me = "ice" ? "you are frozen" : d.me = "surv" ? "you are a survivor" : "round running"
+    NLText(txt, 14, H - 24, SPCol(d.active ? "Text2" : "Muted"), NLFontSm, W - 28, 20, 0, 1)
+}
+
+; Exploding present: who holds it (the rig with a present Tool), since when, and how often it was passed. When you hold it, the nearest player is marked.
+EpPoll(now)
+{
+    global EpCfg, EpState, EpList, EpAt, LiWS, LiName, LiPrim
+    if (now - EpAt < 350)
+        return
+    EpAt := now
+    rigs := LiWS ? LiChild(LiWS, "Rigs") : 0
+    holder := ""
+    for r in (rigs ? LiKids(rigs) : []) {
+        tool := LiChild(r, "Tool")
+        if (tool && (LiFind(tool, "presentribbon") || LiFind(tool, "HolderHighlight"))) {
+            holder := LiNameOf(r)
+            break
+        }
+    }
+    since := EpState.since, passes := EpState.passes
+    if (holder != EpState.holder) {
+        since := holder = "" ? 0 : now
+        passes := (holder = "" || EpState.holder = "") ? 0 : passes + 1
+    }
+    mine := holder != "" && holder == LiName
+    chars := LiWS ? LiChild(LiWS, "Players") : 0
+    me := LiPrim ? LiReadPos() : 0
+    list := [], near := "", nearD := ""
+    if (holder != "" && !mine && chars && EpCfg["pointer"]) {
+        ch := LiFind(chars, holder)
+        at := ch ? WtReadHrp(LiFind(ch, "HumanoidRootPart")) : 0
+        if (at)
+            list.Push({pos: at.pos, prim: at.prim, kind: "ep_present", name: holder " has the present", dist: WtDist(at.pos, me)})
+    }
+    if (mine && chars) {
+        real := GmPlayerNames()
+        best := 0
+        for ch in LiKids(chars) {
+            nm := LiNameOf(ch)
+            if (nm = "" || nm == LiName || !real.Has(nm))
+                continue
+            at := WtReadHrp(LiFind(ch, "HumanoidRootPart"))
+            if (!at)
+                continue
+            dist := WtDist(at.pos, me)
+            if (dist != "" && (nearD = "" || dist < nearD))
+                near := nm, nearD := dist, best := {pos: at.pos, prim: at.prim, kind: "ep_target", name: nm " (pass to)", dist: dist}
+        }
+        if (best && EpCfg["target"] && EpCfg["pointer"])
+            list.Push(best)
+    }
+    EpList := list
+    EpState := {holder: holder, mine: mine, since: since, passes: passes, near: near, nearD: nearD}
+}
+
+EpShown()
+{
+    global EpState
+    if (!IndPreviewing("present"))
+        return {holder: EpState.holder, mine: EpState.mine, held: EpState.since ? (A_TickCount - EpState.since) / 1000 : 0, passes: EpState.passes, near: EpState.near, nearD: EpState.nearD}
+    ph := Mod(A_TickCount, 12000) / 1000
+    return {holder: "Alex", mine: ph >= 6, held: Mod(ph, 6) + 2, passes: 3, near: "Sam", nearD: 20 + Mod(A_TickCount, 3000) / 50}
+}
+
+WHudDrawPresent(W, H)
+{
+    global EpCfg, NLFontSm
+    d := EpShown()
+    c := d.mine ? [240, 95, 95] : LiHex(EpCfg["cpres"])
+    tint := NLC(c[1], c[2], c[3])
+    TkIcon("ep_present", 24, 20, 28)
+    if (d.holder = "") {
+        NLText("no present", 44, 0, SPCol("Muted"), IndFont(15), W - 60, 38, 0, 1)
+        NLText("waits for an exploding present round", 14, H - 24, SPCol("Muted"), NLFontSm, W - 28, 20, 0, 1)
+        return
+    }
+    NLText(d.mine ? "YOU HAVE IT" : d.holder, 44, 0, tint, IndFont(15), W - 130, 38, 0, 1)
+    NLText(WtClock(d.held), W - 82, 0, tint, IndFont(20), 70, 38, 2, 1)
+    if (d.mine)
+        txt := d.near != "" ? "pass to " d.near "   " Round(d.nearD) " studs" : "pass it before the timer runs out"
+    else
+        txt := "held " WtClock(d.held) "   passed " d.passes "x"
+    NLText(txt, 14, H - 24, SPCol("Text2"), NLFontSm, W - 28, 20, 0, 1)
+}
+
+SPRowsFreeze()
+{
+    global FtCfg, WH, FtBorderSel, FtGradSel
+    SPToggleRow("t_ft_on", "Freeze tag indicator", WH["freeze"].on, IndToggle.Bind("freeze"), true)
+    SPToggleRow("t_ft_ptr", "ESP on players", FtCfg["pointer"], IndFlip.Bind(FtCfg, "pointer", "freeze"), true)
+    SPToggleRow("t_ft_surv", "ESP: survivors", FtCfg["showsurv"], IndFlip.Bind(FtCfg, "showsurv", "freeze"), true)
+    SPToggleRow("t_ft_tag", "ESP: taggers", FtCfg["showtag"], IndFlip.Bind(FtCfg, "showtag", "freeze"), true)
+    SPToggleRow("t_ft_ice", "ESP: frozen players", FtCfg["showice"], IndFlip.Bind(FtCfg, "showice", "freeze"), true)
+    SPToggleRow("t_ft_team", "Team based (hide my own team)", FtCfg["team"], IndFlip.Bind(FtCfg, "team", "freeze"), true)
+    SPToggleRow("t_ft_names", "Names on the icons", FtCfg["names"], IndFlip.Bind(FtCfg, "names", "freeze"), true)
+    SPToggleRow("t_ft_mdist", "Studs on the icons", FtCfg["mdist"], IndFlip.Bind(FtCfg, "mdist", "freeze"), true)
+    SPToggleRow("t_ft_dist", "Distance to the nearest tagger", FtCfg["dist"], IndFlip.Bind(FtCfg, "dist", "freeze"), true)
+    SPSwatchRow("c_ft_surv", "Survivor color", FtCfg["csurv"], IndPick.Bind(FtCfg, "csurv", "Pick Survivor Color", "freeze"))
+    SPSwatchRow("c_ft_tag", "Tagger color", FtCfg["ctag"], IndPick.Bind(FtCfg, "ctag", "Pick Tagger Color", "freeze"))
+    SPSwatchRow("c_ft_ice", "Frozen color", FtCfg["cice"], IndPick.Bind(FtCfg, "cice", "Pick Frozen Color", "freeze"))
+    SPRowsHudStyle(WH["freeze"], FtBorderSel, FtGradSel, "ft")
+    SPButtonRow("b_ft_place", "Back to the default place", "Reset", IndResetPlace.Bind("freeze"))
+    SPButtonRow("b_ft_prev", "Show it for a moment", "Preview", IndPreview.Bind("freeze"))
+    SPParaCard("Freeze tag only: counts free, frozen and tagger players and marks each one on screen.", 48)
+}
+
+SPRowsPresent()
+{
+    global EpCfg, WH, EpBorderSel, EpGradSel
+    SPToggleRow("t_ep_on", "Exploding present indicator", WH["present"].on, IndToggle.Bind("present"), true)
+    SPToggleRow("t_ep_ptr", "ESP on the holder", EpCfg["pointer"], IndFlip.Bind(EpCfg, "pointer", "present"), true)
+    SPToggleRow("t_ep_target", "Mark the nearest player when I hold it", EpCfg["target"], IndFlip.Bind(EpCfg, "target", "present"), true)
+    SPToggleRow("t_ep_names", "Names on the icons", EpCfg["names"], IndFlip.Bind(EpCfg, "names", "present"), true)
+    SPToggleRow("t_ep_mdist", "Studs on the icons", EpCfg["mdist"], IndFlip.Bind(EpCfg, "mdist", "present"), true)
+    SPSwatchRow("c_ep_pres", "Present color", EpCfg["cpres"], IndPick.Bind(EpCfg, "cpres", "Pick Present Color", "present"))
+    SPRowsHudStyle(WH["present"], EpBorderSel, EpGradSel, "ep")
+    SPButtonRow("b_ep_place", "Back to the default place", "Reset", IndResetPlace.Bind("present"))
+    SPButtonRow("b_ep_prev", "Show it for a moment", "Preview", IndPreview.Bind("present"))
+    SPParaCard("Exploding present only: shows who holds it and for how long.", 48)
+}
+
+NLPageWinter(x, y)
+{
+    global FtCfg, EpCfg, WH
+    bw := NLBoxW(), rx := x + bw + 8
+    NLGroup("Freeze tag", x, y, bw, 394)
+    NLToggleRow("t_ft_on", "Freeze tag indicator", WH["freeze"].on, IndToggle.Bind("freeze"))
+    NLToggleRow("t_ft_ptr", "ESP on players", FtCfg["pointer"], IndFlip.Bind(FtCfg, "pointer", "freeze"))
+    NLToggleRow("t_ft_surv", "ESP: survivors", FtCfg["showsurv"], IndFlip.Bind(FtCfg, "showsurv", "freeze"))
+    NLToggleRow("t_ft_tag", "ESP: taggers", FtCfg["showtag"], IndFlip.Bind(FtCfg, "showtag", "freeze"))
+    NLToggleRow("t_ft_ice", "ESP: frozen players", FtCfg["showice"], IndFlip.Bind(FtCfg, "showice", "freeze"))
+    NLToggleRow("t_ft_team", "Team based", FtCfg["team"], IndFlip.Bind(FtCfg, "team", "freeze"))
+    NLToggleRow("t_ft_names", "Names on the icons", FtCfg["names"], IndFlip.Bind(FtCfg, "names", "freeze"))
+    NLToggleRow("t_ft_mdist", "Studs on the icons", FtCfg["mdist"], IndFlip.Bind(FtCfg, "mdist", "freeze"))
+    NLToggleRow("t_ft_dist", "Nearest tagger", FtCfg["dist"], IndFlip.Bind(FtCfg, "dist", "freeze"))
+    NLSwatchRow("c_ft_surv", "Survivor", FtCfg["csurv"], IndPick.Bind(FtCfg, "csurv", "Pick Survivor Color", "freeze"))
+    NLSwatchRow("c_ft_tag", "Tagger", FtCfg["ctag"], IndPick.Bind(FtCfg, "ctag", "Pick Tagger Color", "freeze"))
+    NLSwatchRow("c_ft_ice", "Frozen", FtCfg["cice"], IndPick.Bind(FtCfg, "cice", "Pick Frozen Color", "freeze"))
+    NLButtonRow("b_ft_place", "Default place", IndResetPlace.Bind("freeze"))
+    NLButtonRow("b_ft_prev", "Preview", IndPreview.Bind("freeze"))
+    NLGroup("Exploding present", rx, y, bw, 288)
+    NLToggleRow("t_ep_on", "Present indicator", WH["present"].on, IndToggle.Bind("present"))
+    NLToggleRow("t_ep_ptr", "ESP on the holder", EpCfg["pointer"], IndFlip.Bind(EpCfg, "pointer", "present"))
+    NLToggleRow("t_ep_target", "Mark nearest player", EpCfg["target"], IndFlip.Bind(EpCfg, "target", "present"))
+    NLToggleRow("t_ep_names", "Names on the icons", EpCfg["names"], IndFlip.Bind(EpCfg, "names", "present"))
+    NLToggleRow("t_ep_mdist", "Studs on the icons", EpCfg["mdist"], IndFlip.Bind(EpCfg, "mdist", "present"))
+    NLSwatchRow("c_ep_pres", "Present", EpCfg["cpres"], IndPick.Bind(EpCfg, "cpres", "Pick Present Color", "present"))
+    NLButtonRow("b_ep_place", "Default place", IndResetPlace.Bind("present"))
+    NLButtonRow("b_ep_prev", "Preview", IndPreview.Bind("present"))
+}
+
+SPTips["t_ft_on"] := "Freeze tag only: shows how many players are free, frozen and taggers."
+SPTips["t_ft_ptr"] := "Puts an icon on every player, with an arrow at the screen edge for the ones off screen."
+SPTips["t_ft_team"] := "As a tagger you see survivors and frozen players. As a survivor you see taggers and frozen teammates. Off shows everyone."
+SPTips["t_ep_on"] := "Exploding present only: shows who holds the present and for how long."
+SPTips["t_ep_target"] := "While you hold the present, the closest other player is marked so you can pass it."
+
 SPTips["t_oj_on"] := "Shows how many map objectives there are and how far the closest one is."
 SPTips["t_oj_ptr"] := "Puts an icon on each objective, with an arrow at the screen edge for the ones off screen."
 
@@ -21529,6 +21936,8 @@ WH["vitals"] := {id: "vitals", bg: true, border: true, scale: 100, bstyle: 0, gr
 WH["special"] := {id: "special", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 270, h: 46, on: false, custom: false, x: A_ScreenWidth // 2 - 135, y: 170, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 WH["tickets"] := {id: "tickets", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 246, h: 66, on: false, custom: false, x: A_ScreenWidth - 270, y: 110, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 WH["objectives"] := {id: "objectives", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 246, h: 66, maxh: 48 + 10 * 18, on: false, custom: false, x: A_ScreenWidth - 270, y: 186, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
+WH["freeze"] := {id: "freeze", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 246, h: 80, on: false, custom: false, x: A_ScreenWidth - 270, y: 236, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
+WH["present"] := {id: "present", bg: true, border: true, scale: 100, bstyle: 0, grad: 0, w: 246, h: 66, on: false, custom: false, x: A_ScreenWidth - 270, y: 330, gui: "", dc: 0, bmp: 0, g: 0, thru: true}
 Global SrBorderSel := HStyleBorderSelC(WH["special"]), SrGradSel := HStyleGradSelC(WH["special"])
 Global KfBorderSel := HStyleBorderSelC(WH["feed"]), KfGradSel := HStyleGradSelC(WH["feed"])
 Global VtBorderSel := HStyleBorderSelC(WH["vitals"]), VtGradSel := HStyleGradSelC(WH["vitals"])
@@ -21537,6 +21946,8 @@ Global RnBorderSel := HStyleBorderSelC(WH["round"]), RnGradSel := HStyleGradSelC
 Global MtBorderSel := HStyleBorderSelC(WH["mates"]), MtGradSel := HStyleGradSelC(WH["mates"])
 Global TkBorderSel := HStyleBorderSelC(WH["tickets"]), TkGradSel := HStyleGradSelC(WH["tickets"])
 Global OjBorderSel := HStyleBorderSelC(WH["objectives"]), OjGradSel := HStyleGradSelC(WH["objectives"])
+Global FtBorderSel := HStyleBorderSelC(WH["freeze"]), FtGradSel := HStyleGradSelC(WH["freeze"])
+Global EpBorderSel := HStyleBorderSelC(WH["present"]), EpGradSel := HStyleGradSelC(WH["present"])
 Global WHDrag := 0
 Global WIds := ["keys", "mbtn", "mouse", "strafer", "fps"], WSelIdx := 1
 
@@ -22105,6 +22516,8 @@ WHudDrawFrame(wd, preview)
         case "vitals": WHudDrawVitals(W, H)
         case "tickets": WHudDrawTickets(W, H)
         case "objectives": WHudDrawObjectives(W, H)
+        case "freeze": WHudDrawFreeze(W, H)
+        case "present": WHudDrawPresent(W, H)
     }
     SPKeyGradIdx := 0
 }
