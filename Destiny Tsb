@@ -8795,10 +8795,10 @@ AfStep() {
         AfStatus := MemoryMode ? "waiting for the game: " MemStatus : "Memory mode is off"
         return
     }
-    if (!WinActive(GAME_EXE) || IsMacrosLocked) {
+    if (!WinActive(GAME_EXE)) {                               ; (Macro Lock does not pause Autofish: it has its own switch)
         AfRelease()
         AfPaused := true
-        AfStatus := IsMacrosLocked ? "paused: macro lock" : "paused: Roblox is not the active window"
+        AfStatus := "paused: Roblox is not the active window"
         return
     }
     if (AfPaused) {                                           ; coming back from a pause (tabbed out, locked, game not ready): drop everything cached and start clean
