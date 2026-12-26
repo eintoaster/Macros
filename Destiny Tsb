@@ -9173,12 +9173,19 @@ AfStep() {
     else if (!AfGoneAt)
         AfGoneAt := now
     ; the prompt only shows while the spot is on screen: with the camera turned away, turn it (Right arrow) until the prompt appears
-    static blindAt := 0, turnAt := 0, turns := 0
+    static blindAt := 0, turnAt := 0, turns := 0, needCast := false, seenAt := 0
+    if (now - seenAt > 2000)                                  ; back from a tab-out / pause: start counting again
+        blindAt := 0, turns := 0
+    seenAt := now
+    if (AfState = "done")                                     ; a fight ended and E has not been pressed again yet
+        needCast := true
+    else if (AfState = "cast" || !ready)
+        needCast := false
     if (AfFishPrompt(s) || s.struggle || !AfAutoStart || AfState = "cast" || AfState = "hook" || AfState = "reel")
         blindAt := 0, turns := 0
     else if (!blindAt)
         blindAt := now
-    if (blindAt && now - blindAt >= (ready ? 25000 : 8000) && now - turnAt >= 450) {   ; rod out: a bite can take a while
+    if (blindAt && now - blindAt >= (!ready || needCast ? 5000 : 60000) && now - turnAt >= 450) {   ; line in the water: the game shows no prompt, so wait a full minute
         atSpot := ready
         if (!atSpot && (at := AfPos()))
             for q in AfSpotList()
