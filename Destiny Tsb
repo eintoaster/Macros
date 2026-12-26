@@ -9172,6 +9172,30 @@ AfStep() {
         AfGoneAt := 0
     else if (!AfGoneAt)
         AfGoneAt := now
+    ; the prompt only shows while the spot is on screen: with the camera turned away, turn it (Right arrow) until the prompt appears
+    static blindAt := 0, turnAt := 0, turns := 0
+    if (AfFishPrompt(s) || s.struggle || !AfAutoStart || AfState = "cast" || AfState = "hook" || AfState = "reel")
+        blindAt := 0, turns := 0
+    else if (!blindAt)
+        blindAt := now
+    if (blindAt && now - blindAt >= (ready ? 25000 : 8000) && now - turnAt >= 450) {   ; rod out: a bite can take a while
+        atSpot := ready
+        if (!atSpot && (at := AfPos()))
+            for q in AfSpotList()
+                if ((q.x - at.x) ** 2 + (q.z - at.z) ** 2 < 100) {
+                    atSpot := true
+                    break
+                }
+        if (atSpot) {
+            if (!turns)
+                AfLog("no prompt: turning the camera")
+            AfTap("right", 180)
+            turnAt := A_TickCount, AfFwd := 0                  ; walking re-measures which way W goes
+            AfSkip := []
+            if (++turns >= 20)                                ; more than a full circle: rest, then try again
+                blindAt := A_TickCount, turns := 0
+        }
+    }
     ; pushed back by a catch: a saved place is close, so step back after 0.3 s without the prompt instead of waiting the full 3 s
     static noE := 0
     if (!((AfState = "done") || (AfState = "idle" && !ready)) || s.struggle || AfFishPrompt(s))
