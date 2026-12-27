@@ -9221,9 +9221,43 @@ AfStep() {
         }
         return
     }
-    blocked := (q := AfPos()) && AfBadNear(q, 3)
-    if (blocked && !AfStay && !s.struggle)
-        AfStatus := "your line is blocked here: move a few studs"
+    ; standing on (or pushed back onto) a given-up place: never just stand there, walk to another one
+    blocked := (q := AfPos()) && AfBadNear(q, 2)
+    if (blocked && !s.struggle && (AfState = "idle" || AfState = "wait" || AfState = "done")) {
+        if (!AfStay)
+            AfStatus := "your line is blocked here: move a few studs"
+        else if (to := AfNearestSpot(q, 3)) {
+            AfLog("on a blocked place  ->  moving to " Round(to.x, 1) ", " Round(to.z, 1))
+            AfRelease()
+            AfTap("space", 60)
+            Sleep(500)
+            AfMove := {spot: to, until: A_TickCount + 15000}
+            AfSet("idle")
+            return
+        } else {
+            AfBadCast := [], blocked := false                 ; every place is given up: start over
+        }
+    }
+    ; safety: no cast, bite or catch for 50 s at the lake (whatever the reason) = go to another saved place
+    static liveAt := 0, liveSeen := 0, liveCasts := 0
+    if (!liveAt || now - liveSeen > 5000 || AfCasts != liveCasts || s.struggle || s.popup || AfBitePend || AfState = "reel" || AfState = "hook")
+        liveAt := now, liveCasts := AfCasts                   ; (a gap over 5 s = paused, present, walking away: start counting again)
+    liveSeen := now
+    if (AfStay && AfAutoStart && now - liveAt >= 50000 && (q := AfPos())) {
+        liveAt := now
+        to := AfNearestSpot(q, 4)
+        if (to && (AfFishPrompt(s) || (to.x - q.x) ** 2 + (to.z - q.z) ** 2 < 625)) {     ; still at the lake: a fishing prompt, or a saved place within 25 studs
+            AfSkip.Push({x: q.x, z: q.z, until: now + 120000})
+            AfLog("nothing cast for 50 s  ->  moving to " Round(to.x, 1) ", " Round(to.z, 1))
+            AfRelease()
+            AfTap("space", 60)
+            Sleep(500)
+            AfMove := {spot: to, until: A_TickCount + 15000}
+            AfSet("idle")
+            return
+        }
+        AfSkip := [], AfBadCast := []                        ; no other place to try: forget what was given up
+    }
     if (AfState = "reel")                                     ; only a real fight proves a place (a blocked line also has the rod out)
         AfLearnSpot(true)
     else if (AfFishPrompt(s))
