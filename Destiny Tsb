@@ -8246,6 +8246,8 @@ AfToggle(*) {
     global AfStuck
     AfStuck := 0
     AfFwd := 0, AfWalkAt := 0
+    global AfDry, AfBadCast, AfMove
+    AfDry := 0, AfBadCast := [], AfMove := 0
     AfMarksPrev := Map()
     AfAt := 0
     AfSet("idle")
@@ -8499,6 +8501,8 @@ AfRead() {
 ; Destiny TSB\autofish.log.
 Global AfStuck := 0, AfKnown := 0, AfSkip := [], AfGoneAt := 0, AfBestDist := 0, AfBestAt := 0, AfSeenAt := 0
 Global AfStay := false, AfFwd := 0, AfWalkAt := 0
+; blocked line (it hit the dock, a rock, ...): E presses from one place with no bite, places given up on, the walk away
+Global AfDry := 0, AfDryAt := 0, AfDryT := 0, AfBadCast := [], AfMove := 0
 Global AfPresent := false, AfPrAt := 0, AfPrTry := 0, AfPrClickAt := 0, AfPrSeen := 0
 Global AfPickLast := 0, AfTrace := [], AfPopLogAt := 0, AfGuiGone := false
 Global AfLastChg := 0, AfLastY := -1, AfLastG := -1, AfForceUntil := 0, AfForceAt := 0
@@ -8912,6 +8916,26 @@ AfLearnSpot(cast := false) {                                 ; cast: your line r
 }
 
 ; closest saved place, 0 when there is none; one that showed no prompt on arrival is skipped for 2 min
+; true within r studs of a place where the line never landed (forgotten after 10 min)
+AfBadNear(p, r) {
+    global AfBadCast
+    for b in AfBadCast
+        if (A_TickCount < b.until && (b.x - p.x) ** 2 + (b.z - p.z) ** 2 < r * r)
+            return true
+    return false
+}
+
+; one E press: counts the casts from this place since the last bite
+AfCounted() {
+    global AfDry, AfDryAt, AfDryT
+    q := AfPos()
+    if (!q)
+        return
+    if (!AfDry || (q.x - AfDryAt.x) ** 2 + (q.z - AfDryAt.z) ** 2 > 9)
+        AfDry := 0, AfDryAt := q, AfDryT := A_TickCount
+    AfDry++
+}
+
 AfNearestSpot(p, least := 0) {                                 ; least: ignore places closer than this (studs)
     global AfSkip
     best := 0, bestD := 1e18
@@ -8920,7 +8944,7 @@ AfNearestSpot(p, least := 0) {                                 ; least: ignore p
         for b in AfSkip
             if (A_TickCount < b.until && (b.x - q.x) ** 2 + (b.z - q.z) ** 2 < 16)
                 bad := true
-        if (!bad && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 >= least * least && (d := ((q.x - p.x) ** 2 + (q.z - p.z) ** 2) * (q.ok ? 1 : 9)) < bestD)   ; a place not yet cast from counts as 3x farther
+        if (!bad && !AfBadNear(q, 5) && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 >= least * least && (d := ((q.x - p.x) ** 2 + (q.z - p.z) ** 2) * (q.ok ? 1 : 9)) < bestD)   ; a place not yet cast from counts as 3x farther
             best := q, bestD := d
     }
     return best
@@ -8945,9 +8969,9 @@ AfResetChar() {
 ; Walks to the closest place where the prompt showed before; with none saved it stays put (the middle of the pond has no prompt). Stops as soon as the prompt shows.
 ; Straight line, jumping and side-stepping when blocked; no pathfinding.
 ; true when it walked (the caller then waits for the next tick). Long walks are done in 3 s pieces so the status and toggle stay alive.
-AfReturn(back := 0) {                                          ; back: a close saved place (never put on the skip list), else the nearest one
+AfReturn(back := 0, leave := false) {                                          ; back: a close saved place (never put on the skip list), else the nearest one
     global AfBestDist, AfBestAt, AfSeenAt, AfStay, AfFwd, AfWalkAt, AfStuck, AfSkip, AfOn, AfStatus, GAME_EXE
-    if (!AfStay || A_TickCount < AfWalkAt || AfPromptNow())
+    if (!AfStay || A_TickCount < AfWalkAt || (!leave && AfPromptNow()))
         return false
     p := AfPos()
     spot := !p ? 0 : back ? back : AfNearestSpot(p)
@@ -8995,7 +9019,7 @@ AfReturn(back := 0) {                                          ; back: a close s
             now := A_TickCount
             if (now - lookAt >= 120) {
                 lookAt := now
-                if (!found && AfPromptNow())
+                if (!found && !leave && AfPromptNow())        ; leave: walking off a blocked place, its prompt does not count
                     found := now
             }
             if (d < near || (found && now - found >= 200))       ; a little past the first sight of the prompt, so it stays up
@@ -9164,7 +9188,43 @@ AfStep() {
         AfPresentStep()
         return
     }
-    if (AfState = "wait" && ready)
+    ; blocked line: 3 casts (8 s apart) or 40 s from one place without a bite = give the place up and walk to another one
+    global AfDry, AfDryAt, AfDryT, AfBadCast, AfMove, AfStay
+    if (s.struggle || AfState = "reel" || AfState = "hook")
+        AfDry := 0
+    if (AfDry && (q := AfPos()) && (q.x - AfDryAt.x) ** 2 + (q.z - AfDryAt.z) ** 2 > 9)
+        AfDry := 0
+    if (AfDry && !AfMove && !AfBitePend && ((AfDry >= 3 && now - AfAt >= 8000) || now - AfDryT >= 40000) && (q := AfPos())) {
+        AfDry := 0
+        AfBadCast.Push({x: q.x, z: q.z, until: now + 600000})
+        to := AfNearestSpot(q, 5)
+        if (AfStay && !to)
+            AfBadCast.Pop()                                   ; nowhere else to go: keep trying here
+        AfLog("blocked line at " Round(q.x, 1) ", " Round(q.z, 1) (AfStay && to ? "  ->  moving to " Round(to.x, 1) ", " Round(to.z, 1) : ""))
+        if (AfStay && to) {
+            AfRelease()
+            AfTap("space", 60)                                ; drop the line (unverified: that a jump cancels a cast)
+            Sleep(500)
+            AfMove := {spot: to, until: A_TickCount + 15000}
+            AfSet("idle")
+            return
+        }
+    }
+    if (AfMove && !s.struggle) {
+        q := AfPos()
+        if (!AfStay || !q || now > AfMove.until || (q.x - AfMove.spot.x) ** 2 + (q.z - AfMove.spot.z) ** 2 < 2.25) {
+            AfMove := 0, AfAt := 0
+            AfSet("idle")
+        } else {
+            AfGoneAt := 0
+            AfReturn(AfMove.spot, true)
+        }
+        return
+    }
+    blocked := (q := AfPos()) && AfBadNear(q, 3)
+    if (blocked && !AfStay && !s.struggle)
+        AfStatus := "your line is blocked here: move a few studs"
+    if (AfState = "reel")                                     ; only a real fight proves a place (a blocked line also has the rod out)
         AfLearnSpot(true)
     else if (AfFishPrompt(s))
         AfLearnSpot()
@@ -9188,13 +9248,14 @@ AfStep() {
     if (AfAutoStart && AfGoneAt && now - AfGoneAt >= 3000 && AfReturn())   ; no fishing prompt: walk to the water
         return
 
-    if ((AfState = "idle" || AfState = "wait" || AfState = "done") && AfAutoStart && !s.struggle && s.prompt && AfPromptKind(s.promptPtr) = 2) {
+    if ((AfState = "idle" || AfState = "wait" || AfState = "done") && AfAutoStart && !blocked && !s.struggle && s.prompt && AfPromptKind(s.promptPtr) = 2) {
         if (!AfCastSeen)
             AfCastSeen := now
         else if (now - AfCastSeen >= 350 && now - AfAt >= (AfState = "wait" ? 8000 : 1500)) {   ; the prompt keeps reading "Cast" for a while after a cast: a second E during the wait would recast and cancel it
             AfLog("prompt reads Cast: pressing " StrUpper(AfStartKey))
             AfTap(AfStartKey, AfStartHold)
             AfAt := now, AfCastSeen := 0
+            AfCounted()
             AfCasts++
             AfSet("cast")
             return
@@ -9216,11 +9277,14 @@ AfStep() {
                 AfStatus := "no rod out and no prompt in range (stand at Lake > Fish)"
             else if (!AfAutoStart)
                 AfStatus := "prompt in range, auto start is off"
+            else if (blocked)
+                AfStatus := "your line is blocked here: move a few studs"
             else if (!AfNearOk(s))
                 AfStatus := "the prompt is not Fish (or you are outside the spot)"
             else if (now - AfAt >= 2500) {
                 AfTap(AfStartKey, AfStartHold)
                 AfAt := now
+                AfCounted()
                 AfStatus := "at the spot: pressed " StrUpper(AfStartKey)
             } else
                 AfStatus := "pressed " StrUpper(AfStartKey) ", waiting for the rod"
