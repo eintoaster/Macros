@@ -15156,7 +15156,8 @@ SPPageLive()
 ; ===== build-dependent values: everything that can break when Roblox updates is in this section =====
 ; Offsets read on 2026-12-29 for the Roblox build below (the dumper could not find Instance_Parent and Camera_FieldOfView this time, so those keep their old values, unverified). Anything marked MEASURED was measured in the game, not dumped.
 ; After a Roblox update the indicators stay off until this section is replaced with the new build's values.
-Global LiBuild := "version-dad5a61e875c45b3"
+; Roblox switches between these two: FakeDataModel_Pointer per build, everything else is the same (dumps 2026-12-29)
+Global LiBuilds := Map("version-52ce6b53b208434f", 155243344, "version-dad5a61e875c45b3", 155251728)
 Global LiOff := Map("FakeDataModel_Pointer", 155251728, "FakeDataModel_RealDataModel", 504
     , "Instance_NameContainer", 104, "Instance_Name", 0, "Instance_Parent", 96, "Instance_ChildrenStart", 112, "Instance_ChildrenEnd", 8
     , "Instance_ClassDescriptor", 24, "Instance_ClassName", 8, "Player_LocalPlayer", 280, "Workspace_CurrentCamera", 1232
@@ -15602,7 +15603,7 @@ LiMemDetach()
 ; True when attached to the running Roblox and its build is the one the offsets were taken from.
 LiMemAttach()
 {
-    global LiProc, LiPid, LiBase, LiImg, LiMemErr, LiBuild, LiOff, IndMemGate
+    global LiProc, LiPid, LiBase, LiImg, LiMemErr, LiBuilds, LiOff, IndMemGate
     if (IndMemGate != 1) {                     ; (closed until it is switched on in the Indicators tab)
         LiMemDetach()
         LiMemErr := "reading the game is off, switch it on in the Indicators tab"
@@ -15632,10 +15633,11 @@ LiMemAttach()
         LiMemErr := "the Roblox build folder could not be read from " info.path
         return false
     }
-    if (m[1] != LiBuild) {
-        LiMemErr := "Roblox is on build " m[1] " but this version of the macro is made for " LiBuild ", check for a newer version"
+    if (!LiBuilds.Has(m[1])) {
+        LiMemErr := "Roblox is on build " m[1] " which this version of the macro has no offsets for, check for a newer version"
         return false
     }
+    LiOff["FakeDataModel_Pointer"] := LiBuilds[m[1]]
     if (LiOff["FakeDataModel_Pointer"] >= info.size) {
         LiMemErr := "the DataModel pointer lies outside the Roblox image"
         return false
