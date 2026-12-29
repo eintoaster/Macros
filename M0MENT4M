@@ -15154,10 +15154,10 @@ SPPageLive()
 ; terrain the floor is a guess from where you last stood and the marker looks faint and dashed).
 
 ; ===== build-dependent values: everything that can break when Roblox updates is in this section =====
-; Offsets read on 2026-12-25 for the Roblox build below (same module size and same FakeDataModel_Pointer as the 2026-12-21 build; the dumper could not re-find Instance_Parent, Camera_Position/Rotation and GuiObject_Text this time, so those keep their old values unverified). Anything marked MEASURED was measured in the game, not dumped.
+; Offsets read on 2026-12-29 for the Roblox build below (the dumper could not find Instance_Parent and Camera_FieldOfView this time, so those keep their old values, unverified). Anything marked MEASURED was measured in the game, not dumped.
 ; After a Roblox update the indicators stay off until this section is replaced with the new build's values.
-Global LiBuild := "version-52ce6b53b208434f"
-Global LiOff := Map("FakeDataModel_Pointer", 155243344, "FakeDataModel_RealDataModel", 504
+Global LiBuild := "version-dad5a61e875c45b3"
+Global LiOff := Map("FakeDataModel_Pointer", 155251728, "FakeDataModel_RealDataModel", 504
     , "Instance_NameContainer", 104, "Instance_Name", 0, "Instance_Parent", 96, "Instance_ChildrenStart", 112, "Instance_ChildrenEnd", 8
     , "Instance_ClassDescriptor", 24, "Instance_ClassName", 8, "Player_LocalPlayer", 280, "Workspace_CurrentCamera", 1232
     , "GuiObject_Text", 2616, "Primitive_Size", 452, "BasePart_Primitive", 376, "BasePart_Transparency", 280, "Primitive_Position", 212, "Primitive_Rotation", 176
