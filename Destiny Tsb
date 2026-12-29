@@ -316,7 +316,8 @@ Global HudBorderDDL := UList(["Off", "Accent", "Animated gradient", "Spectrum"],
 ;   FakeDataModel_Pointer on 52ce... is "medium confidence / guided" in the dumper: if Memory mode finds nothing, re-run the dumper
 Global MemBuilds := Map(
     "version-a6be0dc9d0dd480e", {fake: 150501000, alt: 150507552, text: 2608, cam: 1192, size: 0, abspos: 244, abssize: 252},
-    "version-52ce6b53b208434f", {fake: 155243344, alt: 155243864, text: 2616, cam: 1232, size: 452, abspos: 244, abssize: 252})   ; abspos 244 / abssize 252: GuiObject_AbsolutePosition is 244 on the old build, unknown on 52ce... (AbsoluteSize 252 is the same on both): unverified
+    "version-52ce6b53b208434f", {fake: 155243344, alt: 155243864, text: 2616, cam: 1232, size: 452, abspos: 244, abssize: 252},
+    "version-dad5a61e875c45b3", {fake: 155251728, alt: 155252248, text: 2616, cam: 1232, size: 452, abspos: 244, abssize: 252})   ; dumper 2026-12-29; alt 0x940f618 unverified   ; abspos 244 / abssize 252: GuiObject_AbsolutePosition is 244 on the old build, unknown on 52ce... (AbsoluteSize 252 is the same on both): unverified
 Global MemBuildLive := "", MemPid := 0, MemWs := 0, MemPg := 0
 Global OffGuiAbsPos := 0, OffGuiAbsSize := 0, OffPrimSize := 0, OffClassDesc := 24, OffClassName := 8   ; Instance_ClassDescriptor 24, Instance_ClassName 8 (dumper, 52ce...). unverified as a std::string
 
